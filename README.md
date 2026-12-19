@@ -8,7 +8,7 @@ Licence: Apache 2.0 (see LICENSE). Free to use, change and share.
 
 ## Requirements
 
-- JDK 17
+- JDK 21 (Robolectric screenshot tests need it; the app still targets Java 17 bytecode)
 - Android Studio (latest stable) with the current Android SDK
 - Android 8.0 or newer on the phone
 

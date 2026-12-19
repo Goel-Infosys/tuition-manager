@@ -2,7 +2,7 @@
 
 Project: Tuition Manager (offline Android app for one-to-one tuition teachers)
 Client: Goel Infosys own product. First user: Ankur.
-Stack: Kotlin, Jetpack Compose (Material 3), Room (SQLite), DataStore, Navigation Compose, WorkManager. AGP 9 (built-in Kotlin), JDK 17. Exact versions in gradle/libs.versions.toml.
+Stack: Kotlin, Jetpack Compose (Material 3), Room (SQLite), DataStore, Navigation Compose, WorkManager. AGP 9 (built-in Kotlin), JDK 21 to build (Java 17 bytecode). Exact versions in gradle/libs.versions.toml.
 Licence: Apache 2.0, public repo github.com/Goel-Infosys/tuition-manager. Free app, no paid version.
 
 This repository follows the Goel Infosys project standard (skill: gi-project-docs).

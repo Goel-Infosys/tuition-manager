@@ -8,7 +8,7 @@
 
 ## 1. Tools
 
-JDK 17, Android Studio (latest stable), Git, pre-commit. All free.
+JDK 21, Android Studio (latest stable), Git, pre-commit. All free.
 
 ## 2. Build
 
