@@ -1,0 +1,58 @@
+package com.goelinfosys.tuitionmanager.feature.fees
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.goelinfosys.tuitionmanager.core.Dates
+import com.goelinfosys.tuitionmanager.core.Money
+import com.goelinfosys.tuitionmanager.data.repo.Snapshot
+import com.goelinfosys.tuitionmanager.ui.AppViewModel
+
+/** FR-31: record a payment in a few taps. Cash is the default. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PaymentSheet(vm: AppViewModel, snap: Snapshot, studentId: String, suggestedPaise: Long, onDismiss: () -> Unit) {
+    val st = snap.studentById[studentId] ?: return
+    var amount by remember { mutableStateOf(if (suggestedPaise > 0) Money.plain(suggestedPaise) else "") }
+    var mode by remember { mutableStateOf("cash") }
+    var note by remember { mutableStateOf("") }
+    val paise = Money.toPaise(amount)
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Payment from ${st.name}", style = MaterialTheme.typography.titleLarge)
+            OutlinedTextField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("Amount (Rs.)") },
+                singleLine = true, textStyle = MaterialTheme.typography.headlineSmall, modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("cash" to "Cash", "upi" to "UPI", "bank" to "Bank").forEach { (k, v) -> FilterChip(mode == k, { mode = k }, label = { Text(v) }) }
+            }
+            OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Button(
+                onClick = { vm.recordPayment(studentId, paise!!, mode, Dates.today(), note.trim(), onDismiss) },
+                enabled = paise != null && paise > 0,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                contentPadding = PaddingValues(16.dp),
+            ) { Text("Save payment") }
+        }
+    }
+}

@@ -1,0 +1,228 @@
+package com.goelinfosys.tuitionmanager.feature.students
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.goelinfosys.tuitionmanager.core.Dates
+import com.goelinfosys.tuitionmanager.core.Ids
+import com.goelinfosys.tuitionmanager.core.Money
+import com.goelinfosys.tuitionmanager.data.db.EnrolmentEntity
+import com.goelinfosys.tuitionmanager.data.repo.Snapshot
+import com.goelinfosys.tuitionmanager.data.repo.TuitionRepository
+import com.goelinfosys.tuitionmanager.domain.schedule.ScheduleEngine
+import com.goelinfosys.tuitionmanager.domain.schedule.Slot
+import com.goelinfosys.tuitionmanager.ui.AppViewModel
+import com.goelinfosys.tuitionmanager.ui.theme.StatusColors
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneOffset
+import java.time.format.TextStyle
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId: String?, padding: PaddingValues, done: () -> Unit) {
+    val existing = enrolmentId?.let { snap.enrolmentById[it] }
+    val today = Dates.today()
+    val now = Dates.nowUtc()
+    val current = existing?.let { e -> snap.slots.filter { it.enrolmentId == e.id && it.validTo == null } } ?: emptyList()
+
+    var course by remember { mutableStateOf(existing?.let { snap.enrolmentLabel(it) } ?: "") }
+    var feeType by remember { mutableStateOf(existing?.feeType ?: "MONTHLY") }
+    var billing by remember { mutableStateOf(existing?.billing ?: "PREPAID") }
+    var amount by remember { mutableStateOf(existing?.let { Money.plain(it.amountPaise) } ?: "") }
+    var parts by remember { mutableIntStateOf(existing?.instalments ?: 1) }
+    var dueDay by remember { mutableStateOf(existing?.dueDay?.toString() ?: "") }
+    var chargeAbsent by remember { mutableStateOf(existing?.chargeAbsent ?: false) }
+    var mode by remember { mutableStateOf(existing?.mode ?: "home") }
+    var startOn by remember { mutableStateOf(existing?.startOn?.let(LocalDate::parse) ?: today) }
+    var days by remember { mutableStateOf(current.map { it.weekday }.toSet()) }
+    var start by remember { mutableStateOf(current.firstOrNull()?.startTime?.let(LocalTime::parse) ?: LocalTime.of(17, 0)) }
+    var minutes by remember {
+        mutableIntStateOf(current.firstOrNull()?.let { java.time.Duration.between(LocalTime.parse(it.startTime), LocalTime.parse(it.endTime)).toMinutes().toInt() } ?: 60)
+    }
+    var auto by remember { mutableStateOf(existing?.autoAttendance ?: true) }
+    var status by remember { mutableStateOf(existing?.status ?: "active") }
+    var pickDate by remember { mutableStateOf(false) }
+    var pickTime by remember { mutableStateOf(false) }
+
+    val end = start.plusMinutes(minutes.toLong())
+    val others = snap.domainSlots.filter { it.enrolmentId != existing?.id }
+    val clashes = days.flatMap { d -> ScheduleEngine.clashes(Slot("new", "new", d, start, end, today, null), others) }
+    val amountPaise = Money.toPaise(amount)
+    val amountLabel = when (feeType) { "MONTHLY" -> "Fee per month (Rs.)"; "PER_CLASS" -> "Fee per class (Rs.)"; else -> "Total course fee (Rs.)" }
+
+    Column(
+        Modifier.verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        OutlinedTextField(course, { course = it }, label = { Text("Course or subject *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        val suggestions = snap.courses.map { it.name }.filter { it != course && (course.isBlank() || it.contains(course, true)) }.take(6)
+        if (suggestions.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            suggestions.forEach { name -> FilterChip(false, { course = name }, label = { Text(name) }) }
+        }
+
+        Text("Fee type", style = MaterialTheme.typography.labelLarge)
+        Segmented(listOf("MONTHLY" to "Monthly", "FULL_COURSE" to "Full course", "PER_CLASS" to "Per class"), feeType) { feeType = it }
+        Text("When is it paid?", style = MaterialTheme.typography.labelLarge)
+        Segmented(listOf("PREPAID" to "Prepaid (in advance)", "POSTPAID" to "Postpaid (after)"), billing) { billing = it }
+
+        OutlinedTextField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("$amountLabel *") }, singleLine = true,
+            modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        AnimatedVisibility(feeType == "FULL_COURSE") {
+            Column {
+                Text("Paid in", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(1, 2, 3, 4, 6).forEach { n -> FilterChip(parts == n, { parts = n }, label = { Text(if (n == 1) "One go" else "$n parts") }) }
+                }
+            }
+        }
+        AnimatedVisibility(feeType == "MONTHLY" || (feeType == "PER_CLASS" && billing == "POSTPAID")) {
+            OutlinedTextField(dueDay, { dueDay = it.filter(Char::isDigit).take(2) },
+                label = { Text(if (feeType == "MONTHLY") "Due day of month (blank = joining day)" else "Bill day of next month (blank = 1st)") },
+                singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        }
+        AnimatedVisibility(feeType == "PER_CLASS") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Charge when the student is absent", Modifier.weight(1f))
+                Switch(chargeAbsent, { chargeAbsent = it })
+            }
+        }
+
+        Text("Where", style = MaterialTheme.typography.labelLarge)
+        Segmented(listOf("home" to "Student's home", "teacher_place" to "My place", "online" to "Online"), mode) { mode = it }
+        AnimatedVisibility(mode == "home") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Automatic attendance")
+                    Text("Marks the class when you are at the saved place during class time", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(auto, { auto = it })
+            }
+        }
+
+        OutlinedButton(onClick = { pickDate = true }, modifier = Modifier.fillMaxWidth()) { Text("Starts on ${Dates.show(startOn)}") }
+
+        Text("Class days", style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            (1..7).forEach { d ->
+                FilterChip(d in days, { days = if (d in days) days - d else days + d },
+                    label = { Text(DayOfWeek.of(d).getDisplayName(TextStyle.SHORT, Locale.ENGLISH)) })
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = { pickTime = true }) { Icon(Icons.Default.Schedule, null); Text(" ${Dates.showTime(start)}") }
+            listOf(45, 60, 90, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(if (m < 60) "${m}m" else "${m / 60.0}h".replace(".0", "")) }) }
+        }
+        Text("Ends ${Dates.showTime(end)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AnimatedVisibility(clashes.isNotEmpty()) {
+            Card(colors = CardDefaults.cardColors(containerColor = StatusColors.overdue.copy(alpha = 0.1f))) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Warning, null, tint = StatusColors.overdue)
+                    Text(" Clashes with " + clashes.mapNotNull { snap.studentFor(it.enrolmentId)?.name }.distinct().joinToString(),
+                        color = StatusColors.overdue)
+                }
+            }
+        }
+        if (existing != null) {
+            Text("Status", style = MaterialTheme.typography.labelLarge)
+            Segmented(listOf("active" to "Active", "completed" to "Completed", "left" to "Stopped"), status) { status = it }
+        }
+
+        Button(
+            enabled = course.isNotBlank() && amountPaise != null && amountPaise > 0,
+            onClick = {
+                val e = (existing ?: EnrolmentEntity(id = Ids.new(), studentId = studentId, courseId = "", feeType = feeType,
+                    amountPaise = 0, startOn = startOn.toString(), createdAt = now, updatedAt = now)).copy(
+                    feeType = feeType, billing = billing, amountPaise = amountPaise ?: 0, instalments = if (feeType == "FULL_COURSE") parts else 1,
+                    dueDay = dueDay.toIntOrNull()?.coerceIn(1, 31), chargeAbsent = chargeAbsent, mode = mode,
+                    startOn = startOn.toString(), status = status, autoAttendance = auto,
+                    endOn = if (status != "active") (existing?.endOn ?: today.toString()) else null,
+                )
+                vm.saveEnrolment(e, course.trim(), days.sorted().map { TuitionRepository.SlotInput(it, start, end) }, done)
+            },
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(16.dp),
+        ) { Text("Save") }
+    }
+
+    if (pickDate) {
+        val state = rememberDatePickerState(startOn.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
+        DatePickerDialog(
+            onDismissRequest = { pickDate = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { startOn = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                    pickDate = false
+                }) { Text("OK") }
+            },
+        ) { DatePicker(state) }
+    }
+    if (pickTime) {
+        val state = rememberTimePickerState(start.hour, start.minute, false)
+        AlertDialog(
+            onDismissRequest = { pickTime = false },
+            confirmButton = { TextButton(onClick = { start = LocalTime.of(state.hour, state.minute); pickTime = false }) { Text("OK") } },
+            text = { TimePicker(state) },
+        )
+    }
+}
+
+@Composable
+fun Segmented(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { i, (k, v) ->
+            SegmentedButton(
+                selected = selected == k, onClick = { onSelect(k) },
+                shape = SegmentedButtonDefaults.itemShape(i, options.size),
+            ) { Text(v, maxLines = 1, style = MaterialTheme.typography.labelMedium) }
+        }
+    }
+}

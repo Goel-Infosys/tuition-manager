@@ -1,0 +1,69 @@
+package com.goelinfosys.tuitionmanager.screens
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.goelinfosys.tuitionmanager.TuitionApp
+import com.goelinfosys.tuitionmanager.data.settings.DarkMode
+import com.goelinfosys.tuitionmanager.data.settings.Palette
+import com.goelinfosys.tuitionmanager.demo.DemoData
+import com.goelinfosys.tuitionmanager.ui.AppViewModel
+import com.goelinfosys.tuitionmanager.ui.nav.AppNav
+import com.goelinfosys.tuitionmanager.ui.theme.TuitionTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Renders the main screens with made-up demo data in several themes.
+ * Output: app/build/outputs/roborazzi/. Used for checking the look and for store screenshots
+ * (marketing/scripts). Run: ./gradlew recordRoborazziDebug
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi")
+class ScreenshotTest {
+    @get:Rule val compose = createComposeRule()
+    private lateinit var app: TuitionApp
+
+    @Before fun seed() = runBlocking {
+        app = ApplicationProvider.getApplicationContext()
+        if (app.repo.snapshotNow().students.isEmpty()) DemoData.load(app.repo)
+        app.settings.update { it.copy(setupDone = true, teacherName = "Ankur") }
+    }
+
+    private fun shoot(palette: Palette, dark: DarkMode, prefix: String) {
+        val vm = AppViewModel(app)
+        val snap = runBlocking { app.repo.snapshot.first() }
+        val settings = runBlocking { app.settings.current() }.copy(palette = palette, darkMode = dark)
+        compose.setContent { TuitionTheme(palette, dark) { AppNav(vm, snap, settings, null) } }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_1_home.png")
+        listOf("Students" to "2_students", "Timetable" to "3_timetable", "Fees" to "4_fees", "Settings" to "5_settings").forEach { (tab, name) ->
+            compose.onAllNodesWithText(tab).onFirst().performClick()
+            compose.waitForIdle()
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_$name.png")
+        }
+        compose.onAllNodesWithText("Students").onFirst().performClick()
+        compose.onAllNodesWithText("Aarav Mehta").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_6_profile.png")
+        compose.onAllNodesWithText("Python - Class 11").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_7_enrol.png")
+    }
+
+    @Test fun indigoLight() = shoot(Palette.INDIGO, DarkMode.LIGHT, "indigo_light")
+    @Test fun tealDark() = shoot(Palette.TEAL, DarkMode.DARK, "teal_dark")
+    @Test fun saffronLight() = shoot(Palette.SAFFRON, DarkMode.LIGHT, "saffron_light")
+}

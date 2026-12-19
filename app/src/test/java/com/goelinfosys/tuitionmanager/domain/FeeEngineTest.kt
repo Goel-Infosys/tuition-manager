@@ -1,0 +1,78 @@
+package com.goelinfosys.tuitionmanager.domain
+
+import com.goelinfosys.tuitionmanager.domain.fee.Billing
+import com.goelinfosys.tuitionmanager.domain.fee.ClassMark
+import com.goelinfosys.tuitionmanager.domain.fee.FeeEngine
+import com.goelinfosys.tuitionmanager.domain.fee.FeePlan
+import com.goelinfosys.tuitionmanager.domain.fee.FeeType
+import com.goelinfosys.tuitionmanager.domain.fee.PaymentIn
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class FeeEngineTest {
+    private fun d(s: String) = LocalDate.parse(s)
+    private fun plan(type: FeeType, amount: Long, billing: Billing = Billing.PREPAID, dueDay: Int? = null, parts: Int = 1, chargeAbsent: Boolean = false) =
+        FeePlan("e1", "Python", type, amount, d("2027-01-12"), null, dueDay, parts, chargeAbsent, billing)
+
+    @Test fun `TC-01 monthly prepaid falls due on joining day each month`() {
+        val c = FeeEngine.charges(plan(FeeType.MONTHLY, 150000), emptyList(), d("2027-03-20"))
+        assertEquals(listOf(d("2027-01-12"), d("2027-02-12"), d("2027-03-12")), c.map { it.dueOn })
+    }
+
+    @Test fun `monthly postpaid is due one month after the period starts`() {
+        val c = FeeEngine.charges(plan(FeeType.MONTHLY, 150000, Billing.POSTPAID), emptyList(), d("2027-02-20"))
+        assertEquals(listOf(d("2027-02-12"), d("2027-03-12")), c.map { it.dueOn })
+        val l = FeeEngine.ledger(c, emptyList(), d("2027-02-20"))
+        assertEquals(150000, l.duePaise)
+    }
+
+    @Test fun `monthly due day 31 uses last day of short months`() {
+        val c = FeeEngine.charges(plan(FeeType.MONTHLY, 100000, dueDay = 31), emptyList(), d("2027-03-01"))
+        assertEquals(listOf(d("2027-01-31"), d("2027-02-28")), c.map { it.dueOn })
+    }
+
+    @Test fun `TC-02 per class charges held only by default`() {
+        val classes = (1..12).map { ClassMark("e1", d("2027-01-12").plusDays(it.toLong()), "held") } +
+            listOf(ClassMark("e1", d("2027-01-30"), "absent"), ClassMark("e1", d("2027-01-31"), "absent"),
+                ClassMark("e1", d("2027-01-29"), "cancelled"))
+        val c = FeeEngine.charges(plan(FeeType.PER_CLASS, 30000), classes, d("2027-02-01"))
+        assertEquals(360000, c.sumOf { it.amountPaise })
+        val withAbsent = FeeEngine.charges(plan(FeeType.PER_CLASS, 30000, chargeAbsent = true), classes, d("2027-02-01"))
+        assertEquals(420000, withAbsent.sumOf { it.amountPaise })
+    }
+
+    @Test fun `per class postpaid is billed next month`() {
+        val classes = listOf(ClassMark("e1", d("2027-01-20"), "held"))
+        val c = FeeEngine.charges(plan(FeeType.PER_CLASS, 30000, Billing.POSTPAID, dueDay = 5), classes, d("2027-01-31"))
+        assertEquals(d("2027-02-05"), c.single().dueOn)
+        assertEquals(0, FeeEngine.ledger(c, emptyList(), d("2027-01-31")).duePaise)
+    }
+
+    @Test fun `TC-03 full course in three parts, last part takes rounding`() {
+        val c = FeeEngine.charges(plan(FeeType.FULL_COURSE, 1000000, parts = 3), emptyList(), d("2027-01-12"))
+        assertEquals(listOf(333333L, 333333L, 333334L), c.map { it.amountPaise })
+        assertEquals(listOf(d("2027-01-12"), d("2027-02-12"), d("2027-03-12")), c.map { it.dueOn })
+    }
+
+    @Test fun `TC-04 payment clears oldest due first`() {
+        val c = FeeEngine.charges(plan(FeeType.MONTHLY, 100000), emptyList(), d("2027-02-20"))
+        val l = FeeEngine.ledger(c, listOf(PaymentIn("p1", d("2027-02-20"), 150000)), d("2027-02-20"))
+        assertEquals(100000, l.charges[0].paidPaise)
+        assertEquals(50000, l.charges[1].paidPaise)
+        assertEquals(50000, l.duePaise)
+        assertEquals(d("2027-02-12"), l.oldestDueOn)
+    }
+
+    @Test fun `advance and top up for per class prepaid`() {
+        val p = plan(FeeType.PER_CLASS, 30000)
+        val c = FeeEngine.charges(p, listOf(ClassMark("e1", d("2027-01-13"), "held")), d("2027-01-14"))
+        val rich = FeeEngine.ledger(c, listOf(PaymentIn("p1", d("2027-01-12"), 300000)), d("2027-01-14"))
+        assertEquals(270000, rich.advancePaise)
+        assertFalse(FeeEngine.needsTopUp(p, rich))
+        val low = FeeEngine.ledger(c, listOf(PaymentIn("p1", d("2027-01-12"), 60000)), d("2027-01-14"))
+        assertTrue(FeeEngine.needsTopUp(p, low))
+    }
+}

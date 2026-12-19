@@ -1,0 +1,79 @@
+package com.goelinfosys.tuitionmanager.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.goelinfosys.tuitionmanager.TuitionApp
+import com.goelinfosys.tuitionmanager.data.db.EnrolmentEntity
+import com.goelinfosys.tuitionmanager.data.db.StudentEntity
+import com.goelinfosys.tuitionmanager.data.repo.Snapshot
+import com.goelinfosys.tuitionmanager.data.repo.TuitionRepository
+import com.goelinfosys.tuitionmanager.data.settings.Settings
+import com.goelinfosys.tuitionmanager.domain.schedule.DayClass
+import com.goelinfosys.tuitionmanager.work.Scheduler
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalTime
+
+/** One view model for the whole app: the data set is small (one teacher's students). */
+class AppViewModel(application: Application) : AndroidViewModel(application) {
+    private val app = application as TuitionApp
+    private val repo get() = app.repo
+
+    val snapshot: StateFlow<Snapshot?> = repo.snapshot.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val settings: StateFlow<Settings?> = app.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val messages: SharedFlow<String> = _messages
+
+    fun toast(text: String) { _messages.tryEmit(text) }
+
+    fun updateSettings(change: (Settings) -> Settings) = viewModelScope.launch {
+        val before = app.settings.current()
+        app.settings.update(change)
+        val after = app.settings.current()
+        if (before.reminderHour != after.reminderHour) Scheduler.ensure(app, after.reminderHour, replace = true)
+    }
+
+    suspend fun newStudent(name: String) = repo.newStudent(name)
+
+    fun saveStudent(s: StudentEntity, done: () -> Unit = {}) = viewModelScope.launch {
+        repo.saveStudent(s); done()
+    }
+
+    fun saveEnrolment(
+        e: EnrolmentEntity, courseName: String, slots: List<TuitionRepository.SlotInput>, done: () -> Unit,
+    ) = viewModelScope.launch {
+        val course = repo.courseByNameOrNew(courseName, e.feeType, e.amountPaise)
+        repo.saveEnrolment(e.copy(courseId = course.id), slots)
+        done()
+    }
+
+    fun mark(dc: DayClass, status: String) = viewModelScope.launch { repo.mark(dc, status) }
+
+    fun unmark(dc: DayClass) = viewModelScope.launch { dc.sessionId?.let { repo.unmark(it) } }
+
+    fun addExtra(enrolmentId: String, on: LocalDate, start: LocalTime, end: LocalTime) = viewModelScope.launch {
+        repo.addExtraClass(enrolmentId, on, start, end); toast("Extra class added")
+    }
+
+    fun setPlace(enrolmentId: String, lat: Double, lng: Double) = viewModelScope.launch {
+        repo.setPlace(enrolmentId, lat, lng); toast("Place saved for automatic attendance")
+    }
+
+    fun recordPayment(studentId: String, amount: Long, mode: String, on: LocalDate, note: String, done: () -> Unit) =
+        viewModelScope.launch {
+            val receipt = repo.recordPayment(studentId, amount, mode, on, note)
+            toast("Saved. Receipt $receipt")
+            done()
+        }
+
+    fun cancelPayment(id: String, reason: String) = viewModelScope.launch {
+        repo.cancelPayment(id, reason); toast("Receipt cancelled")
+    }
+}

@@ -1,0 +1,50 @@
+package com.goelinfosys.tuitionmanager
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.goelinfosys.tuitionmanager.feature.setup.SetupScreen
+import com.goelinfosys.tuitionmanager.ui.AppViewModel
+import com.goelinfosys.tuitionmanager.ui.nav.AppNav
+import com.goelinfosys.tuitionmanager.ui.theme.TuitionTheme
+
+class MainActivity : ComponentActivity() {
+    private val vm: AppViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        // Keep the splash until settings and data are read, so the first frame is the real screen.
+        splash.setKeepOnScreenCondition { vm.settings.value == null || vm.snapshot.value == null }
+        val startRoute = intent.getStringExtra(EXTRA_ROUTE)
+        setContent {
+            val settings by vm.settings.collectAsStateWithLifecycle()
+            val snap by vm.snapshot.collectAsStateWithLifecycle()
+            val s = settings ?: return@setContent
+            val data = snap ?: return@setContent
+            TuitionTheme(s.palette, s.darkMode) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    Crossfade(s.setupDone, label = "setup") { done ->
+                        if (done) AppNav(vm, data, s, startRoute) else SetupScreen(vm, s)
+                    }
+                }
+            }
+        }
+    }
+
+    companion object {
+        const val EXTRA_ROUTE = "route"
+    }
+}

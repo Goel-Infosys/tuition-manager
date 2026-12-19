@@ -1,0 +1,131 @@
+package com.goelinfosys.tuitionmanager.data.db
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+// Every table: UUID text id, created_at / updated_at (UTC ISO 8601), is_deleted (database-design.md).
+// Dates are YYYY-MM-DD, times HH:MM local, money in paise.
+
+@Entity(tableName = "student", indices = [Index("status", "name")])
+data class StudentEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val mobile: String = "",
+    val parentMobile: String = "",
+    val schoolCollege: String = "",
+    val classYear: String = "",
+    val board: String = "",
+    val address: String = "",
+    val notes: String = "",
+    val joinedOn: String,
+    val status: String = "active", // active / completed / left
+    val createdAt: String,
+    val updatedAt: String,
+    val isDeleted: Boolean = false,
+)
+
+@Entity(tableName = "course", indices = [Index("name")])
+data class CourseEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val level: String = "",
+    val defaultFeeType: String = "MONTHLY",
+    val defaultAmountPaise: Long = 0,
+    val isActive: Boolean = true,
+    val createdAt: String,
+    val updatedAt: String,
+    val isDeleted: Boolean = false,
+)
+
+@Entity(
+    tableName = "enrolment",
+    foreignKeys = [
+        ForeignKey(StudentEntity::class, ["id"], ["studentId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(CourseEntity::class, ["id"], ["courseId"], onDelete = ForeignKey.RESTRICT),
+    ],
+    indices = [Index("studentId"), Index("courseId")],
+)
+data class EnrolmentEntity(
+    @PrimaryKey val id: String,
+    val studentId: String,
+    val courseId: String,
+    val feeType: String, // MONTHLY / FULL_COURSE / PER_CLASS
+    val billing: String = "PREPAID", // PREPAID / POSTPAID (BR-08)
+    val amountPaise: Long,
+    val instalments: Int = 1,
+    val dueDay: Int? = null,
+    val chargeAbsent: Boolean = false,
+    val mode: String = "home", // home / teacher_place / online
+    val startOn: String,
+    val endOn: String? = null,
+    val status: String = "active",
+    val placeLat: Double? = null,
+    val placeLng: Double? = null,
+    val autoAttendance: Boolean = true,
+    val createdAt: String,
+    val updatedAt: String,
+    val isDeleted: Boolean = false,
+)
+
+@Entity(
+    tableName = "schedule_slot",
+    foreignKeys = [ForeignKey(EnrolmentEntity::class, ["id"], ["enrolmentId"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index("enrolmentId"), Index("weekday")],
+)
+data class ScheduleSlotEntity(
+    @PrimaryKey val id: String,
+    val enrolmentId: String,
+    val weekday: Int,
+    val startTime: String,
+    val endTime: String,
+    val validFrom: String,
+    val validTo: String? = null,
+    val createdAt: String,
+    val updatedAt: String,
+    val isDeleted: Boolean = false,
+)
+
+@Entity(
+    tableName = "class_session",
+    foreignKeys = [ForeignKey(EnrolmentEntity::class, ["id"], ["enrolmentId"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index("enrolmentId", "onDate"), Index("onDate")],
+)
+data class ClassSessionEntity(
+    @PrimaryKey val id: String,
+    val enrolmentId: String,
+    val onDate: String,
+    val startTime: String,
+    val endTime: String,
+    val status: String, // held / absent / cancelled
+    val isExtra: Boolean = false,
+    val markedBy: String = "teacher", // teacher / auto (BR-12)
+    val note: String = "",
+    val createdAt: String,
+    val updatedAt: String,
+    val isDeleted: Boolean = false,
+)
+
+@Entity(
+    tableName = "payment",
+    foreignKeys = [ForeignKey(StudentEntity::class, ["id"], ["studentId"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index("studentId", "paidOn"), Index(value = ["receiptNo"], unique = true), Index("fy", "seq")],
+)
+data class PaymentEntity(
+    @PrimaryKey val id: String,
+    val receiptNo: String,
+    val fy: String,
+    val seq: Int,
+    val studentId: String,
+    val enrolmentId: String? = null,
+    val paidOn: String,
+    val amountPaise: Long,
+    val mode: String = "cash", // cash / upi / bank
+    val note: String = "",
+    val cancelledOn: String? = null,
+    val cancelReason: String? = null,
+    val createdAt: String,
+    val updatedAt: String,
+    val isDeleted: Boolean = false,
+)

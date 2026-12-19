@@ -1,0 +1,110 @@
+package com.goelinfosys.tuitionmanager.data.db
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface StudentDao {
+    @Query("SELECT * FROM student WHERE isDeleted = 0 ORDER BY status = 'active' DESC, name COLLATE NOCASE")
+    fun all(): Flow<List<StudentEntity>>
+
+    @Query("SELECT * FROM student WHERE isDeleted = 0")
+    suspend fun allNow(): List<StudentEntity>
+
+    @Query("SELECT * FROM student WHERE id = :id")
+    fun byId(id: String): Flow<StudentEntity?>
+
+    @Query("SELECT * FROM student WHERE id = :id")
+    suspend fun get(id: String): StudentEntity?
+
+    @Upsert
+    suspend fun upsert(s: StudentEntity)
+}
+
+@Dao
+interface CourseDao {
+    @Query("SELECT * FROM course WHERE isDeleted = 0 ORDER BY name COLLATE NOCASE")
+    fun all(): Flow<List<CourseEntity>>
+
+    @Query("SELECT * FROM course WHERE isDeleted = 0")
+    suspend fun allNow(): List<CourseEntity>
+
+    @Query("SELECT * FROM course WHERE isDeleted = 0 AND name = :name COLLATE NOCASE LIMIT 1")
+    suspend fun byName(name: String): CourseEntity?
+
+    @Upsert
+    suspend fun upsert(c: CourseEntity)
+}
+
+@Dao
+interface EnrolmentDao {
+    @Query("SELECT * FROM enrolment WHERE isDeleted = 0")
+    fun all(): Flow<List<EnrolmentEntity>>
+
+    @Query("SELECT * FROM enrolment WHERE isDeleted = 0")
+    suspend fun allNow(): List<EnrolmentEntity>
+
+    @Query("SELECT * FROM enrolment WHERE id = :id")
+    suspend fun get(id: String): EnrolmentEntity?
+
+    @Upsert
+    suspend fun upsert(e: EnrolmentEntity)
+}
+
+@Dao
+interface SlotDao {
+    @Query("SELECT * FROM schedule_slot WHERE isDeleted = 0")
+    fun all(): Flow<List<ScheduleSlotEntity>>
+
+    @Query("SELECT * FROM schedule_slot WHERE isDeleted = 0")
+    suspend fun allNow(): List<ScheduleSlotEntity>
+
+    @Upsert
+    suspend fun upsert(s: ScheduleSlotEntity)
+
+    @Query("UPDATE schedule_slot SET validTo = :to, updatedAt = :now WHERE enrolmentId = :enrolmentId AND validTo IS NULL AND isDeleted = 0")
+    suspend fun closeAll(enrolmentId: String, to: String, now: String)
+}
+
+@Dao
+interface SessionDao {
+    @Query("SELECT * FROM class_session WHERE isDeleted = 0")
+    fun all(): Flow<List<ClassSessionEntity>>
+
+    @Query("SELECT * FROM class_session WHERE isDeleted = 0")
+    suspend fun allNow(): List<ClassSessionEntity>
+
+    @Query("SELECT * FROM class_session WHERE isDeleted = 0 AND onDate = :date")
+    suspend fun onDate(date: String): List<ClassSessionEntity>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(s: ClassSessionEntity)
+
+    @Upsert
+    suspend fun upsert(s: ClassSessionEntity)
+
+    @Query("UPDATE class_session SET isDeleted = 1, updatedAt = :now WHERE id = :id")
+    suspend fun remove(id: String, now: String)
+}
+
+@Dao
+interface PaymentDao {
+    @Query("SELECT * FROM payment WHERE isDeleted = 0 ORDER BY paidOn DESC, seq DESC")
+    fun all(): Flow<List<PaymentEntity>>
+
+    @Query("SELECT * FROM payment WHERE isDeleted = 0")
+    suspend fun allNow(): List<PaymentEntity>
+
+    @Query("SELECT COALESCE(MAX(seq), 0) FROM payment WHERE fy = :fy")
+    suspend fun maxSeq(fy: String): Int
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(p: PaymentEntity)
+
+    @Query("UPDATE payment SET cancelledOn = :on, cancelReason = :reason, updatedAt = :now WHERE id = :id AND cancelledOn IS NULL")
+    suspend fun cancel(id: String, on: String, reason: String, now: String)
+}
