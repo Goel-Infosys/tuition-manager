@@ -19,7 +19,6 @@ import com.goelinfosys.tuitionmanager.domain.schedule.Place
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalTime
-import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 
 object PhoneLocation {
@@ -41,9 +40,9 @@ object PhoneLocation {
         }
         return withTimeoutOrNull(30_000) {
             suspendCancellableCoroutine { cont ->
-                val signal = androidx.core.os.CancellationSignal()
+                val signal = android.os.CancellationSignal()
                 cont.invokeOnCancellation { signal.cancel() }
-                LocationManagerCompat.getCurrentLocation(lm, provider, signal, Executors.newSingleThreadExecutor()) { loc ->
+                LocationManagerCompat.getCurrentLocation(lm, provider, signal, ContextCompat.getMainExecutor(c)) { loc ->
                     if (cont.isActive) cont.resume(loc)
                 }
             }

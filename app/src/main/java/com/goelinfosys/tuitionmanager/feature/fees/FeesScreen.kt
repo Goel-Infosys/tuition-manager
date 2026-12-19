@@ -13,7 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -91,7 +91,7 @@ fun FeesScreen(vm: AppViewModel, snap: Snapshot, padding: PaddingValues, openStu
             }
         } else {
             LazyColumn(contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, bottom), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (snap.payments.isEmpty()) item { EmptyState(Icons.Default.ReceiptLong, "No payments yet", "Payments you record show here.") }
+                if (snap.payments.isEmpty()) item { EmptyState(Icons.AutoMirrored.Filled.ReceiptLong, "No payments yet", "Payments you record show here.") }
                 items(snap.payments, key = { it.id }) { p ->
                     val name = snap.studentById[p.studentId]?.name ?: ""
                     val cancelled = p.cancelledOn != null
