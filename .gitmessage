@@ -1,0 +1,8 @@
+
+# type(scope): subject   (imperative, lowercase, <=50, max 72, no period)
+# types: feat fix db perf refactor docs test build ci style chore revert
+# scopes: see README.md "Commit scopes"
+# Why:
+# What:
+# Impact:
+# Refs: #   |   BREAKING CHANGE:

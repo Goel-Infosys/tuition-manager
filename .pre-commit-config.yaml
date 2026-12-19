@@ -1,0 +1,18 @@
+# Commit message check and secret scan (git-guidelines.md section 12).
+# Once per clone:  pip install pre-commit
+#                  pre-commit install --hook-type pre-commit --hook-type commit-msg
+#                  pre-commit autoupdate
+repos:
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.0.0   # pre-commit autoupdate moves this to the latest release
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+        args: [feat, fix, db, perf, refactor, docs, test, build, ci, style, chore, revert]
+
+  # Refuses a commit that contains a password, key or token (git-guidelines.md section 13).
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.28.0   # pre-commit autoupdate moves this to the latest release
+    hooks:
+      - id: gitleaks
+        stages: [pre-commit]

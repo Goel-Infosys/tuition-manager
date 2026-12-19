@@ -1,0 +1,43 @@
+# Screen List and UI Design
+
+| | |
+|---|---|
+| Project | Tuition Manager (Android) |
+| Version | 0.1 |
+| Last updated | 19-12-2026 |
+
+## 1. Screens
+
+| ID | Screen | FR |
+|---|---|---|
+| S-01 | First-run setup | FR-61, FR-66 |
+| S-02 | App lock | FR-63 |
+| S-03 | Home (today's classes, collected this month, total due, follow-ups) | FR-60 |
+| S-04 | Students list with search and status filter | FR-01, FR-03 |
+| S-05 | Student profile | FR-02, FR-04 |
+| S-06 | Add / edit student | FR-01 |
+| S-07 | Enrol in course: fee type, prepaid/postpaid, amount, place, auto attendance, schedule, clash warning | FR-10, FR-11, FR-12, FR-30, FR-37 |
+| S-08 | Weekly timetable | FR-14 |
+| S-09 | Mark class (held / absent / cancelled, undo), shown on Home and Timetable | FR-20, FR-24 |
+| S-10 | Record payment | FR-31, FR-32 |
+| S-11 | Dues list | FR-33 |
+| S-12 | Courses and syllabus | FR-10, FR-13 |
+| S-13 | Enquiries | FR-40, FR-41 |
+| S-14 | Reports | RP-01 to RP-04 |
+| S-15 | Settings: details, theme, fee reminders, automatic attendance, backup | FR-23, FR-34, FR-61 to FR-65 |
+
+## 2. Navigation
+
+Bottom bar: Home, Students, Timetable, Fees, Settings. Floating "Add student" button on Home and Students. Notifications open Fees (reminders) or Home (automatic marks).
+
+## 3. Visual design
+
+Material 3. Themes: Light, Dark, Auto (follow system), and colour themes Indigo, Teal, Saffron, Rose, plus "Match my wallpaper" on Android 12+. Theme changes fade over 400 ms. Rounded cards, clear amounts in rupees, red only for overdue.
+
+## 4. Motion
+
+Screens fade and slide in (220-260 ms). Amounts count up, counts slide. Class rows change colour when marked and the mark buttons turn into a status pill with Undo. Timetable days slide left or right. Bottom bar and button slide or scale in and out. Splash stays until data is read, so there is no blank frame. Android's "remove animations" setting turns these off.
+
+## 5. Layout sizes
+
+Phones from 360 dp width. Tablets get a two-pane list and detail layout (later).

@@ -1,0 +1,139 @@
+# Database Design
+
+| | |
+|---|---|
+| Project | Tuition Manager (Android) |
+| Database | Room over SQLite, file tuition.db |
+| Version | 0.2 (schema version 1, not released yet) |
+| Last updated | 19-12-2026 |
+
+Common columns on every table: `id` TEXT UUID primary key, `created_at` and `updated_at` TEXT (UTC ISO 8601), `is_deleted` INTEGER 0/1. Money is INTEGER paise. Dates are TEXT YYYY-MM-DD, times TEXT HH:MM (local).
+
+## 1. Entity relationship diagram
+
+```mermaid
+erDiagram
+    student ||--o{ enrolment : has
+    course ||--o{ enrolment : "taught in"
+    enrolment ||--o{ schedule_slot : "meets on"
+    enrolment ||--o{ class_session : has
+    enrolment ||--o{ fee_due : "charged by"
+    student ||--o{ payment : pays
+    course ||--o{ syllabus_topic : has
+    enrolment ||--o{ topic_progress : tracks
+    syllabus_topic ||--o{ topic_progress : ""
+    enquiry |o--o| student : "becomes"
+```
+
+## 2. Tables
+
+### student
+| Column | Type | Notes |
+|---|---|---|
+| name | TEXT | Required |
+| mobile, parent_mobile | TEXT | Optional |
+| school_college, class_year, board | TEXT | Optional |
+| address, notes | TEXT | Optional |
+| photo_path | TEXT | Optional |
+| joined_on | TEXT | Date |
+| status | TEXT | active / completed / left |
+
+### course
+| Column | Type | Notes |
+|---|---|---|
+| name | TEXT | e.g. "Python - Class 11" |
+| level | TEXT | Optional |
+| default_fee_type | TEXT | monthly / full_course / per_class |
+| default_amount_paise | INTEGER | Monthly fee, full course fee, or rate per class |
+| is_active | INTEGER | |
+
+### enrolment
+| Column | Type | Notes |
+|---|---|---|
+| student_id, course_id | TEXT | FK, RESTRICT |
+| fee_type | TEXT | Copied from course, can be changed |
+| amount_paise | INTEGER | Agreed amount for this student (discount allowed) |
+| instalments | INTEGER | Full course only: number of parts, 1 = paid at once |
+| due_day | INTEGER | Monthly: day of month (BR-06) |
+| billing | TEXT | PREPAID / POSTPAID (BR-08) |
+| charge_absent | INTEGER | Per class: charge when student absent without notice (open question 10) |
+| mode | TEXT | home / teacher_place / online |
+| start_on, end_on | TEXT | end_on optional |
+| status | TEXT | active / completed / left |
+| place_lat, place_lng | REAL | Student's place for automatic attendance, saved by the teacher. Only these two numbers are kept; no location history |
+| auto_attendance | INTEGER | Per enrolment on/off (FR-23) |
+
+### schedule_slot
+| Column | Type | Notes |
+|---|---|---|
+| enrolment_id | TEXT | FK |
+| weekday | INTEGER | 1 = Monday ... 7 = Sunday |
+| start_time, end_time | TEXT | HH:MM |
+| valid_from, valid_to | TEXT | So a time change does not rewrite history |
+
+### class_session
+| Column | Type | Notes |
+|---|---|---|
+| enrolment_id | TEXT | FK |
+| on_date, start_time, end_time | TEXT | |
+| status | TEXT | held / absent / cancelled |
+| is_extra | INTEGER | Added outside the schedule (FR-21) |
+| marked_by | TEXT | teacher / auto (BR-12) |
+| note | TEXT | What was taught |
+
+Only marked classes are stored. Unmarked scheduled classes are worked out by ScheduleEngine.
+
+### Fee charges (not a table)
+Charges are worked out by FeeEngine from the enrolment (fee type, billing, amount, due day, parts) and the class marks. Nothing is stored, so changing prepaid/postpaid or a due day needs no data change. A later waiver table can be added if discounts after enrolment are needed.
+
+### payment
+| Column | Type | Notes |
+|---|---|---|
+| receipt_no | TEXT | Unique, e.g. 2026-27/0001 (BR-01) |
+| fy, seq | TEXT, INTEGER | Financial year and number inside it; next number = max(seq) + 1 in the same transaction |
+| student_id | TEXT | FK |
+| enrolment_id | TEXT | Optional; if empty, applied oldest due first across enrolments (BR-03) |
+| paid_on | TEXT | Date |
+| amount_paise | INTEGER | > 0 |
+| mode | TEXT | cash / upi / bank |
+| note | TEXT | |
+| cancelled_on, cancel_reason | TEXT | Set instead of deleting (BR-02) |
+
+### Not built yet
+syllabus_topic, topic_progress, enquiry, test_mark: added with a migration when FR-13, FR-40 and FR-50 are built.
+
+## 3. Deletion rules
+
+| Table | Rule |
+|---|---|
+| payment | Never deleted; cancelled only |
+| student | Soft delete. On a data deletion request, personal fields are cleared and the name kept on receipts |
+| others | Soft delete (is_deleted = 1); RESTRICT on all foreign keys |
+
+## 4. Accounting and audit
+
+Receipt numbering is gapless per financial year (April-March), taken inside the same transaction that saves the payment. No GST. Rounding: whole rupees on screen.
+
+## 5. Access control
+
+Single user. App lock only.
+
+## 6. Design decisions
+
+| Decision | Why |
+|---|---|
+| UUID text ids | Sync-ready, no id clashes when merging later |
+| All charges computed, not stored | One source of truth: enrolment terms and class marks |
+| schedule_slot has valid_from/valid_to | Timetable changes keep old history correct |
+
+## 7. Indexes and heavy queries
+
+| Index | Used by |
+|---|---|
+| class_session(enrolment_id, on_date) | Class history, per class charges |
+| payment(student_id, paid_on) | Student profile, collection report |
+| student(status, name) | Student list and search |
+
+## 8. Seed data
+
+None in the real database. A demo data set (made-up names) is used for screenshots and first-run "try sample data" (FR-66).

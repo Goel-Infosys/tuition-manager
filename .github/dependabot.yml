@@ -1,0 +1,18 @@
+# Weekly pull requests for outdated Gradle dependencies and Actions.
+# Merge into dev only after CI passes and the debug APK is tried on a phone.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: "/"
+    schedule:
+      interval: weekly
+    target-branch: dev
+    commit-message:
+      prefix: build
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    target-branch: dev
+    commit-message:
+      prefix: ci

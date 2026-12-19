@@ -1,0 +1,219 @@
+# Software Requirements Specification - Tuition Manager (Android)
+
+| | |
+|---|---|
+| Project | Tuition Manager, Android app for tuition teachers |
+| Client | Goel Infosys own product (first user: Ankur) |
+| Prepared by | Ankur, Goel Infosys |
+| Version | 0.1 |
+| Status | Draft |
+
+## Revision history
+
+| Version | Date | Changes | By |
+|---|---|---|---|
+| 0.1 | 19-12-2026 | First draft from the first request. Decided: v1 is single user, offline | Ankur / Claude |
+| 0.2 | 19-12-2026 | Fully free and open source (Apache 2.0), no Pro. Added prepaid/postpaid (BR-08, BR-09), fee reminders to the teacher (FR-34), automatic attendance by location (FR-23, BR-10 to BR-12) | Ankur / Claude |
+
+---
+
+## 1. Introduction
+
+### 1.1 Background
+Private tuition teachers keep student details, class timings, attendance and fees by hand. Most fees are paid in cash, so it is easy to lose track of who has paid.
+
+The app is for tuition teachers in general (any subject). Ankur, who teaches programming and computer subjects to school and college students, is the first user. The app keeps everything on the teacher's phone for their own reference and shows who is due. Nothing is sent to students or parents.
+
+### 1.2 Scope
+Version 1 is for one-to-one tuition only (one teacher, one student per class). It covers students, courses, class schedules, attendance, fees with receipts, enquiries, a dashboard and backup. Everything works offline on one Android phone, used by one teacher. No account or sign-up is needed.
+
+### 1.3 Not included in this version
+- Group batches (more than one student in a class). One-to-one only (Ankur, 19-12-2026)
+- Separate app or login for students and parents
+- Online fee payment inside the app (UPI link in the reminder message is included)
+- Sync between several phones, staff logins (decided 19-12-2026: v1 is one phone, offline; data design keeps room for sync later)
+- iPhone version
+- Any messages or alerts to students or parents (WhatsApp, SMS). Receipts are for Ankur's record only
+- GST on receipts (not GST registered for tuition)
+
+### 1.4 Terms used
+| Term | Meaning |
+|---|---|
+| Course | Subject taught, e.g. "Python - Class 11" or "Maths - Class 10", with fee |
+| Schedule | A student's fixed class days and time, e.g. "Mon, Wed, Fri 5-6 PM" |
+| Class | One one-to-one session on a date: held, student absent, cancelled or rescheduled |
+| Enrolment | One student joining one course, with its own schedule and fee |
+| Due | Fee amount that has reached its due date and is not paid |
+
+## 2. Users and roles
+
+| Role | Who | What they can do |
+|---|---|---|
+| Teacher | The tuition teacher who installed the app | Everything |
+
+Users per install: 1   Students: up to about 1,000 records over the years
+
+## 3. Functional requirements
+
+Priority: M = must have, S = should have, C = could have
+
+### 3.1 Students
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-01 | Add, edit and search students: name, photo, mobile, parent's mobile, school or college, class or year, board or university, joining date | M |
+| FR-02 | Student profile shows courses, schedule, classes taken, attendance %, fees paid and due, in one screen | M |
+| FR-03 | Mark a student as left or completed; they stay in history but leave active lists | M |
+| FR-04 | Call a student or parent from the profile | S |
+
+### 3.2 Courses and schedules
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-10 | Courses with name, level (school class or college year), fee, fee type: monthly, full course (paid at once or in parts), or per class and syllabus topics | M |
+| FR-11 | Each enrolment has its own schedule: days of week, start and end time, mode (home visit, at teacher's place, online) | M |
+| FR-12 | Warn when a new schedule clashes with another student's class | M |
+| FR-13 | Mark syllabus topics completed per student, with a short note of what was taught | S |
+| FR-14 | Weekly timetable view of all classes | M |
+
+### 3.3 Attendance
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-20 | Today's classes come from the schedules; mark each as held, student absent, cancelled by teacher, or rescheduled, in one tap | M |
+| FR-21 | Add an extra class outside the schedule | M |
+| FR-22 | Class history per student, with counts and % for a month | M |
+| FR-23 | Automatic attendance by location: the teacher saves a student's place once while there; during that student's scheduled class the app marks the class held if the phone is at that place (BR-10 to BR-12). Can be turned off per student and for the whole app | M |
+| FR-24 | Every automatic mark is labelled "Auto" and can be undone in one tap; the teacher gets a quiet notification | M |
+
+### 3.4 Fees
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-30 | Fee schedule is created on enrolment from the course fee type; fee amount can be changed per student (discount) | M |
+| FR-36 | Per class fee: amount due is worked out from classes attended (or held, if the teacher chooses), shown as a running balance | M |
+| FR-31 | Record a payment in a few taps: amount, date, mode (cash default, UPI, bank), note | M |
+| FR-32 | Each payment gets a running receipt number for Ankur's record; nothing is sent to the student | M |
+| FR-33 | Dues list: who owes what, how many days late | M |
+| FR-34 | Fee reminders as a daily notification on the teacher's phone at a chosen hour: fees due today, overdue fees, and per class prepaid advances running low. Nothing is sent to students or parents | M |
+| FR-37 | Each enrolment is prepaid or postpaid, for every fee type (BR-08) | M |
+| FR-35 | Edit or cancel a receipt with a reason; cancelled receipts stay visible | M |
+
+### 3.5 Enquiries
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-40 | Record enquiries: name, mobile, course wanted, follow-up date, status | S |
+| FR-41 | Convert an enquiry into a student in one tap | S |
+
+### 3.6 Exams and certificates
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-50 | Record test marks per student | C |
+| FR-51 | Course completion certificate PDF with institute name and logo | C |
+
+### 3.7 Dashboard and settings
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-60 | Home screen: today's classes in time order, fees collected this month, total due, follow-ups today, birthdays | M |
+| FR-61 | Teacher or institute details set by the user: name, logo (optional), address, phone, used on reports and certificates | M |
+| FR-66 | First-run setup: name, subjects, fee plan default, theme; sample data can be tried and cleared | S |
+| FR-62 | Themes: light, dark, follow system, and at least four colour themes | M |
+| FR-63 | App lock with PIN or fingerprint | S |
+| FR-64 | Backup to a file and to Google Drive through the Android share screen; restore from a backup file | M |
+| FR-65 | Automatic daily backup to phone storage, last 7 kept | S |
+
+## 4. Business rules
+
+| ID | Rule | Example |
+|---|---|---|
+| BR-01 | Receipt numbers run without gaps per financial year | 2026-27/0001, 2026-27/0002 |
+| BR-02 | A receipt is never deleted; it can be cancelled with a reason | |
+| BR-03 | Payment is adjusted against the oldest due first | Rs. 1,500 paid clears January Rs. 1,000 and part of February |
+| BR-04 | A due appears on the dues list from the day after its due date | |
+| BR-06 | Monthly fee falls due on the student's joining day each month, or a fixed day set in settings | Joined 12th: due 12th of every month |
+| BR-07 | Per class fee = rate x classes attended in the period; a class marked cancelled is not charged | 12 classes x Rs. 300 = Rs. 3,600 |
+| BR-08 | Prepaid: a fee is due at the start of its period. Postpaid: due one period later. Monthly postpaid: January's fee is due on the due day in February. Full course postpaid: each part is due one month after the prepaid date. Per class postpaid: classes of a month are billed on the bill day (default 1st) of the next month. Per class prepaid: each class is charged on its date against the advance | Monthly Rs. 2,500 postpaid, due day 5: January fee due 05-02 |
+| BR-09 | Per class prepaid: remind the teacher when the advance covers fewer than 2 classes | Rate Rs. 400, advance Rs. 600: reminder |
+| BR-10 | Automatic attendance marks a class only between 5 minutes after its start and its end, only for a student with a saved place, and only when the phone is within 150 m of that place with a location accurate to 150 m or better | |
+| BR-11 | A visit with no class scheduled at that time marks nothing. Two students at the same place are each marked only for their own class time | Birthday party at a student's home: no mark |
+| BR-12 | Automatic attendance only marks "held", never absent. It never changes a class the teacher has already marked; a teacher's mark replaces an automatic one | |
+| BR-05 | A student can be in more than one course at the same time | Tally and MS Office together |
+
+Rounding rule: whole rupees.
+Numbering rule: see BR-01.
+Financial year: April-March.
+GST: not charged. Not GST registered for tuition (confirmed 19-12-2026).
+
+## 5. Workflows
+
+### 5.1 Admission to completion
+
+```mermaid
+stateDiagram-v2
+    [*] --> Enquiry
+    Enquiry --> Active: admitted
+    Enquiry --> Closed: not interested
+    Active --> Completed
+    Active --> Left
+    Completed --> [*]
+```
+
+## 6. Reports
+
+| ID | Report | Filters | Output | Who uses it |
+|---|---|---|---|---|
+| RP-01 | Fee collection | Date range, mode, course | Screen, PDF, Excel | Owner |
+| RP-02 | Dues | Course, days late | Screen, PDF | Owner |
+| RP-03 | Classes taken | Student, month | Screen, PDF | Owner |
+| RP-04 | Students | Status, course | Screen, Excel | Owner |
+
+## 7. Non-functional requirements
+
+| Area | Requirement |
+|---|---|
+| Platform | Android 8.0 and above, phones |
+| Performance | App opens in under 1.5 seconds; lists of 1,000 students scroll smoothly |
+| Look | Material 3 design, smooth screen transitions and animations, several themes |
+| Security | App lock; data stays on the phone unless the user shares a backup |
+| Backup | Manual backup any time, automatic daily backup (FR-65) |
+| Data protection | Student and parent contact details are kept only for running classes. A student's data can be deleted on request; receipts are kept for accounts with the name only |
+| Language | English (Hindi later if wanted) |
+| Printing | Reports as PDF (A4) |
+
+## 8. Integrations
+
+| System | Purpose | Method | Who provides access |
+|---|---|---|---|
+| Google Drive | Backup | Android share screen | Phone's Google account |
+
+## 9. Data migration
+
+None. No existing student list (confirmed 19-12-2026). Data is entered fresh.
+
+## 10. Assumptions and constraints
+
+- Free tools only, fit for commercial use: Kotlin, Jetpack Compose, Room (SQLite), all Apache 2.0.
+- No paid code signing certificate. Android does not need one: the APK is signed with our own free keystore. The keystore must be backed up, as updates are impossible without it.
+- APK and Play Store bundle (AAB) are built automatically by GitHub Actions on every release.
+- Free and open source under the Apache 2.0 licence. Source on GitHub (Goel-Infosys/tuition-manager, public). Published free on Google Play (one-time developer account fee USD 25). No paid version.
+- Automatic attendance needs "Allow all the time" location permission. Google Play asks for a declaration and a short video for background location before release.
+- Android may delay background checks (battery saver), so an automatic mark can arrive up to about 15 minutes late or be missed; the teacher can always mark by hand.
+
+## 11. Open questions
+
+| # | Question | Asked to | Answer | Date |
+|---|---|---|---|---|
+| 1 | Only Ankur on one phone, or staff on other phones too (needs cloud sync)? | Ankur | Only Ankur, one phone, offline | 19-12-2026 |
+| 2 | Courses offered and how fees are charged? | Ankur | Product is for any subject. Fee types: monthly, full course, per class (Ankur, 19-12-2026); monthly is the default | 19-12-2026 |
+| 3 | Is the institute GST registered? Should receipts show GST? | Ankur | No and no | 19-12-2026 |
+| 4 | Institute name and logo for receipts and certificates | Ankur | Set by each user in settings (FR-61) | 19-12-2026 |
+| 5 | Any existing student list to import? | Ankur | No | 19-12-2026 |
+| 6 | Own use only, or sell to other institutes later? | Ankur | For tuition teachers in general | 19-12-2026 |
+| 10 | Per class fee: is a class charged when the student is absent without notice? (setting per student, default not charged) | Ankur | | |
+| 9 | Free, free with paid Pro, or paid? Play Store or direct APK? | Ankur | First: free now, Pro later. Changed same day: fully free, open source Apache 2.0, no Pro | 19-12-2026 |
+| 11 | Prepaid or postpaid? | Ankur | Both, chosen per enrolment, for all fee types | 19-12-2026 |
+| 12 | Location attendance: two children at one place; visits for events | Ankur | Marked by each child's own class time; visits outside class time mark nothing | 19-12-2026 |
+| 8 | WhatsApp alerts to parents? Receipts sent to parents? | Ankur | No. Receipts only for own record; most payments in cash | 19-12-2026 |

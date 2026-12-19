@@ -1,0 +1,30 @@
+# Gradle / Android Studio
+.gradle/
+build/
+*/build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+
+# Signing: the upload keystore and its passwords never go in Git
+*.jks
+*.keystore
+keystore.properties
+
+# Release output (kept in the release store, not Git)
+*.apk
+*.aab
+release-store/
+
+# Local databases, backups and logs
+*.db
+*.db-wal
+*.db-shm
+*.tmbackup
+*.log
+.DS_Store
+Thumbs.db

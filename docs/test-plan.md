@@ -1,0 +1,71 @@
+# Test Plan and Report
+
+| | |
+|---|---|
+| Project | Tuition Manager (Android) |
+| Version | 0.1 |
+| Last updated | 19-12-2026 |
+
+## 1. What is tested
+
+All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and restore, and every theme.
+
+## 2. Test environment
+
+| Item | Value |
+|---|---|
+| Phones | Ankur's phone [model, Android version]; one low-end Android 8/9 phone or emulator |
+| Builds | Debug APK from CI; release bundle through Play internal testing |
+
+## 3. Functional test cases
+
+| ID | Test | FR / BR | Expected | Result |
+|---|---|---|---|---|
+| TC-01 | Monthly fee, joined 12th | BR-06 | Due on 12th each month | |
+| TC-02 | Per class fee, 12 held, 2 absent, 1 cancelled, rate Rs. 300 | BR-07 | Rs. 3,600 due (absent not charged by default) | |
+| TC-03 | Full course fee in 3 parts | FR-30 | Three dues on agreed dates | |
+| TC-04 | Payment Rs. 1,500 against dues of 1,000 and 1,000 | BR-03 | First cleared, Rs. 500 against second | |
+| TC-05 | Cancel a receipt | BR-02 | Shows as cancelled, due comes back, number not reused | |
+| TC-06 | First receipt after 1 April | BR-01 | Number restarts with new year prefix | |
+| TC-07 | Schedule clash | FR-12 | Warning shown | |
+| TC-08 | Backup, uninstall, reinstall, restore | FR-64 | All data and settings back | |
+| TC-09 | Every screen in every theme | FR-62 | Readable, no hard-coded colours (screenshot test in CI) | |
+| TC-10 | Monthly postpaid, due day 5 | BR-08 | January fee due 05-02 | Automated |
+| TC-11 | Per class prepaid, advance less than 2 classes | BR-09 | Reminder "advance running low" | Automated |
+| TC-12 | Two siblings, same home, 4-5 PM and 5-6 PM, phone there at 4:30 and 5:10 | BR-11 | First marked at 4:30, second at 5:10 | Automated |
+| TC-13 | Phone at a student's home at 8 PM with no class | BR-11 | Nothing marked | Automated |
+| TC-14 | Class already marked absent, phone at the place | BR-12 | Stays absent | Automated |
+| TC-15 | Auto attendance on a real phone with battery saver on | FR-23 | Marked within about 15 minutes, or teacher marks by hand | |
+| TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
+
+## 4. Database and data tests
+
+| ID | Test | Expected | Result |
+|---|---|---|---|
+| DB-01 | Migration from every released schema | No data lost | |
+| DB-02 | Two payments saved at the same moment | Receipt numbers unique, no gap | |
+
+## 4a. Automated tests
+
+FeeEngine and ScheduleEngine have unit tests for every BR above. Room DAOs and migrations have instrumented tests. CI runs unit tests and lint on every push.
+
+## 5. Other checks
+
+| Check | Target |
+|---|---|
+| Cold start | Under 1.5 seconds on a mid-range phone |
+| Scroll | 1,000 students, no dropped frames |
+| Animation off | Works with system animations turned off |
+
+## 5a. Review checks
+
+Per ai-review.md: self-check on every change, independent review before each release.
+
+## 6. Defects
+
+| # | Found in | Description | Status |
+|---|---|---|---|
+
+## 7. Summary
+
+[Filled at release.]
