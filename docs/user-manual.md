@@ -60,7 +60,7 @@ During that student's class time, if your phone is at that place, the class is m
 On a student's page you see what is due now, or their advance, and a list of every fee with Paid, Due or Upcoming.
 
 ### Recording a payment
-Tap **Record payment** (or **Collect** on the Fees screen). The amount due is filled in. Change it if needed, choose Cash, UPI or Bank, and tap **Save payment**. A receipt number like 2026-27/0001 is given. The payment clears the oldest dues first.
+Tap **Record payment** (or **Collect** on the Fees screen). The amount due is filled in. Change it if needed, choose Cash, UPI or Bank. For an old payment, tap **Paid today** and pick the real date. Tap **Save payment**. A receipt number like 2026-27/0001 is given. The payment clears the oldest dues first.
 
 ### Cancelling a receipt
 Tap **Cancel** on the payment and give a reason. It stays in the list, crossed out, and the number is not used again.

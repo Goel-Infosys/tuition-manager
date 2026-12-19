@@ -9,6 +9,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import java.time.Instant
+import java.time.ZoneOffset
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +44,8 @@ fun PaymentSheet(vm: AppViewModel, snap: Snapshot, studentId: String, suggestedP
     var amount by remember { mutableStateOf(if (suggestedPaise > 0) Money.plain(suggestedPaise) else "") }
     var mode by remember { mutableStateOf("cash") }
     var note by remember { mutableStateOf("") }
+    var paidOn by remember { mutableStateOf(Dates.today()) }
+    var pickDate by remember { mutableStateOf(false) }
     val paise = Money.toPaise(amount)
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -46,13 +56,35 @@ fun PaymentSheet(vm: AppViewModel, snap: Snapshot, studentId: String, suggestedP
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("cash" to "Cash", "upi" to "UPI", "bank" to "Bank").forEach { (k, v) -> FilterChip(mode == k, { mode = k }, label = { Text(v) }) }
             }
+            OutlinedButton(onClick = { pickDate = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (paidOn == Dates.today()) "Paid today" else "Paid on ${Dates.show(paidOn)}")
+            }
             OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Button(
-                onClick = { vm.recordPayment(studentId, paise!!, mode, Dates.today(), note.trim(), onDismiss) },
+                onClick = { vm.recordPayment(studentId, paise!!, mode, paidOn, note.trim(), onDismiss) },
                 enabled = paise != null && paise > 0,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 contentPadding = PaddingValues(16.dp),
             ) { Text("Save payment") }
         }
+    }
+    if (pickDate) {
+        // Old payments can be entered with their real date (FR-31). Future dates are not allowed.
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = paidOn.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) =
+                    !Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate().isAfter(Dates.today())
+            },
+        )
+        DatePickerDialog(
+            onDismissRequest = { pickDate = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { paidOn = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                    pickDate = false
+                }) { Text("OK") }
+            },
+        ) { DatePicker(state) }
     }
 }

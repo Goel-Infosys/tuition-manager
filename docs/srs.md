@@ -93,7 +93,7 @@ Priority: M = must have, S = should have, C = could have
 |---|---|---|
 | FR-30 | Fee schedule is created on enrolment from the course fee type; fee amount can be changed per student (discount) | M |
 | FR-36 | Per class fee: amount due is worked out from classes attended (or held, if the teacher chooses), shown as a running balance | M |
-| FR-31 | Record a payment in a few taps: amount, date, mode (cash default, UPI, bank), note | M |
+| FR-31 | Record a payment in a few taps: amount, date (today by default, any past date for old payments, no future dates), mode (cash default, UPI, bank), note | M |
 | FR-32 | Each payment gets a running receipt number for Ankur's record; nothing is sent to the student | M |
 | FR-33 | Dues list: who owes what, how many days late | M |
 | FR-34 | Fee reminders as a daily notification on the teacher's phone at a chosen hour: fees due today, overdue fees, and per class prepaid advances running low. Nothing is sent to students or parents | M |
