@@ -44,6 +44,7 @@ This repository follows the Goel Infosys project standard (skill: gi-project-doc
 
 ## Project notes
 
-- Claude cloud workspace: dl.google.com is allowed, so the Android SDK can be installed there (sdkmanager, platform android-37.2). gcp.mirrors.maven.org is not allowed, so Robolectric screenshot tests run only on GitHub Actions (CI uploads them as an artifact).
+- Claude cloud workspace: dl.google.com is allowed, so the Android SDK can be installed there (sdkmanager, platform android-37.2). gcp.mirrors.maven.org is not allowed, so Robolectric screenshot tests run only on GitHub Actions. Artifact downloads are blocked from the cloud workspace: run the manual screenshots workflow, which pushes the PNGs to the `screenshots` branch.
+- Pushes from the cloud workspace do not always start CI; dispatch ci.yml manually if no run appears.
 - compileSdk is 37.2 (Compose needs 37.1+): set with `compileSdk { version = release(37) { minorApiLevel = 2 } }`.
 - Decisions so far are in docs/srs.md revision history and open questions.

@@ -134,7 +134,7 @@ Priority: M = must have, S = should have, C = could have
 | BR-03 | Payment is adjusted against the oldest due first | Rs. 1,500 paid clears January Rs. 1,000 and part of February |
 | BR-04 | A due appears on the dues list from the day after its due date | |
 | BR-06 | Monthly fee falls due on the student's joining day each month, or a fixed day set in settings | Joined 12th: due 12th of every month |
-| BR-07 | Per class fee = rate x classes attended in the period; a class marked cancelled is not charged | 12 classes x Rs. 300 = Rs. 3,600 |
+| BR-07 | Per class fee = rate x classes held in the period; absent and cancelled classes are not charged (absent can be charged only if the teacher turns it on for that student) | 12 classes x Rs. 300 = Rs. 3,600 |
 | BR-08 | Prepaid: a fee is due at the start of its period. Postpaid: due one period later. Monthly postpaid: January's fee is due on the due day in February. Full course postpaid: each part is due one month after the prepaid date. Per class postpaid: classes of a month are billed on the bill day (default 1st) of the next month. Per class prepaid: each class is charged on its date against the advance | Monthly Rs. 2,500 postpaid, due day 5: January fee due 05-02 |
 | BR-09 | Per class prepaid: remind the teacher when the advance covers fewer than 2 classes | Rate Rs. 400, advance Rs. 600: reminder |
 | BR-10 | Automatic attendance marks a class only between 5 minutes after its start and its end, only for a student with a saved place, and only when the phone is within 150 m of that place with a location accurate to 150 m or better | |
@@ -212,7 +212,7 @@ None. No existing student list (confirmed 19-12-2026). Data is entered fresh.
 | 4 | Institute name and logo for receipts and certificates | Ankur | Set by each user in settings (FR-61) | 19-12-2026 |
 | 5 | Any existing student list to import? | Ankur | No | 19-12-2026 |
 | 6 | Own use only, or sell to other institutes later? | Ankur | For tuition teachers in general | 19-12-2026 |
-| 10 | Per class fee: is a class charged when the student is absent without notice? (setting per student, default not charged) | Ankur | | |
+| 10 | Per class fee: is a class charged when the student is absent without notice? | Ankur | Not charged. The per-enrolment switch stays, off by default | 19-12-2026 |
 | 9 | Free, free with paid Pro, or paid? Play Store or direct APK? | Ankur | First: free now, Pro later. Changed same day: fully free, open source Apache 2.0, no Pro | 19-12-2026 |
 | 11 | Prepaid or postpaid? | Ankur | Both, chosen per enrolment, for all fee types | 19-12-2026 |
 | 12 | Location attendance: two children at one place; visits for events | Ankur | Marked by each child's own class time; visits outside class time mark nothing | 19-12-2026 |
