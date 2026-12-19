@@ -1,3 +1,89 @@
 # Tuition Manager - User Manual
 
-Written once the first screens are built. Sections planned: getting started, adding a student, setting the class days, marking classes, recording a payment, dues, reports, backup and restore, themes and app lock.
+| | |
+|---|---|
+| Version | 0.1 |
+| Last updated | 19-12-2026 |
+
+## 1. Getting started
+
+Install the app and open it. Type your name and pick a colour. There is no account and no sign-up. Everything you enter stays on your phone.
+
+The bar at the bottom has five parts: Home, Students, Timetable, Fees and Settings.
+
+## 2. Students
+
+### Adding a student
+Tap **Add student**, fill in the name (the only required field) and anything else you know: mobile, parent's mobile, school or college, class, board. Tap **Save**. The student's page opens.
+
+### Adding a course and class days
+On the student's page tap **Add course**.
+
+| Field | What to enter |
+|---|---|
+| Course or subject | Type a name, or tap one you used before |
+| Fee type | Monthly, Full course, or Per class |
+| When is it paid | Prepaid (before the month or class) or Postpaid (after) |
+| Fee | Per month, per class, or the full course amount |
+| Paid in | Full course only: one go or 2 to 6 parts |
+| Due day | Monthly: the day of the month the fee is due. Blank means the joining day |
+| Where | Student's home, your place, or online |
+| Class days and time | Tap the days, set the start time and length |
+
+If the new time clashes with another student's class, a red warning shows the name.
+
+### Student left or finished
+Open the student, tap **Edit**, and set the status to Completed or Left. Their history stays.
+
+## 3. Classes
+
+Home shows today's classes in time order. Under each class tap **Held**, **Absent** or **Off** (cancelled). Tapped the wrong one? Tap the undo arrow.
+
+Timetable shows the week. Tap a day to see and mark its classes. Use the arrows to move between weeks.
+
+### Automatic attendance
+For classes at a student's home, the app can mark the class for you.
+
+1. While you are at the student's home, open the student and tap **I'm here: save this place**.
+2. In Settings, turn on **Automatic attendance** and allow location **all the time**.
+
+During that student's class time, if your phone is at that place, the class is marked **Held** and shows an **Auto** tag. You get a quiet notification. If it is wrong, tap undo.
+
+- Two children in the same house are marked only at their own class times.
+- Visiting at any other time (a birthday, a meeting) marks nothing.
+- It never marks a student absent and never changes a class you already marked.
+- Your location stays on the phone. No history is kept.
+
+## 4. Fees
+
+On a student's page you see what is due now, or their advance, and a list of every fee with Paid, Due or Upcoming.
+
+### Recording a payment
+Tap **Record payment** (or **Collect** on the Fees screen). The amount due is filled in. Change it if needed, choose Cash, UPI or Bank, and tap **Save payment**. A receipt number like 2026-27/0001 is given. The payment clears the oldest dues first.
+
+### Cancelling a receipt
+Tap **Cancel** on the payment and give a reason. It stays in the list, crossed out, and the number is not used again.
+
+### Fee reminders
+Every day at the hour you choose in Settings, your phone shows who has fees due or overdue, and whose per class advance is running low. The reminder comes only to you. Nothing is sent to students or parents.
+
+## 5. Settings
+
+| Setting | What it does |
+|---|---|
+| Your details | Your name, institute name and phone |
+| Theme | Four colours, or match your wallpaper; Auto, Light or Dark |
+| Fee reminders | On or off, and the hour |
+| Automatic attendance | On or off |
+| Backup | Back up now, or Restore |
+
+### Backup and restore
+Tap **Back up now** and save the file to Google Drive, Files or a pen drive. Do this every week. To move to a new phone, install the app, open Settings, tap **Restore** and pick the backup file. Restore replaces everything on the phone with the backup.
+
+## 6. Questions
+
+| Question | Answer |
+|---|---|
+| Does the app need internet? | No. |
+| Can parents see anything? | No. The app sends nothing to anyone. |
+| Automatic attendance missed a class | Phones sometimes delay background checks to save battery. Mark it by hand. |
