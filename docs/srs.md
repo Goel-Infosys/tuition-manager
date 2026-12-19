@@ -13,6 +13,7 @@
 | Version | Date | Changes | By |
 |---|---|---|---|
 | 0.1 | 19-12-2026 | First draft from the first request. Decided: v1 is single user, offline | Ankur / Claude |
+| 0.3 | 19-12-2026 | Added FR-38 / BR-13 "count fees from" after Ankur's first test showed 15 months due for an existing student; clearer saved-place display | Ankur / Claude |
 | 0.2 | 19-12-2026 | Fully free and open source (Apache 2.0), no Pro. Added prepaid/postpaid (BR-08, BR-09), fee reminders to the teacher (FR-34), automatic attendance by location (FR-23, BR-10 to BR-12) | Ankur / Claude |
 
 ---
@@ -97,6 +98,7 @@ Priority: M = must have, S = should have, C = could have
 | FR-33 | Dues list: who owes what, how many days late | M |
 | FR-34 | Fee reminders as a daily notification on the teacher's phone at a chosen hour: fees due today, overdue fees, and per class prepaid advances running low. Nothing is sent to students or parents | M |
 | FR-37 | Each enrolment is prepaid or postpaid, for every fee type (BR-08) | M |
+| FR-38 | "Count fees from" date for a student who was already studying before the app was used (BR-13) | M |
 | FR-35 | Edit or cancel a receipt with a reason; cancelled receipts stay visible | M |
 
 ### 3.5 Enquiries
@@ -140,6 +142,7 @@ Priority: M = must have, S = should have, C = could have
 | BR-10 | Automatic attendance marks a class only between 5 minutes after its start and its end, only for a student with a saved place, and only when the phone is within 150 m of that place with a location accurate to 150 m or better | |
 | BR-11 | A visit with no class scheduled at that time marks nothing. Two students at the same place are each marked only for their own class time | Birthday party at a student's home: no mark |
 | BR-12 | Automatic attendance only marks "held", never absent. It never changes a class the teacher has already marked; a teacher's mark replaces an automatic one | |
+| BR-13 | Fee periods (months, parts, classes) before the "count fees from" date are treated as settled and not charged. Blank means from the start date | Started 01-09-2025, count from 01-12-2026: only December onwards is charged |
 | BR-05 | A student can be in more than one course at the same time | Tally and MS Office together |
 
 Rounding rule: whole rupees.

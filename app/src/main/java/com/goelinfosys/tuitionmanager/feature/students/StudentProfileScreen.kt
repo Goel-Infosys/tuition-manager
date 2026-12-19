@@ -5,6 +5,10 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -152,15 +156,37 @@ fun StudentProfileScreen(
                         style = MaterialTheme.typography.bodyMedium)
                     Text(scheduleText(snap, e), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (e.mode == "home" && e.status == "active") {
-                        OutlinedButton(
-                            onClick = {
-                                placeFor = e.id
-                                locationPerm.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                            },
-                            modifier = Modifier.padding(top = 8.dp),
-                        ) {
-                            Icon(Icons.Default.MyLocation, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                            Text(if (e.placeLat == null) "I'm here: save this place" else "Place saved. Update to here")
+                        val savePlace = {
+                            placeFor = e.id
+                            locationPerm.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                        }
+                        AnimatedContent(targetState = Pair(e.placeLat != null, e.placeSavedAt), label = "place") { (saved, at) ->
+                            if (!saved) {
+                                OutlinedButton(onClick = savePlace, modifier = Modifier.padding(top = 8.dp)) {
+                                    Icon(Icons.Default.MyLocation, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                                    Text("I'm here: save this place")
+                                }
+                            } else {
+                                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        Modifier.background(StatusColors.held.copy(alpha = 0.14f), CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(Icons.Default.CheckCircle, null, tint = StatusColors.held, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            "Place saved" + (at?.let { " · " + Dates.showStamp(it) } ?: ""),
+                                            color = StatusColors.held, style = MaterialTheme.typography.labelLarge,
+                                        )
+                                    }
+                                    Spacer(Modifier.weight(1f))
+                                    TextButton(onClick = savePlace) { Text("Update") }
+                                }
+                            }
+                        }
+                        if (e.placeLat != null && !e.autoAttendance) {
+                            Text("Automatic attendance is off for this course", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }

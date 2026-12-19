@@ -88,7 +88,8 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
     }
     var auto by remember { mutableStateOf(existing?.autoAttendance ?: true) }
     var status by remember { mutableStateOf(existing?.status ?: "active") }
-    var pickDate by remember { mutableStateOf(false) }
+    var feesFrom by remember { mutableStateOf(existing?.feesFrom?.let(LocalDate::parse)) }
+    var pickDate by remember { mutableStateOf<String?>(null) } // "start" or "fees"
     var pickTime by remember { mutableStateOf(false) }
 
     val end = start.plusMinutes(minutes.toLong())
@@ -148,7 +149,19 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
             }
         }
 
-        OutlinedButton(onClick = { pickDate = true }, modifier = Modifier.fillMaxWidth()) { Text("Starts on ${Dates.show(startOn)}") }
+        OutlinedButton(onClick = { pickDate = "start" }, modifier = Modifier.fillMaxWidth()) { Text("Started on ${Dates.show(startOn)}") }
+        AnimatedVisibility(startOn.isBefore(today)) {
+            Column {
+                OutlinedButton(onClick = { pickDate = "fees" }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Count fees from ${Dates.show(feesFrom ?: startOn)}")
+                }
+                Text(
+                    "Already studying with you? Pick the first month not yet paid. Fees before that date are treated as settled.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
 
         Text("Class days", style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -184,6 +197,7 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
                     feeType = feeType, billing = billing, amountPaise = amountPaise ?: 0, instalments = if (feeType == "FULL_COURSE") parts else 1,
                     dueDay = dueDay.toIntOrNull()?.coerceIn(1, 31), chargeAbsent = chargeAbsent, mode = mode,
                     startOn = startOn.toString(), status = status, autoAttendance = auto,
+                    feesFrom = feesFrom?.takeIf { it.isAfter(startOn) }?.toString(),
                     endOn = if (status != "active") (existing?.endOn ?: today.toString()) else null,
                 )
                 vm.saveEnrolment(e, course.trim(), days.sorted().map { TuitionRepository.SlotInput(it, start, end) }, done)
@@ -193,14 +207,18 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
         ) { Text("Save") }
     }
 
-    if (pickDate) {
-        val state = rememberDatePickerState(startOn.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
+    pickDate?.let { which ->
+        val initial = if (which == "start") startOn else (feesFrom ?: startOn)
+        val state = rememberDatePickerState(initial.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
         DatePickerDialog(
-            onDismissRequest = { pickDate = false },
+            onDismissRequest = { pickDate = null },
             confirmButton = {
                 TextButton(onClick = {
-                    state.selectedDateMillis?.let { startOn = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
-                    pickDate = false
+                    state.selectedDateMillis?.let {
+                        val d = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
+                        if (which == "start") startOn = d else feesFrom = d
+                    }
+                    pickDate = null
                 }) { Text("OK") }
             },
         ) { DatePicker(state) }

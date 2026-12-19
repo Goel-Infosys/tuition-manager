@@ -24,6 +24,11 @@ object Dates {
     fun showDay(d: LocalDate): String = d.format(dayName)
     fun showTime(t: LocalTime): String = t.format(time12)
 
+    /** A stored UTC timestamp shown in local time, e.g. "19 Dec, 5:11 PM". */
+    fun showStamp(utc: String): String = runCatching {
+        Instant.parse(utc).atZone(clock.zone).let { showShort(it.toLocalDate()) + ", " + showTime(it.toLocalTime()) }
+    }.getOrDefault("")
+
     /** Financial year label April-March, e.g. 2026-27. */
     fun financialYear(d: LocalDate): String {
         val start = if (d.monthValue >= 4) d.year else d.year - 1

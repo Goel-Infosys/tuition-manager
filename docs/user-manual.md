@@ -29,6 +29,7 @@ On the student's page tap **Add course**.
 | Due day | Monthly: the day of the month the fee is due. Blank means the joining day |
 | Where | Student's home, your place, or online |
 | Class days and time | Tap the days, set the start time and length |
+| Count fees from | Only for a student who was already studying with you: pick the first month not yet paid. Earlier months are not charged |
 
 If the new time clashes with another student's class, a red warning shows the name.
 
@@ -44,7 +45,7 @@ Timetable shows the week. Tap a day to see and mark its classes. Use the arrows 
 ### Automatic attendance
 For classes at a student's home, the app can mark the class for you.
 
-1. While you are at the student's home, open the student and tap **I'm here: save this place**.
+1. While you are at the student's home, open the student and tap **I'm here: save this place**. A green "Place saved" tag with the date and time shows it worked. Tap **Update** if you saved it from the wrong spot.
 2. In Settings, turn on **Automatic attendance** and allow location **all the time**.
 
 During that student's class time, if your phone is at that place, the class is marked **Held** and shows an **Auto** tag. You get a quiet notification. If it is wrong, tap undo.

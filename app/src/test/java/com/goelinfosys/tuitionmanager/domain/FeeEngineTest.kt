@@ -75,4 +75,13 @@ class FeeEngineTest {
         val low = FeeEngine.ledger(c, listOf(PaymentIn("p1", d("2027-01-12"), 60000)), d("2027-01-14"))
         assertTrue(FeeEngine.needsTopUp(p, low))
     }
+
+    @Test fun `TC-17 fees counted from skips periods settled before the app`() {
+        val p = plan(FeeType.MONTHLY, 500000, Billing.POSTPAID, dueDay = 7).copy(startOn = d("2025-09-01"), feesFrom = d("2026-12-01"))
+        val c = FeeEngine.charges(p, emptyList(), d("2026-12-19"))
+        assertEquals(listOf(d("2027-01-07")), c.map { it.dueOn })
+        assertEquals(0, FeeEngine.ledger(c, emptyList(), d("2026-12-19")).duePaise)
+        val noFrom = FeeEngine.charges(p.copy(feesFrom = null), emptyList(), d("2026-12-19"))
+        assertEquals(15, FeeEngine.ledger(noFrom, emptyList(), d("2026-12-19")).duePaise / 500000)
+    }
 }

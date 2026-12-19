@@ -1,5 +1,6 @@
 package com.goelinfosys.tuitionmanager.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -64,6 +65,8 @@ data class EnrolmentEntity(
     val placeLat: Double? = null,
     val placeLng: Double? = null,
     val autoAttendance: Boolean = true,
+    @ColumnInfo(defaultValue = "NULL") val placeSavedAt: String? = null,
+    @ColumnInfo(defaultValue = "NULL") val feesFrom: String? = null,
     val createdAt: String,
     val updatedAt: String,
     val isDeleted: Boolean = false,

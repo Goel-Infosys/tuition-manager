@@ -36,6 +36,8 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-13 | Phone at a student's home at 8 PM with no class | BR-11 | Nothing marked | Automated |
 | TC-14 | Class already marked absent, phone at the place | BR-12 | Stays absent | Automated |
 | TC-15 | Auto attendance on a real phone with battery saver on | FR-23 | Marked within about 15 minutes, or teacher marks by hand | |
+| TC-17 | Existing student started 01-09-2025, monthly postpaid Rs. 5,000, count fees from 01-12-2026 | BR-13 | Nothing due today; first due 07-01-2027 | Automated |
+| TC-18 | Install schema 1 build, add data, install schema 2 build | DB-01 | Data kept, app opens | |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 
 ## 4. Database and data tests

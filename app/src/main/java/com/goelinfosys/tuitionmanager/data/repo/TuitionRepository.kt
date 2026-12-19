@@ -57,6 +57,7 @@ data class Snapshot(
         instalments = e.instalments,
         chargeAbsent = e.chargeAbsent,
         billing = Billing.valueOf(e.billing),
+        feesFrom = e.feesFrom?.let(LocalDate::parse),
     )
 
     private val classMarks by lazy {
@@ -149,7 +150,8 @@ class TuitionRepository(private val db: AppDatabase) {
 
     suspend fun setPlace(enrolmentId: String, lat: Double, lng: Double) {
         val e = db.enrolments().get(enrolmentId) ?: return
-        db.enrolments().upsert(e.copy(placeLat = lat, placeLng = lng, updatedAt = Dates.nowUtc()))
+        val now = Dates.nowUtc()
+        db.enrolments().upsert(e.copy(placeLat = lat, placeLng = lng, placeSavedAt = now, updatedAt = now))
     }
 
     /** Marks a planned or extra class. A teacher's mark replaces an automatic one (BR-12). */

@@ -20,6 +20,8 @@ data class FeePlan(
     val instalments: Int,
     val chargeAbsent: Boolean,
     val billing: Billing = Billing.PREPAID,
+    /** BR-13: periods before this date were settled before the app was used and are not charged. */
+    val feesFrom: LocalDate? = null,
 )
 
 /** A class that can be charged under a per class plan. */
@@ -30,6 +32,8 @@ data class Charge(
     val label: String,
     val dueOn: LocalDate,
     val amountPaise: Long,
+    /** Start of the month, class date or part date the charge is for. */
+    val periodOn: LocalDate = dueOn,
 )
 
 data class PaymentIn(val id: String, val paidOn: LocalDate, val amountPaise: Long)
@@ -67,7 +71,7 @@ object FeeEngine {
      */
     fun charges(plan: FeePlan, classes: List<ClassMark>, upTo: LocalDate): List<Charge> {
         val end = plan.endOn?.let { minOf(it, upTo) } ?: upTo
-        return when (plan.type) {
+        val all = when (plan.type) {
             FeeType.MONTHLY -> monthly(plan, end)
             FeeType.FULL_COURSE -> fullCourse(plan)
             FeeType.PER_CLASS -> classes
@@ -79,9 +83,10 @@ object FeeEngine {
                         val next = it.on.withDayOfMonth(1).plusMonths(1)
                         next.withDayOfMonth(minOf(plan.dueDay ?: 1, next.lengthOfMonth()))
                     } else it.on
-                    Charge(plan.enrolmentId, "${plan.label} class ${it.on}", due, plan.amountPaise)
+                    Charge(plan.enrolmentId, "${plan.label} class ${it.on}", due, plan.amountPaise, it.on)
                 }
         }
+        return plan.feesFrom?.let { from -> all.filter { !it.periodOn.isBefore(from) } } ?: all
     }
 
     private fun monthly(plan: FeePlan, end: LocalDate): List<Charge> {
@@ -97,7 +102,7 @@ object FeeEngine {
         while (!due.isAfter(end)) {
             val name = due.month.name.lowercase().replaceFirstChar { it.uppercase() }.take(3)
             val payOn = if (plan.billing == Billing.POSTPAID) due.plusMonths(1) else due
-            out += Charge(plan.enrolmentId, "${plan.label} $name ${due.year}", payOn, plan.amountPaise)
+            out += Charge(plan.enrolmentId, "${plan.label} $name ${due.year}", payOn, plan.amountPaise, due)
             month = month.plusMonths(1)
             due = month.withDayOfMonth(minOf(day, month.lengthOfMonth()))
         }
@@ -111,7 +116,7 @@ object FeeEngine {
             val amount = if (i == parts - 1) plan.amountPaise - each * (parts - 1) else each
             val label = if (parts == 1) "${plan.label} course fee" else "${plan.label} part ${i + 1} of $parts"
             val offset = if (plan.billing == Billing.POSTPAID) i + 1L else i.toLong()
-            Charge(plan.enrolmentId, label, plan.startOn.plusMonths(offset), amount)
+            Charge(plan.enrolmentId, label, plan.startOn.plusMonths(offset), amount, plan.startOn.plusMonths(i.toLong()))
         }
     }
 
