@@ -11,6 +11,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -92,6 +94,7 @@ fun ThemePicker(settings: Settings, vm: AppViewModel) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues) {
     val ctx = LocalContext.current
@@ -142,7 +145,7 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues)
                     if (on && Build.VERSION.SDK_INT >= 33) notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
                 })
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(8, 9, 12, 18, 20).forEach { h ->
                     FilterChip(settings.reminderHour == h, { vm.updateSettings { it.copy(reminderHour = h) } },
                         label = { Text(if (h < 12) "$h am" else if (h == 12) "12 pm" else "${h - 12} pm") })

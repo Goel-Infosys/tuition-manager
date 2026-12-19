@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Check
@@ -22,10 +24,10 @@ import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,55 +71,64 @@ fun ClassRow(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = bg),
     ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(62.dp)) {
-                Text(Dates.showTime(dc.start), style = MaterialTheme.typography.labelLarge, color = accent)
-                Text(Dates.showTime(dc.end), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Avatar(st?.name ?: "?")
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(st?.name ?: "Student", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    listOfNotNull(e?.let { snap.enrolmentLabel(it) }, e?.mode?.let { modeLabel[it] }).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (dc.isExtra) Pill("Extra", MaterialTheme.colorScheme.tertiary)
-                    if (auto) Pill("Auto", MaterialTheme.colorScheme.secondary)
-                    if (e?.placeLat != null && dc.status == null) {
-                        Icon(Icons.Default.LocationOn, "Place saved", tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 2.dp).width(14.dp))
-                    }
+        Column(Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Avatar(st?.name ?: "?")
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(st?.name ?: "Student", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                    Text(
+                        listOfNotNull(e?.let { snap.enrolmentLabel(it) }, e?.mode?.let { modeLabel[it] }).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(Dates.showTime(dc.start), style = MaterialTheme.typography.labelLarge, color = accent)
+                    Text(Dates.showTime(dc.end), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            AnimatedContent(
-                targetState = dc.status,
-                transitionSpec = { (scaleIn() + fadeIn()) togetherWith fadeOut() },
-                label = "mark",
-            ) { status ->
-                if (status == null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        FilledTonalIconButton(
-                            onClick = { onMark("held") },
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = StatusColors.held.copy(alpha = 0.15f)),
-                        ) { Icon(Icons.Default.Check, "Held", tint = StatusColors.held) }
-                        FilledTonalIconButton(
-                            onClick = { onMark("absent") },
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = StatusColors.absent.copy(alpha = 0.12f)),
-                        ) { Icon(Icons.Default.Close, "Absent", tint = StatusColors.absent) }
-                        IconButton(onClick = { onMark("cancelled") }) {
-                            Icon(Icons.Default.EventBusy, "Cancelled", tint = StatusColors.cancelled)
-                        }
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (dc.isExtra) Pill("Extra", MaterialTheme.colorScheme.tertiary)
+                    if (auto) Pill("Auto", MaterialTheme.colorScheme.secondary)
+                    if (e?.placeLat != null && e.autoAttendance && dc.status == null) {
+                        Icon(Icons.Default.LocationOn, "Place saved", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                     }
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Pill(status.replaceFirstChar { it.uppercase() }, accent)
-                        IconButton(onClick = onUndo) { Icon(Icons.AutoMirrored.Filled.Undo, "Undo") }
+                }
+                AnimatedContent(
+                    targetState = dc.status,
+                    transitionSpec = { (scaleIn() + fadeIn()) togetherWith fadeOut() },
+                    label = "mark",
+                ) { status ->
+                    if (status == null) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            MarkChip("Held", Icons.Default.Check, StatusColors.held) { onMark("held") }
+                            MarkChip("Absent", Icons.Default.Close, StatusColors.absent) { onMark("absent") }
+                            MarkChip("Off", Icons.Default.EventBusy, StatusColors.cancelled) { onMark("cancelled") }
+                        }
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Pill(status.replaceFirstChar { it.uppercase() }, accent)
+                            IconButton(onClick = onUndo) { Icon(Icons.AutoMirrored.Filled.Undo, "Undo") }
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MarkChip(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = color.copy(alpha = 0.14f), contentColor = color),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+        modifier = Modifier.height(34.dp),
+    ) {
+        Icon(icon, null, Modifier.size(16.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium)
     }
 }

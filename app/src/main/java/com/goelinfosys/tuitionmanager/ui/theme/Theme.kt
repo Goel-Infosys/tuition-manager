@@ -15,6 +15,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -77,12 +78,14 @@ val AppTypography = base.copy(
 
 val MoneyStyle = TextStyle(fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = (-0.3).sp)
 
-/** Status colours that stay readable in every theme. */
+/** Status colours that stay readable in every theme: lighter shades on dark backgrounds. */
 object StatusColors {
-    val held = Color(0xFF16A34A)
-    val absent = Color(0xFFDC2626)
-    val cancelled = Color(0xFF6B7280)
-    val overdue = Color(0xFFDC2626)
+    private val isDark: Boolean
+        @Composable get() = MaterialTheme.colorScheme.background.luminance() < 0.3f
+    val held: Color @Composable get() = if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
+    val absent: Color @Composable get() = if (isDark) Color(0xFFF87171) else Color(0xFFDC2626)
+    val cancelled: Color @Composable get() = if (isDark) Color(0xFF9CA3AF) else Color(0xFF6B7280)
+    val overdue: Color @Composable get() = if (isDark) Color(0xFFFCA5A5) else Color(0xFFDC2626)
 }
 
 @Composable
