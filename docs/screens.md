@@ -40,4 +40,7 @@ Screens fade and slide in (220-260 ms). Amounts count up, counts slide. Class ro
 
 ## 5. Layout sizes
 
+Forms (student, course, settings, setup, payment) move up with the keyboard: the field being typed in always stays above it (imePadding on the scrolling form). Added 20-12-2026 after the Address field was hidden on Ankur's phone.
+
+
 Phones from 360 dp width. Tablets get a two-pane list and detail layout (later).

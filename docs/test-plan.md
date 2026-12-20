@@ -42,6 +42,7 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-20 | Back up now 9 times | FR-67 | Only the newest 7 files left in Drive | |
 | TC-21 | Fresh install, sign in, Restore from Drive, pick newest | FR-67 | All students, classes and payments back | |
 | TC-22 | Drive backup on, phone offline at backup time | FR-67 | Backup runs when the phone is next online | |
+| TC-23 | Student details: tap Address, Notes; Course: tap fee amount; Payment: tap amount | S-forms | Field and Save stay visible above the keyboard | |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 
 ## 4. Database and data tests
