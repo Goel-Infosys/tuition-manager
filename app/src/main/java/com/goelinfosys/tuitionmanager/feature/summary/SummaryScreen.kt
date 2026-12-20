@@ -153,6 +153,7 @@ private fun Change(pct: Int?, prev: String, upIsGood: Boolean) {
     val text = when {
         pct == null -> "No figures for $prev"
         pct == 0 -> "Same as $prev"
+        pct >= 200 -> "About ${(pct + 100 + 50) / 100} times $prev"
         pct > 0 -> "Up $pct% from $prev"
         else -> "Down ${-pct}% from $prev"
     }
