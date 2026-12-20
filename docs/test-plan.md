@@ -43,6 +43,12 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-21 | Fresh install, sign in, Restore from Drive, pick newest | FR-67 | All students, classes and payments back | |
 | TC-22 | Drive backup on, phone offline at backup time | FR-67 | Backup runs when the phone is next online | |
 | TC-23 | Student details: tap Address, Notes; Course: tap fee amount; Payment: tap amount | S-forms | Field and Save stay visible above the keyboard | |
+| TC-24 | Fees due 7th, paid 13, 18 and 10 days late | BR-14 | Shown as late payer | Automated |
+| TC-25 | 3 absent of 6 classes in 15 days; 1 of 5; 5 absences 40 days ago | BR-15 | Flagged; not flagged; not flagged | Automated |
+| TC-26 | Two months unpaid; one unpaid with next due in 2 days / in 18 days | BR-16 | Flagged; flagged; not flagged | Automated |
+| TC-27 | December with payments, held/absent/off classes, one new student | FR-70 | Figures match; change from November in % | Automated |
+| TC-28 | Add a 4th student after 3 from the same school | FR-68 | School, class, board filled in | |
+| TC-29 | Tap Paid on a fee reminder on Home | FR-69 | Payment sheet opens with the due amount | |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 
 ## 4. Database and data tests

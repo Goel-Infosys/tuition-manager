@@ -13,6 +13,7 @@
 | Version | Date | Changes | By |
 |---|---|---|---|
 | 0.1 | 19-12-2026 | First draft from the first request. Decided: v1 is single user, offline | Ankur / Claude |
+| 0.6 | 20-12-2026 | Smart features Ankur picked: smart defaults (FR-68), Today screen with one-tap Paid and smart reminders (FR-69, BR-14 to BR-16), monthly summary (FR-70). Voice entry was offered and not taken | Ankur / Claude |
 | 0.5 | 20-12-2026 | FR-67: daily backup to the teacher's own Google Drive (Ankur chose "daily file in a Drive folder"). Internet is now used for this one feature only | Ankur / Claude |
 | 0.4 | 20-12-2026 | FR-11: each class day can have its own time and length (Ankur) | Ankur / Claude |
 | 0.3 | 19-12-2026 | Added FR-38 / BR-13 "count fees from" after Ankur's first test showed 15 months due for an existing student; clearer saved-place display | Ankur / Claude |
@@ -128,6 +129,9 @@ Priority: M = must have, S = should have, C = could have
 | FR-63 | App lock with PIN or fingerprint | S |
 | FR-64 | Backup to a file and to Google Drive through the Android share screen; restore from a backup file | M |
 | FR-65 | Automatic daily backup to phone storage, last 7 kept | S |
+| FR-68 | Smart defaults: a new student starts with the school, class and board used most among active students; a new course starts with the fee type, prepaid/postpaid, fee, place and class length used most. When a day is ticked (new course) or clashes, free start times on that day are offered, nearest the hours the teacher usually teaches | M |
+| FR-69 | Home works as a Today screen: today's classes with one-tap Held/Absent/Off, fee reminders with one-tap Paid (amount filled in), and a "Needs attention" list: dues building up (BR-16), late payers (BR-14), often absent (BR-15). The daily reminder notification adds dues building up every day, and late payers and frequent absence on Mondays only. Teacher only | M |
+| FR-70 | Monthly summary: collected, pending, classes taken, hours taught, absent/off, new students, each compared with the month before; collected per student; move back through past months | M |
 | FR-67 | Daily backup to Google Drive: teacher signs in once in Settings; each day a backup file goes to a "Tuition Manager backups" folder in their Drive, last 7 kept; Back up now and Restore from Drive buttons; a notification if Google asks to sign in again | M |
 
 ## 4. Business rules
@@ -145,6 +149,9 @@ Priority: M = must have, S = should have, C = could have
 | BR-10 | Automatic attendance marks a class only between 5 minutes after its start and its end, only for a student with a saved place, and only when the phone is within 150 m of that place with a location accurate to 150 m or better | |
 | BR-11 | A visit with no class scheduled at that time marks nothing. Two students at the same place are each marked only for their own class time | Birthday party at a student's home: no mark |
 | BR-12 | Automatic attendance only marks "held", never absent. It never changes a class the teacher has already marked; a teacher's mark replaces an automatic one | |
+| BR-14 | Late payer: over fees due in the last 6 months, paid on average more than 7 days after the due date (at least 2 fees). Payments clear the oldest fee first (BR-03); a fee still unpaid counts up to today | Fees due 7th, paid 20th, 25th, 17th: about 14 days late, flagged |
+| BR-15 | Often absent: in the last 30 days, 3 or more absences, or absent in 30% or more of at least 4 classes. Classes marked Off are not counted | 3 absent out of 6: flagged |
+| BR-16 | Dues building up: two or more fees due and unpaid, or one unpaid with the next due within 3 days | November unpaid and December due on the 7th, checked on the 5th: flagged |
 | BR-13 | Fee periods (months, parts, classes) before the "count fees from" date are treated as settled and not charged. Blank means from the start date | Started 01-09-2025, count from 01-12-2026: only December onwards is charged |
 | BR-05 | A student can be in more than one course at the same time | Tally and MS Office together |
 

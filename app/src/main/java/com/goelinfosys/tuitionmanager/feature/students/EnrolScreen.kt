@@ -39,6 +39,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -59,6 +60,8 @@ import com.goelinfosys.tuitionmanager.core.Ids
 import com.goelinfosys.tuitionmanager.core.Money
 import com.goelinfosys.tuitionmanager.data.db.EnrolmentEntity
 import com.goelinfosys.tuitionmanager.data.repo.Snapshot
+import com.goelinfosys.tuitionmanager.data.repo.enrolDefaults
+import com.goelinfosys.tuitionmanager.data.repo.freeStarts
 import com.goelinfosys.tuitionmanager.data.repo.TuitionRepository
 import com.goelinfosys.tuitionmanager.domain.schedule.ScheduleEngine
 import com.goelinfosys.tuitionmanager.domain.schedule.Slot
@@ -80,14 +83,16 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
     val now = Dates.nowUtc()
     val current = existing?.let { e -> snap.slots.filter { it.enrolmentId == e.id && it.validTo == null } } ?: emptyList()
 
+    // FR-68: a new course starts with the fee type, billing, fee, place and class length used most.
+    val usual = remember { if (existing == null) snap.enrolDefaults() else null }
     var course by remember { mutableStateOf(existing?.let { snap.enrolmentLabel(it) } ?: "") }
-    var feeType by remember { mutableStateOf(existing?.feeType ?: "MONTHLY") }
-    var billing by remember { mutableStateOf(existing?.billing ?: "PREPAID") }
-    var amount by remember { mutableStateOf(existing?.let { Money.plain(it.amountPaise) } ?: "") }
+    var feeType by remember { mutableStateOf(existing?.feeType ?: usual?.feeType ?: "MONTHLY") }
+    var billing by remember { mutableStateOf(existing?.billing ?: usual?.billing ?: "PREPAID") }
+    var amount by remember { mutableStateOf(existing?.let { Money.plain(it.amountPaise) } ?: usual?.amountPaise?.let { Money.plain(it) } ?: "") }
     var parts by remember { mutableIntStateOf(existing?.instalments ?: 1) }
     var dueDay by remember { mutableStateOf(existing?.dueDay?.toString() ?: "") }
     var chargeAbsent by remember { mutableStateOf(existing?.chargeAbsent ?: false) }
-    var mode by remember { mutableStateOf(existing?.mode ?: "home") }
+    var mode by remember { mutableStateOf(existing?.mode ?: usual?.mode ?: "home") }
     var startOn by remember { mutableStateOf(existing?.startOn?.let(LocalDate::parse) ?: today) }
     // FR-11: each class day has its own start time and length.
     var times by remember {
@@ -98,7 +103,7 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
             },
         )
     }
-    var lastUsed by remember { mutableStateOf(times.values.lastOrNull() ?: DayTime(LocalTime.of(17, 0), 60)) }
+    var lastUsed by remember { mutableStateOf(times.values.lastOrNull() ?: DayTime(LocalTime.of(17, 0), usual?.minutes ?: 60)) }
     fun setDay(d: Int, t: DayTime) { times = times + (d to t); lastUsed = t }
     var auto by remember { mutableStateOf(existing?.autoAttendance ?: true) }
     var status by remember { mutableStateOf(existing?.status ?: "active") }
@@ -193,6 +198,17 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
                 OutlinedButton(onClick = { pickTimeFor = d }) { Icon(Icons.Default.Schedule, null); Text(" ${Dates.showTime(t.start)}") }
                 DurationPicker(t.minutes) { setDay(d, t.copy(minutes = it)) }
                 Text("to ${Dates.showTime(t.end)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            // FR-68: free times on this day, near the hours you usually teach.
+            val free = remember(d, t.minutes, snap.slots) { snap.freeStarts(d, t.minutes, existing?.id) }
+            if (free.isNotEmpty() && t.start !in free && (existing == null || clashes.any { it.weekday == d })) {
+                FlowRow(Modifier.padding(start = 52.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    Text("Free:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.CenterVertically))
+                    free.forEach { f ->
+                        SuggestionChip(onClick = { setDay(d, t.copy(start = f)) }, label = { Text(Dates.showTime(f)) })
+                    }
+                }
             }
         }
         AnimatedVisibility(clashes.isNotEmpty()) {

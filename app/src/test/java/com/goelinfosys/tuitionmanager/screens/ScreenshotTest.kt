@@ -3,6 +3,7 @@ package com.goelinfosys.tuitionmanager.screens
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -49,6 +50,11 @@ class ScreenshotTest {
         compose.setContent { TuitionTheme(palette, dark) { AppNav(vm, snap, settings, null) } }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_1_home.png")
+        compose.onAllNodesWithText("Monthly summary").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_1b_summary.png")
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
         listOf("Students" to "2_students", "Timetable" to "3_timetable", "Fees" to "4_fees", "Settings" to "5_settings").forEach { (tab, name) ->
             compose.onAllNodesWithText(tab).onFirst().performClick()
             compose.waitForIdle()

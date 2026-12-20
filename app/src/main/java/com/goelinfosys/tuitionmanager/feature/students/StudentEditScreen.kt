@@ -29,12 +29,19 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.goelinfosys.tuitionmanager.data.db.StudentEntity
 import com.goelinfosys.tuitionmanager.data.repo.Snapshot
+import com.goelinfosys.tuitionmanager.data.repo.studentDefaults
 import com.goelinfosys.tuitionmanager.ui.AppViewModel
 
 @Composable
 fun StudentEditScreen(vm: AppViewModel, snap: Snapshot, studentId: String?, padding: PaddingValues, done: (String) -> Unit) {
     var base by remember { mutableStateOf<StudentEntity?>(null) }
-    LaunchedEffect(studentId) { base = studentId?.let { snap.studentById[it] } ?: vm.newStudent("") }
+    LaunchedEffect(studentId) {
+        base = studentId?.let { snap.studentById[it] } ?: vm.newStudent("").let { n ->
+            // FR-68: a new student starts with the school, class and board used most.
+            val d = snap.studentDefaults()
+            n.copy(schoolCollege = d.school, classYear = d.classYear, board = d.board)
+        }
+    }
     val s = base ?: return
     var name by remember(s.id) { mutableStateOf(s.name) }
     var mobile by remember(s.id) { mutableStateOf(s.mobile) }
@@ -62,6 +69,10 @@ fun StudentEditScreen(vm: AppViewModel, snap: Snapshot, studentId: String?, padd
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(cls, { cls = it }, label = { Text("Class / year") }, singleLine = true, modifier = Modifier.weight(1f))
             OutlinedTextField(board, { board = it }, label = { Text("Board / university") }, singleLine = true, modifier = Modifier.weight(1f))
+        }
+        if (studentId == null && (s.schoolCollege.isNotEmpty() || s.classYear.isNotEmpty() || s.board.isNotEmpty())) {
+            Text("School, class and board are filled from your usual entries. Change them if needed.", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         OutlinedTextField(address, { address = it }, label = { Text("Address") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
         OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth(), minLines = 2)

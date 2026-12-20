@@ -37,6 +37,23 @@ import com.goelinfosys.tuitionmanager.ui.components.SectionTitle
 import com.goelinfosys.tuitionmanager.ui.components.StatCard
 import com.goelinfosys.tuitionmanager.ui.theme.StatusColors
 import com.goelinfosys.tuitionmanager.work.remindersFor
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.EventBusy
+import androidx.compose.material.icons.filled.HourglassBottom
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import com.goelinfosys.tuitionmanager.data.repo.insights
+import com.goelinfosys.tuitionmanager.data.repo.monthStats
+import com.goelinfosys.tuitionmanager.domain.smart.InsightKind
+import com.goelinfosys.tuitionmanager.feature.fees.PaymentSheet
+import com.goelinfosys.tuitionmanager.work.Reminder
+import java.time.YearMonth
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -48,7 +65,10 @@ fun HomeScreen(
     padding: PaddingValues,
     openStudent: (String) -> Unit,
     openFees: () -> Unit,
+    openSummary: () -> Unit,
 ) {
+    var collectFor by remember { mutableStateOf<Reminder?>(null) }
+    val insights = snap.insights(Dates.today())
     val today = Dates.today()
     val classes = snap.classesOn(today)
     val monthStart = today.withDayOfMonth(1)
@@ -91,6 +111,25 @@ fun HomeScreen(
                 }
             }
         }
+        item {
+            // FR-70: the month so far, with a way into the full summary.
+            Card(
+                onClick = openSummary,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Insights, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text("Monthly summary", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        val held = snap.monthStats(YearMonth.from(today)).held
+                        Text("$held classes taken this month. Compare with last month.", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+            }
+        }
         item { SectionTitle("Today's classes") }
         if (classes.isEmpty()) {
             item { EmptyState(Icons.Default.EventAvailable, "No classes today", "Classes appear here from each student's schedule.") }
@@ -103,6 +142,27 @@ fun HomeScreen(
                 onOpen = { snap.studentFor(dc.enrolmentId)?.let { openStudent(it.id) } },
                 modifier = Modifier.animateItem(),
             )
+        }
+        if (insights.isNotEmpty()) {
+            // FR-69: patterns worth a look. Teacher only.
+            item { SectionTitle("Needs attention") }
+            items(insights, key = { "i" + it.studentId + it.kind }) { ins ->
+                Card(
+                    onClick = { openStudent(ins.studentId) },
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    modifier = Modifier.fillMaxWidth().animateItem(),
+                ) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val (icon, tint) = when (ins.kind) {
+                            InsightKind.DUES_BUILDING -> Icons.Default.AccountBalanceWallet to StatusColors.overdue
+                            InsightKind.LATE_PAYER -> Icons.Default.HourglassBottom to StatusColors.absent
+                            InsightKind.OFTEN_ABSENT -> Icons.Default.EventBusy to StatusColors.cancelled
+                        }
+                        Icon(icon, null, tint = tint)
+                        Text(ins.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
+                    }
+                }
+            }
         }
         if (reminders.isNotEmpty()) {
             item { SectionTitle("Fee reminders") { TextButton(onClick = openFees) { Text("See all") } } }
@@ -119,7 +179,11 @@ fun HomeScreen(
                                     tint = if (it.daysLate > 0) StatusColors.overdue else MaterialTheme.colorScheme.primary,
                                 )
                                 Spacer(Modifier.height(0.dp).padding(start = 10.dp))
-                                Text(it.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 10.dp))
+                                Text(it.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 10.dp).weight(1f))
+                                if (it.duePaise > 0) {
+                                    val r = it
+                                    FilledTonalButton(onClick = { collectFor = r }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Paid") }
+                                }
                             }
                         }
                     }
@@ -127,4 +191,5 @@ fun HomeScreen(
             }
         }
     }
+    collectFor?.let { r -> PaymentSheet(vm, snap, r.studentId, r.duePaise) { collectFor = null } }
 }

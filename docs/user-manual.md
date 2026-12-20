@@ -14,10 +14,13 @@ The bar at the bottom has five parts: Home, Students, Timetable, Fees and Settin
 ## 2. Students
 
 ### Adding a student
+New students start with the school, class and board you use most. Change them if needed.
 Tap **Add student**, fill in the name (the only required field) and anything else you know: mobile, parent's mobile, school or college, class, board. Tap **Save**. The student's page opens.
 
 ### Adding a course and class days
 On the student's page tap **Add course**.
+
+The fee type, fee, place and class length start with what you use most. When you tick a day, the app shows free times on that day, near the hours you usually teach; tap one to use it.
 
 | Field | What to enter |
 |---|---|
@@ -36,7 +39,20 @@ If the new time clashes with another student's class, a red warning shows the na
 ### Student left or finished
 Open the student, tap **Edit**, and set the status to Completed or Left. Their history stays.
 
-## 3. Classes
+## 3. Today and the monthly summary
+
+The Home screen shows today. Mark each class with one tap. Under **Fee reminders**, tap **Paid** next to a student and the payment sheet opens with the amount already filled in.
+
+**Needs attention** lists students worth a look:
+- fees building up (two unpaid, or one unpaid with the next due in a few days)
+- students who usually pay more than a week late
+- students who missed many classes in the last month
+
+Tap a line to open the student. The daily reminder also mentions fees building up; late payers and absences come once a week, on Monday.
+
+Tap **Monthly summary** for this month's collection, pending fees, classes, hours, absences and new students, each compared with last month. Use the arrows to see earlier months.
+
+## 3a. Classes
 
 Home shows today's classes in time order. Under each class tap **Held**, **Absent** or **Off** (cancelled). Tapped the wrong one? Tap the undo arrow.
 

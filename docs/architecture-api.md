@@ -64,6 +64,8 @@ flowchart LR
 | Notifier | Notification channels "Fee reminders" and "Automatic attendance"; teacher only |
 | DriveBackup | Google sign-in (AuthorizationClient, drive.file), finds or creates the "Tuition Manager backups" folder, uploads a backup file, keeps the newest 7, lists and restores files |
 | DriveBackupWorker | Once a day when online: uploads a backup if Drive backup is on; if Google wants a fresh sign-in, shows a notification instead |
+| Suggest, Patterns, Summary (domain/smart) | Pure rules for smart defaults and free times (FR-68), late payer / often absent / dues building up (BR-14 to BR-16), month figures (FR-70). Unit tested |
+| SmartSnapshot (data/repo) | Applies those rules to the current data for Home, the enrol form and the daily notification |
 | DemoData | Made-up students for screenshots and sample data (FR-66) |
 
 ## 3. Modules (source packages)
