@@ -26,6 +26,8 @@ data class Settings(
     val remindersOn: Boolean = true,
     val reminderHour: Int = 9,
     val autoAttendanceOn: Boolean = false,
+    val driveBackupOn: Boolean = false,
+    val driveLastBackupAt: String = "",
 )
 
 class SettingsRepository(private val context: Context) {
@@ -40,6 +42,8 @@ class SettingsRepository(private val context: Context) {
         val remindersOn = booleanPreferencesKey("reminders_on")
         val reminderHour = intPreferencesKey("reminder_hour")
         val autoAttendanceOn = booleanPreferencesKey("auto_attendance_on")
+        val driveBackupOn = booleanPreferencesKey("drive_backup_on")
+        val driveLastBackupAt = stringPreferencesKey("drive_last_backup_at")
     }
 
     val settings: Flow<Settings> = context.store.data.map { p ->
@@ -54,6 +58,8 @@ class SettingsRepository(private val context: Context) {
             remindersOn = p[K.remindersOn] ?: true,
             reminderHour = p[K.reminderHour] ?: 9,
             autoAttendanceOn = p[K.autoAttendanceOn] ?: false,
+            driveBackupOn = p[K.driveBackupOn] ?: false,
+            driveLastBackupAt = p[K.driveLastBackupAt] ?: "",
         )
     }
 
@@ -72,6 +78,8 @@ class SettingsRepository(private val context: Context) {
             p[K.remindersOn] = s.remindersOn
             p[K.reminderHour] = s.reminderHour
             p[K.autoAttendanceOn] = s.autoAttendanceOn
+            p[K.driveBackupOn] = s.driveBackupOn
+            p[K.driveLastBackupAt] = s.driveLastBackupAt
         }
     }
 }

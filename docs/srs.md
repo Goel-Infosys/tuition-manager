@@ -13,6 +13,7 @@
 | Version | Date | Changes | By |
 |---|---|---|---|
 | 0.1 | 19-12-2026 | First draft from the first request. Decided: v1 is single user, offline | Ankur / Claude |
+| 0.5 | 20-12-2026 | FR-67: daily backup to the teacher's own Google Drive (Ankur chose "daily file in a Drive folder"). Internet is now used for this one feature only | Ankur / Claude |
 | 0.4 | 20-12-2026 | FR-11: each class day can have its own time and length (Ankur) | Ankur / Claude |
 | 0.3 | 19-12-2026 | Added FR-38 / BR-13 "count fees from" after Ankur's first test showed 15 months due for an existing student; clearer saved-place display | Ankur / Claude |
 | 0.2 | 19-12-2026 | Fully free and open source (Apache 2.0), no Pro. Added prepaid/postpaid (BR-08, BR-09), fee reminders to the teacher (FR-34), automatic attendance by location (FR-23, BR-10 to BR-12) | Ankur / Claude |
@@ -127,6 +128,7 @@ Priority: M = must have, S = should have, C = could have
 | FR-63 | App lock with PIN or fingerprint | S |
 | FR-64 | Backup to a file and to Google Drive through the Android share screen; restore from a backup file | M |
 | FR-65 | Automatic daily backup to phone storage, last 7 kept | S |
+| FR-67 | Daily backup to Google Drive: teacher signs in once in Settings; each day a backup file goes to a "Tuition Manager backups" folder in their Drive, last 7 kept; Back up now and Restore from Drive buttons; a notification if Google asks to sign in again | M |
 
 ## 4. Business rules
 
@@ -181,8 +183,8 @@ stateDiagram-v2
 | Platform | Android 8.0 and above, phones |
 | Performance | App opens in under 1.5 seconds; lists of 1,000 students scroll smoothly |
 | Look | Material 3 design, smooth screen transitions and animations, several themes |
-| Security | App lock; data stays on the phone unless the user shares a backup |
-| Backup | Manual backup any time, automatic daily backup (FR-65) |
+| Security | App lock; data stays on the phone, except the backup file the teacher sends to their own Google Drive (FR-67). The app can only see files it created in Drive |
+| Backup | Manual backup any time, automatic daily backup (FR-65), daily Google Drive backup (FR-67) |
 | Data protection | Student and parent contact details are kept only for running classes. A student's data can be deleted on request; receipts are kept for accounts with the name only |
 | Language | English (Hindi later if wanted) |
 | Printing | Reports as PDF (A4) |
@@ -191,7 +193,8 @@ stateDiagram-v2
 
 | System | Purpose | Method | Who provides access |
 |---|---|---|---|
-| Google Drive | Backup | Android share screen | Phone's Google account |
+| Google Drive | Backup (FR-64) | Android share screen | Phone's Google account |
+| Google Drive | Daily backup (FR-67) | Google sign-in (drive.file permission) and Drive REST API | Teacher's own Google account; Goel Infosys sets up a free Google Cloud OAuth client once |
 
 ## 9. Data migration
 
@@ -204,6 +207,7 @@ None. No existing student list (confirmed 19-12-2026). Data is entered fresh.
 - APK and Play Store bundle (AAB) are built automatically by GitHub Actions on every release.
 - Free and open source under the Apache 2.0 licence. Source on GitHub (Goel-Infosys/tuition-manager, public). Published free on Google Play (one-time developer account fee USD 25). No paid version.
 - Automatic attendance needs "Allow all the time" location permission. Google Play asks for a declaration and a short video for background location before release.
+- Internet is used only for the Google Drive backup the teacher turns on (FR-67). Google sign-in comes from Google Play services (free, Android SDK licence); this is the one exception to "no Play Services".
 - Android may delay background checks (battery saver), so an automatic mark can arrive up to about 15 minutes late or be missed; the teacher can always mark by hand.
 
 ## 11. Open questions

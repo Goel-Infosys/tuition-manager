@@ -26,6 +26,27 @@ keytool -genkeypair -v -keystore tuition-upload.jks -alias upload -keyalg RSA -k
 - Play App Signing keeps the final app signing key; if the upload key is lost, Google can reset it.
 - Keep two copies of the keystore and passwords outside Git (business-continuity locations).
 
+## 3a. Google Drive backup setup (one time, free)
+
+Drive backup (FR-67) only works after an OAuth client exists in Google Cloud. Done once by Goel Infosys, not by teachers.
+
+1. Open https://console.cloud.google.com/ with the Goel Infosys Google account and create a project "Tuition Manager".
+2. APIs & Services > Library: enable **Google Drive API**.
+3. Google Auth Platform > Branding: app name "Tuition Manager", support email info@, home page https://github.com/Goel-Infosys/tuition-manager, privacy policy https://github.com/Goel-Infosys/tuition-manager/blob/dev/docs/privacy-policy.md (switch to main after the first release). No logo (a logo needs Google verification).
+4. Audience: External, then **Publish app** (to production). drive.file is not a sensitive scope, so no verification is needed.
+5. Data access: add the scope `.../auth/drive.file`.
+6. Clients > Create client > Android:
+
+| Build | Package name | SHA-1 |
+|---|---|---|
+| Debug (CI and PC builds) | com.goelinfosys.tuitionmanager.debug | AD:A1:7F:6B:D3:34:B8:DE:32:F1:84:AB:6E:C0:2A:A4:B2:65:EC:2F |
+| Release (Play Store) | com.goelinfosys.tuitionmanager | App signing key SHA-1 from Play Console > Test and release > App integrity (add at first Play release) |
+| Release (direct APK) | com.goelinfosys.tuitionmanager | Upload key SHA-1 (`keytool -list -v -keystore tuition-upload.jks`) |
+
+No client id goes into the code: Google matches the app by package name and SHA-1.
+
+The debug keystore (app/debug.keystore, password "android") is committed on purpose so every debug build has the SHA-1 above. Never use it for a release.
+
 ## 4. Version numbers
 
 versionName follows MAJOR.MINOR.PATCH and the Git tag. versionCode = MAJOR*10000 + MINOR*100 + PATCH.
@@ -39,7 +60,7 @@ versionName follows MAJOR.MINOR.PATCH and the Git tag. versionCode = MAJOR*10000
 
 ## 6. Backup and restore
 
-Teachers back up from Settings > Backup (FR-64). Daily auto backup keeps the last 7 (FR-65). Restore replaces all data after a confirmation.
+Teachers back up from Settings > Backup (FR-64). Daily auto backup keeps the last 7 (FR-65). Google Drive backup (FR-67): Settings > Google Drive backup, sign in once; a file a day, last 7 kept, restore from the list. If Drive sign-in fails with "developer error" (code 10), the package/SHA-1 pair is missing in section 3a. Restore replaces all data after a confirmation.
 
 ## 7. Support
 

@@ -54,6 +54,19 @@ object Notifier {
         NotificationManagerCompat.from(context).notify(ID_FEES, n)
     }
 
+    fun driveNeedsSignIn(context: Context) {
+        if (!canPost(context)) return
+        val n = NotificationCompat.Builder(context, CH_FEES)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle("Google Drive backup paused")
+            .setContentText("Open Settings and turn on Drive backup again to sign in.")
+            .setContentIntent(openApp(context, "settings"))
+            .setAutoCancel(true)
+            .build()
+        @Suppress("MissingPermission")
+        NotificationManagerCompat.from(context).notify(1002, n)
+    }
+
     fun autoMarked(context: Context, sessionKey: String, text: String) {
         if (!canPost(context)) return
         val n = NotificationCompat.Builder(context, CH_ATTENDANCE)

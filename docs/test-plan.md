@@ -38,6 +38,10 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-15 | Auto attendance on a real phone with battery saver on | FR-23 | Marked within about 15 minutes, or teacher marks by hand | |
 | TC-17 | Existing student started 01-09-2025, monthly postpaid Rs. 5,000, count fees from 01-12-2026 | BR-13 | Nothing due today; first due 07-01-2027 | Automated |
 | TC-18 | Install schema 1 build, add data, install schema 2 build | DB-01 | Data kept, app opens | |
+| TC-19 | Turn on Drive backup, pick account, allow | FR-67 | Folder "Tuition Manager backups" created with one file; last backup time shown | |
+| TC-20 | Back up now 9 times | FR-67 | Only the newest 7 files left in Drive | |
+| TC-21 | Fresh install, sign in, Restore from Drive, pick newest | FR-67 | All students, classes and payments back | |
+| TC-22 | Drive backup on, phone offline at backup time | FR-67 | Backup runs when the phone is next online | |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 
 ## 4. Database and data tests

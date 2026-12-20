@@ -76,15 +76,23 @@ Every day at the hour you choose in Settings, your phone shows who has fees due 
 | Theme | Four colours, or match your wallpaper; Auto, Light or Dark |
 | Fee reminders | On or off, and the hour |
 | Automatic attendance | On or off |
-| Backup | Back up now, or Restore |
+| Google Drive backup | Daily backup to your own Google Drive |
+| Backup to a file | Back up now, or Restore |
 
-### Backup and restore
+### Google Drive backup
+Open Settings and turn on **Google Drive backup**. Pick your Google account and allow access. The app can only see the files it puts in your Drive, nothing else. After that, once a day when the phone has internet, a backup goes to a folder called "Tuition Manager backups". The newest 7 are kept.
+
+**Back up now** sends one straight away. **Restore** shows the backups in Drive; pick one and confirm. Restore replaces everything on the phone with that backup, so use it on a new phone or after a reinstall.
+
+If Google asks you to sign in again, you'll get a notification. Tap it and allow access.
+
+### Backup to a file
 Tap **Back up now** and save the file to Google Drive, Files or a pen drive. Do this every week. To move to a new phone, install the app, open Settings, tap **Restore** and pick the backup file. Restore replaces everything on the phone with the backup.
 
 ## 6. Questions
 
 | Question | Answer |
 |---|---|
-| Does the app need internet? | No. |
+| Does the app need internet? | No. Only the Google Drive backup uses internet, and only if you turn it on. |
 | Can parents see anything? | No. The app sends nothing to anyone. |
 | Automatic attendance missed a class | Phones sometimes delay background checks to save battery. Mark it by hand. |

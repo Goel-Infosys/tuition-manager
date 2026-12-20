@@ -49,6 +49,12 @@ import com.goelinfosys.tuitionmanager.BuildConfig
 import com.goelinfosys.tuitionmanager.MainActivity
 import com.goelinfosys.tuitionmanager.TuitionApp
 import com.goelinfosys.tuitionmanager.backup.BackupManager
+import com.goelinfosys.tuitionmanager.backup.DriveBackup
+import com.goelinfosys.tuitionmanager.backup.DriveConsentNeeded
+import com.goelinfosys.tuitionmanager.backup.DriveFile
+import com.goelinfosys.tuitionmanager.ui.theme.StatusColors
+import androidx.activity.result.IntentSenderRequest
+import androidx.compose.material3.CircularProgressIndicator
 import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.data.settings.DarkMode
 import com.goelinfosys.tuitionmanager.data.settings.Palette
@@ -104,6 +110,31 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues)
     var institute by remember { mutableStateOf(settings.instituteName) }
     var phone by remember { mutableStateOf(settings.phone) }
     var confirmRestore by remember { mutableStateOf<android.net.Uri?>(null) }
+    var driveBusy by remember { mutableStateOf(false) }
+    var driveFiles by remember { mutableStateOf<List<DriveFile>?>(null) }
+    var confirmDrive by remember { mutableStateOf<DriveFile?>(null) }
+
+    fun driveBackupNow() = scope.launch {
+        driveBusy = true
+        runCatching { DriveBackup.backupNow(app) }
+            .onSuccess { vm.toast("Backed up to Google Drive") }
+            .onFailure { vm.toast(if (it is DriveConsentNeeded) "Sign in to Google Drive first" else "Drive backup failed. Check internet and try again.") }
+        driveBusy = false
+    }
+    val driveConsent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+        val ok = r.resultCode == android.app.Activity.RESULT_OK &&
+            runCatching { DriveBackup.resultFromIntent(ctx, r.data).accessToken != null }.getOrDefault(false)
+        if (ok) { vm.updateSettings { it.copy(driveBackupOn = true) }; driveBackupNow() }
+        else vm.toast("Google Drive was not connected")
+    }
+    fun connectDrive(then: () -> Unit) = scope.launch {
+        runCatching { DriveBackup.authorize(ctx) }
+            .onSuccess { r ->
+                if (r.hasResolution()) driveConsent.launch(IntentSenderRequest.Builder(r.pendingIntent!!.intentSender).build())
+                else then()
+            }
+            .onFailure { vm.toast("Could not reach Google: ${it.message}") }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) scope.launch {
@@ -171,8 +202,43 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues)
             Text("Your location stays on this phone. The app keeps no location history.", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        SettingsCard("Backup") {
-            Text("Save a backup file to Google Drive, Files or a pen drive. Restore it on any phone.", style = MaterialTheme.typography.bodySmall)
+        SettingsCard("Google Drive backup") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Back up every day")
+                    Text(
+                        "A backup file goes to the \"Tuition Manager backups\" folder in your Google Drive. The last 7 are kept.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(settings.driveBackupOn, { on ->
+                    if (!on) vm.updateSettings { it.copy(driveBackupOn = false) }
+                    else connectDrive { vm.updateSettings { it.copy(driveBackupOn = true) }; driveBackupNow() }
+                })
+            }
+            Text(
+                if (settings.driveLastBackupAt.isBlank()) "No Drive backup yet" else "Last backup: ${Dates.showStamp(settings.driveLastBackupAt)}",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (settings.driveLastBackupAt.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else StatusColors.held,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(enabled = !driveBusy, onClick = { connectDrive { driveBackupNow() } }) { Text("Back up now") }
+                OutlinedButton(enabled = !driveBusy, onClick = {
+                    connectDrive {
+                        scope.launch {
+                            driveBusy = true
+                            runCatching { DriveBackup.list(app) }
+                                .onSuccess { driveFiles = it; if (it.isEmpty()) vm.toast("No backups in Google Drive yet") }
+                                .onFailure { vm.toast("Could not read Google Drive") }
+                            driveBusy = false
+                        }
+                    }
+                }) { Text("Restore") }
+                if (driveBusy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+            }
+        }
+        SettingsCard("Backup to a file") {
+            Text("Save a backup file to Files or a pen drive. Restore it on any phone.", style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { exportLauncher.launch("tuition-backup-${Dates.today()}.zip") }) { Text("Back up now") }
                 OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }) { Text("Restore") }
@@ -182,6 +248,45 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues)
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp))
     }
 
+    driveFiles?.takeIf { it.isNotEmpty() }?.let { files ->
+        AlertDialog(
+            onDismissRequest = { driveFiles = null },
+            title = { Text("Restore from Google Drive") },
+            text = {
+                Column {
+                    files.forEach { f ->
+                        TextButton(onClick = { driveFiles = null; confirmDrive = f }, modifier = Modifier.fillMaxWidth()) {
+                            Text(Dates.showStamp(f.createdTime).ifBlank { f.name } + "  ·  " + (f.size / 1024).coerceAtLeast(1) + " KB",
+                                modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { driveFiles = null }) { Text("Close") } },
+        )
+    }
+    confirmDrive?.let { f ->
+        AlertDialog(
+            onDismissRequest = { confirmDrive = null },
+            title = { Text("Restore this backup?") },
+            text = { Text("All data on this phone will be replaced by the backup from ${Dates.showStamp(f.createdTime)}. This cannot be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDrive = null
+                    scope.launch {
+                        driveBusy = true
+                        val ok = runCatching { DriveBackup.restore(app, f) }.getOrDefault(false)
+                        driveBusy = false
+                        if (ok) {
+                            ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                            Runtime.getRuntime().exit(0)
+                        } else vm.toast("Could not restore that backup")
+                    }
+                }) { Text("Replace my data") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDrive = null }) { Text("Cancel") } },
+        )
+    }
     confirmRestore?.let { uri ->
         AlertDialog(
             onDismissRequest = { confirmRestore = null },

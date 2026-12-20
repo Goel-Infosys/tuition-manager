@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Project: Tuition Manager (offline Android app for one-to-one tuition teachers)
+Project: Tuition Manager (offline-first Android app for one-to-one tuition teachers)
 Client: Goel Infosys own product. First user: Ankur.
 Stack: Kotlin, Jetpack Compose (Material 3), Room (SQLite), DataStore, Navigation Compose, WorkManager. AGP 9 (built-in Kotlin), JDK 21 to build (Java 17 bytecode). Exact versions in gradle/libs.versions.toml.
 Licence: Apache 2.0, public repo github.com/Goel-Infosys/tuition-manager. Free app, no paid version.
@@ -22,7 +22,7 @@ This repository follows the Goel Infosys project standard (skill: gi-project-doc
 
 ## Rules while working
 
-- Fully offline. No network permission in v1. No analytics, ads, Firebase, Play Services or crash SDKs. Location comes from Android's own LocationManager.
+- Offline first. INTERNET is used only for the Google Drive backup (FR-67, backup/DriveBackup.kt); no other network code. No analytics, ads, Firebase or crash SDKs. The only Play Services library is play-services-auth for Drive sign-in. Location comes from Android's own LocationManager.
 - One-to-one tuition only in v1 (no batches). Nothing is ever sent to students or parents (no WhatsApp, no SMS).
 - Money is stored as INTEGER paise. Shown as whole rupees (BR rounding rule).
 - Receipts are never deleted, only cancelled with a reason (BR-02). Receipt numbers run without gaps per financial year (BR-01).
@@ -32,7 +32,7 @@ This repository follows the Goel Infosys project standard (skill: gi-project-doc
 - Automatic attendance (BR-10 to BR-12): only inside a scheduled class, only marks held, never overrides a teacher's mark, no location history stored.
 - Every screen supports all themes (light, dark, system, colour themes). No hard-coded colours or UI strings.
 - When a change adds or alters a table, rule, screen or build step, update the matching doc in the same change. New behaviour not in docs/srs.md: say it may be a change request before building it.
-- Upload keystore and passwords never in Git (keystore.properties is ignored).
+- Upload keystore and passwords never in Git (keystore.properties is ignored). app/debug.keystore is committed on purpose: its SHA-1 is registered for Drive sign-in (deployment-operations.md section 3a). Do not regenerate it.
 
 ## Commands
 

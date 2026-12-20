@@ -8,6 +8,8 @@ import com.goelinfosys.tuitionmanager.data.db.AppDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -23,11 +25,17 @@ object BackupManager {
 
     private fun settingsFile(c: Context) = File(c.filesDir, "datastore/settings.preferences_pb")
 
-    suspend fun export(app: TuitionApp, target: Uri) = withContext(Dispatchers.IO) {
+    suspend fun export(app: TuitionApp, target: Uri) =
+        withContext(Dispatchers.IO) { app.contentResolver.openOutputStream(target)!!.use { exportTo(app, it) } }
+
+    suspend fun restore(app: TuitionApp, source: Uri): Boolean =
+        withContext(Dispatchers.IO) { app.contentResolver.openInputStream(source)!!.use { restoreFrom(app, it) } }
+
+    suspend fun exportTo(app: TuitionApp, out: OutputStream) = withContext(Dispatchers.IO) {
         // Move WAL contents into the main file so one file has everything.
         app.db.openHelper.writableDatabase.query(SimpleSQLiteQuery("PRAGMA wal_checkpoint(FULL)")).use { it.moveToFirst() }
         val dbFile = app.getDatabasePath(AppDatabase.FILE_NAME)
-        app.contentResolver.openOutputStream(target)!!.use { out ->
+        run {
             ZipOutputStream(out).use { zip ->
                 zip.putNextEntry(ZipEntry(MARKER)); zip.write("Tuition Manager backup, schema 1\n".toByteArray()); zip.closeEntry()
                 zip.putNextEntry(ZipEntry(DB_ENTRY)); dbFile.inputStream().use { it.copyTo(zip) }; zip.closeEntry()
@@ -38,11 +46,11 @@ object BackupManager {
     }
 
     /** Replaces all data with the backup. Returns false if the file is not a Tuition Manager backup. */
-    suspend fun restore(app: TuitionApp, source: Uri): Boolean = withContext(Dispatchers.IO) {
+    suspend fun restoreFrom(app: TuitionApp, source: InputStream): Boolean = withContext(Dispatchers.IO) {
         val tmp = File(app.cacheDir, "restore").apply { deleteRecursively(); mkdirs() }
         var valid = false
-        app.contentResolver.openInputStream(source)!!.use { input ->
-            ZipInputStream(input).use { zip ->
+        run {
+            ZipInputStream(source).use { zip ->
                 while (true) {
                     val e = zip.nextEntry ?: break
                     val name = File(e.name).name // no paths from the archive

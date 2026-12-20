@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- No INTERNET permission: the app is fully offline (architecture-api.md section 1). -->
+    <!-- Internet is used only for the Google Drive backup the teacher turns on (FR-67). -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Automatic attendance (FR-23): checked only while a class is running, never stored as history. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />

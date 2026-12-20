@@ -16,7 +16,7 @@ val keystoreProps = Properties().apply {
 
 val appVersionMajor = 0
 val appVersionMinor = 1
-val appVersionPatch = 2
+val appVersionPatch = 3
 
 android {
     namespace = "com.goelinfosys.tuitionmanager"
@@ -33,6 +33,14 @@ android {
     }
 
     signingConfigs {
+        // Shared debug key kept in Git so every debug build (CI, laptop, cloud) has the same SHA-1,
+        // which the Google Drive sign-in checks (deployment-operations.md section 3a). Not a secret.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (keystoreProps.isNotEmpty()) {
             create("release") {
                 storeFile = file(keystoreProps.getProperty("storeFile"))
@@ -107,6 +115,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.play.services.auth)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
