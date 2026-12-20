@@ -1,7 +1,12 @@
 package com.goelinfosys.tuitionmanager.feature.students
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -81,20 +86,25 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
     var chargeAbsent by remember { mutableStateOf(existing?.chargeAbsent ?: false) }
     var mode by remember { mutableStateOf(existing?.mode ?: "home") }
     var startOn by remember { mutableStateOf(existing?.startOn?.let(LocalDate::parse) ?: today) }
-    var days by remember { mutableStateOf(current.map { it.weekday }.toSet()) }
-    var start by remember { mutableStateOf(current.firstOrNull()?.startTime?.let(LocalTime::parse) ?: LocalTime.of(17, 0)) }
-    var minutes by remember {
-        mutableIntStateOf(current.firstOrNull()?.let { java.time.Duration.between(LocalTime.parse(it.startTime), LocalTime.parse(it.endTime)).toMinutes().toInt() } ?: 60)
+    // FR-11: each class day has its own start time and length.
+    var times by remember {
+        mutableStateOf(
+            current.associate { sl ->
+                val st = LocalTime.parse(sl.startTime)
+                sl.weekday to DayTime(st, java.time.Duration.between(st, LocalTime.parse(sl.endTime)).toMinutes().toInt())
+            },
+        )
     }
+    var lastUsed by remember { mutableStateOf(times.values.lastOrNull() ?: DayTime(LocalTime.of(17, 0), 60)) }
+    fun setDay(d: Int, t: DayTime) { times = times + (d to t); lastUsed = t }
     var auto by remember { mutableStateOf(existing?.autoAttendance ?: true) }
     var status by remember { mutableStateOf(existing?.status ?: "active") }
     var feesFrom by remember { mutableStateOf(existing?.feesFrom?.let(LocalDate::parse)) }
     var pickDate by remember { mutableStateOf<String?>(null) } // "start" or "fees"
-    var pickTime by remember { mutableStateOf(false) }
+    var pickTimeFor by remember { mutableStateOf<Int?>(null) }
 
-    val end = start.plusMinutes(minutes.toLong())
     val others = snap.domainSlots.filter { it.enrolmentId != existing?.id }
-    val clashes = days.flatMap { d -> ScheduleEngine.clashes(Slot("new", "new", d, start, end, today, null), others) }
+    val clashes = times.flatMap { (d, t) -> ScheduleEngine.clashes(Slot("new", "new", d, t.start, t.end, today, null), others) }
     val amountPaise = Money.toPaise(amount)
     val amountLabel = when (feeType) { "MONTHLY" -> "Fee per month (Rs.)"; "PER_CLASS" -> "Fee per class (Rs.)"; else -> "Total course fee (Rs.)" }
 
@@ -166,15 +176,22 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
         Text("Class days", style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (1..7).forEach { d ->
-                FilterChip(d in days, { days = if (d in days) days - d else days + d },
-                    label = { Text(DayOfWeek.of(d).getDisplayName(TextStyle.SHORT, Locale.ENGLISH)) })
+                FilterChip(d in times, { if (d in times) times = times - d else setDay(d, lastUsed) },
+                    label = { Text(dayName(d)) })
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = { pickTime = true }) { Icon(Icons.Default.Schedule, null); Text(" ${Dates.showTime(start)}") }
-            listOf(45, 60, 90, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(if (m < 60) "${m}m" else "${m / 60.0}h".replace(".0", "")) }) }
+        if (times.isNotEmpty()) Text(
+            "Set the time and length for each day. A new day copies the last one you set.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        times.toSortedMap().forEach { (d, t) ->
+            Row(Modifier.fillMaxWidth().animateContentSize(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(dayName(d), style = MaterialTheme.typography.titleSmall, modifier = Modifier.width(44.dp))
+                OutlinedButton(onClick = { pickTimeFor = d }) { Icon(Icons.Default.Schedule, null); Text(" ${Dates.showTime(t.start)}") }
+                DurationPicker(t.minutes) { setDay(d, t.copy(minutes = it)) }
+                Text("to ${Dates.showTime(t.end)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-        Text("Ends ${Dates.showTime(end)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         AnimatedVisibility(clashes.isNotEmpty()) {
             Card(colors = CardDefaults.cardColors(containerColor = StatusColors.overdue.copy(alpha = 0.1f))) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -200,7 +217,7 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
                     feesFrom = feesFrom?.takeIf { it.isAfter(startOn) }?.toString(),
                     endOn = if (status != "active") (existing?.endOn ?: today.toString()) else null,
                 )
-                vm.saveEnrolment(e, course.trim(), days.sorted().map { TuitionRepository.SlotInput(it, start, end) }, done)
+                vm.saveEnrolment(e, course.trim(), times.toSortedMap().map { (d, t) -> TuitionRepository.SlotInput(d, t.start, t.end) }, done)
             },
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(16.dp),
@@ -223,13 +240,39 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
             },
         ) { DatePicker(state) }
     }
-    if (pickTime) {
-        val state = rememberTimePickerState(start.hour, start.minute, false)
+    pickTimeFor?.let { d ->
+        val t = times[d] ?: lastUsed
+        val state = rememberTimePickerState(t.start.hour, t.start.minute, false)
         AlertDialog(
-            onDismissRequest = { pickTime = false },
-            confirmButton = { TextButton(onClick = { start = LocalTime.of(state.hour, state.minute); pickTime = false }) { Text("OK") } },
+            onDismissRequest = { pickTimeFor = null },
+            confirmButton = { TextButton(onClick = { setDay(d, t.copy(start = LocalTime.of(state.hour, state.minute))); pickTimeFor = null }) { Text("OK") } },
             text = { TimePicker(state) },
         )
+    }
+}
+
+data class DayTime(val start: LocalTime, val minutes: Int) {
+    val end: LocalTime get() = start.plusMinutes(minutes.toLong())
+}
+
+private fun dayName(d: Int) = DayOfWeek.of(d).getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
+
+private fun durationLabel(m: Int) = when {
+    m < 60 -> "${m}m"
+    m % 60 == 0 -> "${m / 60}h"
+    else -> "${m / 60}h ${m % 60}m"
+}
+
+@Composable
+private fun DurationPicker(minutes: Int, onPick: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { open = true }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text(durationLabel(minutes)) }
+        DropdownMenu(open, { open = false }) {
+            listOf(30, 45, 60, 75, 90, 120, 150, 180).forEach { m ->
+                DropdownMenuItem(text = { Text(durationLabel(m)) }, onClick = { onPick(m); open = false })
+            }
+        }
     }
 }
 

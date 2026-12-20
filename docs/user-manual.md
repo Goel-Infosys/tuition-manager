@@ -28,7 +28,7 @@ On the student's page tap **Add course**.
 | Paid in | Full course only: one go or 2 to 6 parts |
 | Due day | Monthly: the day of the month the fee is due. Blank means the joining day |
 | Where | Student's home, your place, or online |
-| Class days and time | Tap the days, set the start time and length |
+| Class days and time | Tap the days. Each day gets its own row: tap the time to change it and the length button (30m to 3h) to change how long. A new day copies the last time you set |
 | Count fees from | Only for a student who was already studying with you: pick the first month not yet paid. Earlier months are not charged |
 
 If the new time clashes with another student's class, a red warning shows the name.

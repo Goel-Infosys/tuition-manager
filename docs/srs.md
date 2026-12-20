@@ -13,6 +13,7 @@
 | Version | Date | Changes | By |
 |---|---|---|---|
 | 0.1 | 19-12-2026 | First draft from the first request. Decided: v1 is single user, offline | Ankur / Claude |
+| 0.4 | 20-12-2026 | FR-11: each class day can have its own time and length (Ankur) | Ankur / Claude |
 | 0.3 | 19-12-2026 | Added FR-38 / BR-13 "count fees from" after Ankur's first test showed 15 months due for an existing student; clearer saved-place display | Ankur / Claude |
 | 0.2 | 19-12-2026 | Fully free and open source (Apache 2.0), no Pro. Added prepaid/postpaid (BR-08, BR-09), fee reminders to the teacher (FR-34), automatic attendance by location (FR-23, BR-10 to BR-12) | Ankur / Claude |
 
@@ -72,7 +73,7 @@ Priority: M = must have, S = should have, C = could have
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-10 | Courses with name, level (school class or college year), fee, fee type: monthly, full course (paid at once or in parts), or per class and syllabus topics | M |
-| FR-11 | Each enrolment has its own schedule: days of week, start and end time, mode (home visit, at teacher's place, online) | M |
+| FR-11 | Each enrolment has its own schedule: days of week, and for each day its own start time and length; mode (home visit, at teacher's place, online) | M |
 | FR-12 | Warn when a new schedule clashes with another student's class | M |
 | FR-13 | Mark syllabus topics completed per student, with a short note of what was taught | S |
 | FR-14 | Weekly timetable view of all classes | M |
