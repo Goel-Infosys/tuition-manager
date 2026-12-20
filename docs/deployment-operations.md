@@ -31,8 +31,16 @@ keytool -genkeypair -v -keystore tuition-upload.jks -alias upload -keyalg RSA -k
 Drive backup (FR-67) only works after an OAuth client exists in Google Cloud. Done once by Goel Infosys, not by teachers.
 
 1. Open https://console.cloud.google.com/ with the Goel Infosys Google account and create a project "Tuition Manager".
+   Essential contacts (asked when the project is made; set by Ankur 20-12-2026, per GI/STD/2026/13):
+
+| Category | Address |
+|---|---|
+| Suspension, Technical, Legal, Product updates | dev@ |
+| Security | security@ |
+| Billing | accounts@ |
+
 2. APIs & Services > Library: enable **Google Drive API**.
-3. Google Auth Platform > Branding: app name "Tuition Manager", support email info@, home page https://github.com/Goel-Infosys/tuition-manager, privacy policy https://github.com/Goel-Infosys/tuition-manager/blob/dev/docs/privacy-policy.md (switch to main after the first release). No logo (a logo needs Google verification).
+3. Google Auth Platform > Branding: app name "Tuition Manager", user support email support@ (teachers asking for help; Google lists only the signed-in account or a Google Group it manages, so if support@ is not offered use the account email and change it later), developer contact email dev@, home page https://github.com/Goel-Infosys/tuition-manager, privacy policy https://github.com/Goel-Infosys/tuition-manager/blob/dev/docs/privacy-policy.md (switch to main after the first release). No logo (a logo needs Google verification).
 4. Audience: External, then **Publish app** (to production). drive.file is not a sensitive scope, so no verification is needed.
 5. Data access: add the scope `.../auth/drive.file`.
 6. Clients > Create client > Android:
