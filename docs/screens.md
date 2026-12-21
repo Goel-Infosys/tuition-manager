@@ -16,7 +16,7 @@
 | S-04 | Students list with search and status filter | FR-01, FR-03 |
 | S-05 | Student profile | FR-02, FR-04 |
 | S-06 | Add / edit student; new student pre-filled with usual school, class, board | FR-01, FR-68 |
-| S-07 | Enrol in course: fee type, prepaid/postpaid, amount, place, auto attendance, schedule with a time and length per day, clash warning, free time chips, usual fee pre-filled | FR-10, FR-11, FR-12, FR-30, FR-37, FR-68 |
+| S-07 | Enrol in course: fee type, prepaid/postpaid, amount, place, auto attendance, schedule with a time and length per day, clash warning, free time chips, usual fee pre-filled, due day picked from a grid (no typing) | FR-10, FR-11, FR-12, FR-30, FR-37, FR-68 |
 | S-08 | Weekly timetable | FR-14 |
 | S-09 | Mark class (held / absent / cancelled, undo), shown on Home and Timetable | FR-20, FR-24 |
 | S-10 | Record payment | FR-31, FR-32 |

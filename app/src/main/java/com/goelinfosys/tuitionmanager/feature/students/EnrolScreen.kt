@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -109,6 +110,7 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
     var status by remember { mutableStateOf(existing?.status ?: "active") }
     var feesFrom by remember { mutableStateOf(existing?.feesFrom?.let(LocalDate::parse)) }
     var pickDate by remember { mutableStateOf<String?>(null) } // "start" or "fees"
+    var pickDue by remember { mutableStateOf(false) }
     var pickTimeFor by remember { mutableStateOf<Int?>(null) }
 
     val others = snap.domainSlots.filter { it.enrolmentId != existing?.id }
@@ -143,9 +145,16 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
             }
         }
         AnimatedVisibility(feeType == "MONTHLY" || (feeType == "PER_CLASS" && billing == "POSTPAID")) {
-            OutlinedTextField(dueDay, { dueDay = it.filter(Char::isDigit).take(2) },
-                label = { Text(if (feeType == "MONTHLY") "Due day of month (blank = joining day)" else "Bill day of next month (blank = 1st)") },
-                singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            // Tap to pick a day from a grid; no typing needed.
+            val dayNum = dueDay.toIntOrNull()
+            val defaultText = if (feeType == "MONTHLY") "joining day (${ordinal(startOn.dayOfMonth)})" else "1st"
+            OutlinedButton(onClick = { pickDue = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Event, null)
+                Text(
+                    (if (feeType == "MONTHLY") "  Fee due on: " else "  Bill on: ") +
+                        (dayNum?.let { ordinal(it) + if (feeType == "MONTHLY") " of each month" else " of next month" } ?: defaultText),
+                )
+            }
         }
         AnimatedVisibility(feeType == "PER_CLASS") {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -259,6 +268,27 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
             },
         ) { DatePicker(state) }
     }
+    if (pickDue) {
+        AlertDialog(
+            onDismissRequest = { pickDue = false },
+            title = { Text(if (feeType == "MONTHLY") "Fee due on" else "Bill on (next month)") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(dueDay.isEmpty(), { dueDay = ""; pickDue = false },
+                        label = { Text(if (feeType == "MONTHLY") "Joining day (${ordinal(startOn.dayOfMonth)})" else "1st (default)") })
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        (1..31).forEach { n ->
+                            FilterChip(dueDay == n.toString(), { dueDay = n.toString(); pickDue = false },
+                                label = { Text("$n", modifier = Modifier.width(22.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center) })
+                        }
+                    }
+                    Text("In shorter months, 29 to 31 fall on the last day.", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = { TextButton(onClick = { pickDue = false }) { Text("Close") } },
+        )
+    }
     pickTimeFor?.let { d ->
         val t = times[d] ?: lastUsed
         val state = rememberTimePickerState(t.start.hour, t.start.minute, false)
@@ -272,6 +302,14 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
 
 data class DayTime(val start: LocalTime, val minutes: Int) {
     val end: LocalTime get() = start.plusMinutes(minutes.toLong())
+}
+
+private fun ordinal(n: Int) = n.toString() + when {
+    n % 100 in 11..13 -> "th"
+    n % 10 == 1 -> "st"
+    n % 10 == 2 -> "nd"
+    n % 10 == 3 -> "rd"
+    else -> "th"
 }
 
 private fun dayName(d: Int) = DayOfWeek.of(d).getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
@@ -302,6 +340,8 @@ fun Segmented(options: List<Pair<String, String>>, selected: String, onSelect: (
             SegmentedButton(
                 selected = selected == k, onClick = { onSelect(k) },
                 shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                // No tick icon: the fill already shows the choice, and long labels like "Student's home" fit.
+                icon = {},
             ) { Text(v, maxLines = 1, style = MaterialTheme.typography.labelMedium) }
         }
     }

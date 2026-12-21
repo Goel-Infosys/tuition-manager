@@ -29,7 +29,7 @@ The fee type, fee, place and class length start with what you use most. When you
 | When is it paid | Prepaid (before the month or class) or Postpaid (after) |
 | Fee | Per month, per class, or the full course amount |
 | Paid in | Full course only: one go or 2 to 6 parts |
-| Due day | Monthly: the day of the month the fee is due. Blank means the joining day |
+| Fee due on | Monthly: tap and pick the day of the month the fee is due. "Joining day" is the default. Days 29 to 31 fall on the last day in shorter months |
 | Where | Student's home, your place, or online |
 | Class days and time | Tap the days. Each day gets its own row: tap the time to change it and the length button (30m to 3h) to change how long. A new day copies the last time you set |
 | Count fees from | Only for a student who was already studying with you: pick the first month not yet paid. Earlier months are not charged |
