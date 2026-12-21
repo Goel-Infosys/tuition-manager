@@ -13,6 +13,7 @@
 | Version | Date | Changes | By |
 |---|---|---|---|
 | 0.1 | 19-12-2026 | First draft from the first request. Decided: v1 is single user, offline | Ankur / Claude |
+| 0.11 | 21-12-2026 | Ankur: a monthly fee starts from each student's own start date; there is no fixed fee day for all students; trial classes before the start date are not charged (BR-06, BR-07). New monthly courses no longer offer a due-day picker. A full course stopped early does not charge the parts after the stop date (BR-19, Ankur) | Ankur / Claude |
 | 0.10 | 21-12-2026 | Money fixes from the deep pass, picked by Ankur: a fee change applies from a chosen date (BR-18); one tap records one payment and one class mark; delete a student (FR-05) or a course (FR-15) added by mistake | Ankur / Claude |
 | 0.9 | 21-12-2026 | Fixes from test round 2, picked by Ankur: restarting a stopped course does not charge the break (BR-17); saving a place uses only a fresh location and needs precise location; Settings warns when automatic attendance has approximate location only (FR-23) | Ankur / Claude |
 | 0.8 | 21-12-2026 | FR-68 changed at Ankur's request: a new student starts blank; school, class and board offer earlier values to type or pick, instead of being pre-filled with the most used | Ankur / Claude |
@@ -149,8 +150,8 @@ Priority: M = must have, S = should have, C = could have
 | BR-02 | A receipt is never deleted; it can be cancelled with a reason | |
 | BR-03 | Payment is adjusted against the oldest due first | Rs. 1,500 paid clears January Rs. 1,000 and part of February |
 | BR-04 | A due appears on the dues list from the day after its due date | |
-| BR-06 | Monthly fee falls due on the student's joining day each month, or a fixed day set in settings | Joined 12th: due 12th of every month |
-| BR-07 | Per class fee = rate x classes held in the period; absent and cancelled classes are not charged (absent can be charged only if the teacher turns it on for that student) | 12 classes x Rs. 300 = Rs. 3,600 |
+| BR-06 | Monthly fee falls due on the course's start date each month (decided by Ankur 21-12-2026: no fixed fee day). Courses saved earlier with a picked due day keep it until it is cleared. Days 29 to 31 fall on the last day of shorter months | Started 12th: due 12th of every month |
+| BR-07 | Per class fee = rate x classes held in the period, from the start date on (trial classes before it are free); absent and cancelled classes are not charged (absent can be charged only if the teacher turns it on for that student) | 12 classes x Rs. 300 = Rs. 3,600 |
 | BR-08 | Prepaid: a fee is due at the start of its period. Postpaid: due one period later. Monthly postpaid: January's fee is due on the due day in February. Full course postpaid: each part is due one month after the prepaid date. Per class postpaid: classes of a month are billed on the bill day (default 1st) of the next month. Per class prepaid: each class is charged on its date against the advance | Monthly Rs. 2,500 postpaid, due day 5: January fee due 05-02 |
 | BR-09 | Per class prepaid: remind the teacher when the advance covers fewer than 2 classes | Rate Rs. 400, advance Rs. 600: reminder |
 | BR-10 | Automatic attendance marks a class only between 5 minutes after its start and its end, only for a student with a saved place, and only when the phone is within 150 m of that place with a location accurate to 150 m or better | |
@@ -162,6 +163,7 @@ Priority: M = must have, S = should have, C = could have
 | BR-13 | Fee periods (months, parts, classes) before the "count fees from" date are treated as settled and not charged. Blank means from the start date | Started 01-09-2025, count from 01-12-2026: only December onwards is charged |
 | BR-17 | A stopped (left or completed) course that is set to Active again becomes a new enrolment, starting today or on the picked start date if that is after the stop date. The stopped one keeps its history and any money still owed. The months in between are never charged. The student becomes active again | Stopped 20-03, started again 01-07: April to June not charged |
 | BR-18 | Changing a running monthly or per class course's fee, fee type, prepaid/postpaid, due day or absent charging applies from a date the teacher picks (today by default). The old terms stay for earlier periods, shown on the student page as "earlier fee ... until". Classes marked on or after that date move to the new terms. A full course change applies to the whole course | Rs. 1,000 a month, due 12th, raised to Rs. 1,200 from 20-04: January to April stay Rs. 1,000, May is Rs. 1,200 |
+| BR-19 | A full course stopped early (left, completed or student left) does not charge parts that start after the stop date. Parts already due stay due (decided by Ankur 21-12-2026) | 3 parts from 12-01, stopped 20-02: parts 1 and 2 charged, part 3 not |
 | BR-05 | A student can be in more than one course at the same time | Tally and MS Office together |
 
 Rounding rule: whole rupees.

@@ -28,7 +28,7 @@ The fee type, fee, place and class length start with what you use most. When you
 | When is it paid | Prepaid (before the month or class) or Postpaid (after) |
 | Fee | Per month, per class, or the full course amount |
 | Paid in | Full course only: one go or 2 to 6 parts |
-| Fee due on | Monthly: tap and pick the day of the month the fee is due. "Joining day" is the default. Days 29 to 31 fall on the last day in shorter months |
+| Fee due on | Monthly: due on the start date each month, there is nothing to pick. Set the start date to the first paid class; trial classes before it are not charged. Courses that already have a picked day show it and can be set back to the start date |
 | Where | Student's home, your place, or online |
 | Class days and time | Tap the days. Each day gets its own row: tap the time to change it and the length button (30m to 3h) to change how long. A new day copies the last time you set |
 | Count fees from | Only for a student who was already studying with you: pick the first month not yet paid. Earlier months are not charged |
@@ -45,7 +45,7 @@ Changing the days or times of a course later changes them from today on. Past we
 Added by mistake, or asked to remove their details? Open the student, tap **Edit**, then **Delete this student** at the bottom. Their courses, classes, fees and contact details go. Receipts are never deleted, so any receipt stays in Fees > Payments under their name; cancel it first if it was a mistake.
 
 ### Student left or finished
-Open the student, tap **Edit**, and set the status to Completed or Left. Their history stays. Their running courses stop the same day, so no more classes show and no more fees are added. If they still owe you money, they stay on the Fees list, marked "(left)", until it is paid.
+Open the student, tap **Edit**, and set the status to Completed or Left. Their history stays. Their running courses stop the same day, so no more classes show and no more fees are added. For a full course paid in parts, parts not yet due are dropped. If they still owe you money, they stay on the Fees list, marked "(left)", until it is paid.
 
 If the student comes back later, open the stopped course, set it to **Active** and tap **Save**. It starts again from today (or the start date you pick, if later). The months in between are not charged, and anything still owed from before stays as it was.
 
