@@ -99,6 +99,13 @@ interface SessionDao {
     @Upsert
     suspend fun upsert(s: ClassSessionEntity)
 
+    @Query("SELECT * FROM class_session WHERE id = :id AND isDeleted = 0")
+    suspend fun byId(id: String): ClassSessionEntity?
+
+    /** D16: the class a moved class was moved to (its note is "moved:<original id>"). */
+    @Query("SELECT * FROM class_session WHERE note = :note AND isDeleted = 0")
+    suspend fun withNote(note: String): List<ClassSessionEntity>
+
     @Query("UPDATE class_session SET isDeleted = 1, updatedAt = :now WHERE id = :id")
     suspend fun remove(id: String, now: String)
 
@@ -127,6 +134,12 @@ interface PaymentDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(p: PaymentEntity)
+
+    @Query("SELECT * FROM payment WHERE id = :id")
+    suspend fun byId(id: String): PaymentEntity?
+
+    @Upsert
+    suspend fun upsert(p: PaymentEntity)
 
     /** BR-20: which fee the payment is for. Only the link changes; amount, date and number never do. */
     @Query("UPDATE payment SET enrolmentId = :enrolmentId, forPeriod = :period, updatedAt = :now WHERE id = :id")

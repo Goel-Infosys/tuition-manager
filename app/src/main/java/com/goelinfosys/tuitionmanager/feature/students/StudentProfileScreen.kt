@@ -33,6 +33,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -99,7 +102,9 @@ fun StudentProfileScreen(
     var placeFor by remember { mutableStateOf<String?>(null) }
     var cancelId by remember { mutableStateOf<String?>(null) }
     var moveId by remember { mutableStateOf<String?>(null) }
+    var editId by remember { mutableStateOf<String?>(null) }
     var allFees by remember { mutableStateOf(false) }
+    var allClasses by remember { mutableStateOf(false) }
     val receiptOf = payments.associate { it.id to it.receiptNo.substringAfterLast('/') }
 
     // Save place: every tap ends in something the teacher can see on the card itself (spinner, message
@@ -146,7 +151,7 @@ fun StudentProfileScreen(
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Avatar(st.name, Modifier.size(56.dp))
+                Avatar(st.name, Modifier.size(56.dp), com.goelinfosys.tuitionmanager.core.Photos.file(ctx, st.photo))
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(st.name, style = MaterialTheme.typography.headlineSmall)
@@ -270,6 +275,42 @@ fun StudentProfileScreen(
                 }
             }
         }
+        // D18: class history, month by month, with attendance.
+        val ids = enrolments.map { it.id }.toSet()
+        val past = snap.sessions.filter { it.enrolmentId in ids && it.status in setOf("held", "absent", "cancelled") }
+        if (past.isNotEmpty()) {
+            item { SectionTitle("Class history") }
+            item {
+                val byMonth = past.groupBy { java.time.YearMonth.from(LocalDate.parse(it.onDate)) }.toSortedMap(reverseOrder())
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                    Column(Modifier.padding(vertical = 8.dp)) {
+                        val months = if (allClasses) byMonth.entries.toList() else byMonth.entries.take(6)
+                        months.forEachIndexed { i, (m, list) ->
+                            if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                            val held = list.count { it.status == "held" }
+                            val absent = list.count { it.status == "absent" }
+                            val off = list.count { it.status == "cancelled" }
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(Dates.showMonth(m), style = MaterialTheme.typography.bodyMedium)
+                                    Text(listOfNotNull("$held held", absent.takeIf { it > 0 }?.let { "$it absent" }, off.takeIf { it > 0 }?.let { "$it no class" })
+                                        .joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                if (held + absent > 0) {
+                                    val pct = held * 100 / (held + absent)
+                                    Pill("$pct% present", if (pct >= 80) StatusColors.held else StatusColors.overdue)
+                                }
+                            }
+                        }
+                        if (byMonth.size > 6) {
+                            TextButton(onClick = { allClasses = !allClasses }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                                Text(if (allClasses) "Show fewer" else "Show all ${byMonth.size} months")
+                            }
+                        }
+                    }
+                }
+            }
+        }
         item { SectionTitle("Fee details") }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
@@ -326,12 +367,20 @@ fun StudentProfileScreen(
                         if (p.cancelledOn == null && ledger.covers[p.id] == null) {
                             Text("Kept as advance", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        if (p.note.isNotBlank()) Text(p.note, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (p.cancelledOn != null) Text("Cancelled: ${p.cancelReason}", style = MaterialTheme.typography.bodySmall, color = StatusColors.overdue)
                     }
                     if (p.cancelledOn == null) {
-                        Column(horizontalAlignment = Alignment.End) {
-                            TextButton(onClick = { moveId = p.id }) { Text("Paid for") }
-                            TextButton(onClick = { cancelId = p.id }) { Text("Cancel") }
+                        // FR-35, BR-20: what can be done with a receipt, in one menu.
+                        var menu by remember { mutableStateOf(false) }
+                        Box {
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Receipt options") }
+                            androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
+                                androidx.compose.material3.DropdownMenuItem(text = { Text("Change month it paid") }, onClick = { menu = false; moveId = p.id })
+                                androidx.compose.material3.DropdownMenuItem(text = { Text("Correct amount or date") }, onClick = { menu = false; editId = p.id })
+                                androidx.compose.material3.DropdownMenuItem(text = { Text("Cancel receipt") }, onClick = { menu = false; cancelId = p.id })
+                            }
                         }
                     }
                 }
@@ -346,6 +395,13 @@ fun StudentProfileScreen(
         val options = ledger.charges.filter { !it.charge.dueOn.isAfter(today.plusDays(62)) }
         PaidForDialog("Receipt ${p?.receiptNo ?: ""} is for", options, current, onDismiss = { moveId = null }) {
             vm.setPaymentFor(id, it?.enrolmentId, it?.period); moveId = null
+        }
+    }
+    editId?.let { id ->
+        payments.firstOrNull { it.id == id }?.let { p ->
+            com.goelinfosys.tuitionmanager.feature.fees.EditPaymentDialog(p, onDismiss = { editId = null }) { amt, mode, on, note, reason ->
+                vm.editPayment(id, amt, mode, on, note, reason); editId = null
+            }
         }
     }
     cancelId?.let { id -> CancelReceiptDialog(onDismiss = { cancelId = null }, onConfirm = { vm.cancelPayment(id, it); cancelId = null }) }

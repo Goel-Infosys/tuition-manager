@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.EventBusy
@@ -58,7 +59,7 @@ private val monthName = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
 
 /** FR-70: one month's earnings, pending fees and classes, compared with the month before. */
 @Composable
-fun SummaryScreen(snap: Snapshot, padding: PaddingValues) {
+fun SummaryScreen(snap: Snapshot, padding: PaddingValues, openReports: () -> Unit = {}) {
     val today = Dates.today()
     val thisMonth = YearMonth.from(today)
     var monthText by rememberSaveable { mutableStateOf(thisMonth.toString()) }
@@ -81,12 +82,12 @@ fun SummaryScreen(snap: Snapshot, padding: PaddingValues) {
                 (slideInHorizontally { it * dir / 3 } + fadeIn()) togetherWith (slideOutHorizontally { -it * dir / 3 } + fadeOut())
             },
             label = "month",
-        ) { m -> MonthBody(snap, m, today, padding) }
+        ) { m -> MonthBody(snap, m, today, padding, openReports) }
     }
 }
 
 @Composable
-private fun MonthBody(snap: Snapshot, m: YearMonth, today: java.time.LocalDate, padding: PaddingValues) {
+private fun MonthBody(snap: Snapshot, m: YearMonth, today: java.time.LocalDate, padding: PaddingValues, openReports: () -> Unit) {
     val now = snap.monthStats(m)
     val before = snap.monthStats(m.minusMonths(1))
     val pending = snap.pendingAt(m, today)
@@ -98,6 +99,12 @@ private fun MonthBody(snap: Snapshot, m: YearMonth, today: java.time.LocalDate, 
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = padding.calculateBottomPadding() + 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // RP-01 to RP-04: full lists as PDF or Excel.
+        item {
+            androidx.compose.material3.OutlinedButton(onClick = openReports, modifier = Modifier.fillMaxWidth()) {
+                androidx.compose.material3.Icon(Icons.Default.Assessment, null); Text("  Reports (PDF, Excel)")
+            }
+        }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatCard("Collected", Icons.Default.Savings, StatusColors.held, Modifier.weight(1f)) {

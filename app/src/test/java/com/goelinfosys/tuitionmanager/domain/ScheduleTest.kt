@@ -100,4 +100,19 @@ class ScheduleTest {
         // riya: last Monday unmarked, this Monday marked. aman: added this Monday, so only this Monday.
         assertEquals(listOf("riya" to lastMon, "aman" to mon), list.map { it.enrolmentId to it.on })
     }
+
+    @Test fun `TC-52 a moved class shows as moved and the new one waits to be marked`() {
+        val slots = listOf(slot("s1", "riya", 1, "17:00", "18:00"))
+        val tue = mon.plusDays(1)
+        val marks = listOf(
+            MarkedSession("m1", "riya", mon, t("17:00"), t("18:00"), "rescheduled", false),
+            MarkedSession("m2", "riya", tue, t("18:00"), t("19:00"), ScheduleEngine.PLANNED, true),
+        )
+        assertEquals("rescheduled", ScheduleEngine.classesOn(mon, slots, marks).single().status)
+        val moved = ScheduleEngine.classesOn(tue, slots, marks).single()
+        assertEquals(null, moved.status)
+        // Not marked by the next day: it is listed under "Not marked yet".
+        val open = ScheduleEngine.unmarked(mon, tue, slots, marks, emptyMap())
+        assertEquals(listOf(tue), open.map { it.on })
+    }
 }

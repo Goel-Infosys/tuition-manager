@@ -15,7 +15,8 @@ import androidx.room.RoomDatabase
     exportSchema = true,
     // 1 -> 2: enrolment.placeSavedAt, enrolment.feesFrom (BR-13).
     // 2 -> 3: payment.forPeriod (BR-20, which fee a payment is for).
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    // 3 -> 4: student.birthday, student.photo (FR-01).
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun students(): StudentDao
@@ -27,7 +28,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val FILE_NAME = "tuition.db"
-        const val VERSION = 3
+        const val VERSION = 4
 
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, FILE_NAME)

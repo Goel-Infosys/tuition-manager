@@ -330,7 +330,7 @@ class TuitionRepository(private val db: AppDatabase) {
         val now = Dates.nowUtc()
         val existing = dc.sessionId?.let { id -> db.sessions().onDate(dc.on.toString()).firstOrNull { it.id == id } }
             ?: if (!dc.isExtra) db.sessions().planned(dc.enrolmentId, dc.on.toString(), dc.start.toString()) else null
-        if (existing != null && by == "auto") return@withTransaction
+        if (existing != null && by == "auto" && existing.status != ScheduleEngine.PLANNED) return@withTransaction
         if (existing != null) {
             db.sessions().upsert(existing.copy(status = status, markedBy = by, updatedAt = now))
         } else {
@@ -341,13 +341,52 @@ class TuitionRepository(private val db: AppDatabase) {
         }
     }
 
-    suspend fun unmark(sessionId: String) = db.sessions().remove(sessionId, Dates.nowUtc())
+    /**
+     * Undo a mark. An extra class goes back to planned (it is still on). Undoing a move also takes away
+     * the class it was moved to, if that one was not marked yet (D16).
+     */
+    suspend fun unmark(sessionId: String) = db.withTransaction {
+        val now = Dates.nowUtc()
+        val s = db.sessions().byId(sessionId) ?: return@withTransaction
+        if (s.status == "rescheduled") {
+            db.sessions().withNote("moved:$sessionId").filter { it.status == ScheduleEngine.PLANNED }
+                .forEach { db.sessions().remove(it.id, now) }
+        }
+        if (s.isExtra && s.status != ScheduleEngine.PLANNED && s.status != "rescheduled") {
+            db.sessions().upsert(s.copy(status = ScheduleEngine.PLANNED, markedBy = "teacher", updatedAt = now))
+        } else db.sessions().remove(sessionId, now)
+    }
 
+    /** D15: an extra class, shown on its day to be marked like any other. */
     suspend fun addExtraClass(enrolmentId: String, on: LocalDate, start: LocalTime, end: LocalTime) {
         val now = Dates.nowUtc()
         db.sessions().insert(
-            ClassSessionEntity(Ids.new(), enrolmentId, on.toString(), start.toString(), end.toString(), "held",
+            ClassSessionEntity(Ids.new(), enrolmentId, on.toString(), start.toString(), end.toString(), ScheduleEngine.PLANNED,
                 isExtra = true, createdAt = now, updatedAt = now),
+        )
+    }
+
+    /**
+     * D16: moves one class to another day or time. The original is kept as "rescheduled" (not charged),
+     * and an extra class is planned at the new time, linked to it so Undo can take both back.
+     */
+    suspend fun reschedule(dc: DayClass, on: LocalDate, start: LocalTime) = db.withTransaction {
+        val now = Dates.nowUtc()
+        val end = start.plusMinutes(java.time.Duration.between(dc.start, dc.end).toMinutes())
+        val existing = dc.sessionId?.let { db.sessions().byId(it) }
+            ?: if (!dc.isExtra) db.sessions().planned(dc.enrolmentId, dc.on.toString(), dc.start.toString()) else null
+        val note = "moved to ${Dates.show(on)} ${Dates.showTime(start)}"
+        val originalId = if (existing != null) {
+            db.sessions().upsert(existing.copy(status = "rescheduled", note = note, markedBy = "teacher", updatedAt = now)); existing.id
+        } else {
+            Ids.new().also {
+                db.sessions().insert(ClassSessionEntity(it, dc.enrolmentId, dc.on.toString(), dc.start.toString(), dc.end.toString(),
+                    "rescheduled", dc.isExtra, "teacher", note, createdAt = now, updatedAt = now))
+            }
+        }
+        db.sessions().insert(
+            ClassSessionEntity(Ids.new(), dc.enrolmentId, on.toString(), start.toString(), end.toString(), ScheduleEngine.PLANNED,
+                isExtra = true, note = "moved:$originalId", createdAt = now, updatedAt = now),
         )
     }
 
@@ -367,6 +406,25 @@ class TuitionRepository(private val db: AppDatabase) {
                     createdAt = now, updatedAt = now, forPeriod = forPeriod?.toString()),
             )
             receipt
+        }
+
+    /**
+     * FR-35: corrects a receipt (amount, date, mode, note) with a reason. The receipt number stays, so the date
+     * must stay in the same financial year (BR-01). The reason and the old values are kept in the note.
+     */
+    suspend fun editPayment(id: String, amountPaise: Long, mode: String, paidOn: LocalDate, note: String, reason: String) =
+        db.withTransaction {
+            val p = db.payments().byId(id) ?: return@withTransaction
+            require(amountPaise > 0)
+            require(Dates.financialYear(paidOn) == p.fy) { "The date must stay in financial year ${p.fy}" }
+            val was = buildList {
+                if (p.amountPaise != amountPaise) add("amount ${com.goelinfosys.tuitionmanager.core.Money.rupees(p.amountPaise)}")
+                if (p.paidOn != paidOn.toString()) add("date ${Dates.show(LocalDate.parse(p.paidOn))}")
+                if (p.mode != mode) add("mode ${p.mode.uppercase()}")
+            }
+            val log = "Edited ${Dates.show(Dates.today())}: $reason" + if (was.isEmpty()) "" else " (was ${was.joinToString(", ")})"
+            db.payments().upsert(p.copy(amountPaise = amountPaise, mode = mode, paidOn = paidOn.toString(),
+                note = listOf(note.trim(), log).filter { it.isNotBlank() }.joinToString("\n"), updatedAt = Dates.nowUtc()))
         }
 
     /** BR-20: change which fee a payment is for (null = oldest unpaid first). */

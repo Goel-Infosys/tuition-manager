@@ -83,7 +83,8 @@ Base package: com.goelinfosys.tuitionmanager
 | feature.students | Students, profile, enquiries |
 | feature.classes | Today, timetable, class marking |
 | feature.fees | Payments, receipts, dues |
-| feature.reports | Reports |
+| feature.reports | Reports screen; ReportExport writes PDF (Android PdfDocument) and .xlsx (plain zip of XML), no library |
+| domain.report | Report table model (data.repo.ReportData builds RP-01 to RP-04) |
 | feature.settings | Settings, themes, app lock, backup |
 | ui.theme | Colour themes, typography, motion specs |
 | domain.schedule | ScheduleEngine, AutoAttendance |
@@ -101,7 +102,7 @@ One teacher per install, no login. Optional app lock (FR-63, not built yet). Run
 | Item | Location |
 |---|---|
 | Database | App private storage, tuition.db |
-| Student photos | App private storage, photos/<student id>.jpg, resized to 512 px |
+| Student photos and logo | App private storage, files/photos (student photos resized to 512 px, logo.png). Included in backup files under photos/ |
 | Settings | DataStore in app private storage |
 | Auto backups | App-specific external folder, last 7 files |
 | Manual backup | Wherever the teacher saves or shares it (Drive, Files) |

@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.goelinfosys.tuitionmanager.TuitionApp
+import com.goelinfosys.tuitionmanager.core.Photos
 import com.goelinfosys.tuitionmanager.data.db.AppDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -23,6 +24,7 @@ object BackupManager {
     private const val DB_ENTRY = "tuition.db"
     private const val SETTINGS_ENTRY = "settings.preferences_pb"
     private const val MARKER = "tuition-manager-backup.txt"
+    private const val PHOTO_PREFIX = "photos/"
 
     /** Why the last restore failed, in words for the teacher. */
     @Volatile var lastError: String? = null
@@ -74,6 +76,10 @@ object BackupManager {
                 zip.putNextEntry(ZipEntry(DB_ENTRY)); dbFile.inputStream().use { it.copyTo(zip) }; zip.closeEntry()
                 val sf = settingsFile(app)
                 if (sf.exists()) { zip.putNextEntry(ZipEntry(SETTINGS_ENTRY)); sf.inputStream().use { it.copyTo(zip) }; zip.closeEntry() }
+                // FR-01, FR-61: student photos and the logo.
+                Photos.dir(app).listFiles()?.filter { it.isFile }?.forEach { f ->
+                    zip.putNextEntry(ZipEntry(PHOTO_PREFIX + f.name)); f.inputStream().use { it.copyTo(zip) }; zip.closeEntry()
+                }
             }
         }
     }
@@ -89,7 +95,9 @@ object BackupManager {
                     val e = zip.nextEntry ?: break
                     val name = File(e.name).name // no paths from the archive
                     if (name == MARKER) valid = true
-                    if (name in setOf(DB_ENTRY, SETTINGS_ENTRY)) File(tmp, name).outputStream().use { zip.copyTo(it) }
+                    if (e.name.startsWith(PHOTO_PREFIX) && name.isNotBlank() && !e.isDirectory) {
+                        File(tmp, "photos").apply { mkdirs() }.let { File(it, name) }.outputStream().use { zip.copyTo(it) }
+                    } else if (name in setOf(DB_ENTRY, SETTINGS_ENTRY)) File(tmp, name).outputStream().use { zip.copyTo(it) }
                 }
             }
         }
@@ -109,6 +117,9 @@ object BackupManager {
         File(dbFile.path + "-wal").delete(); File(dbFile.path + "-shm").delete()
         newDb.copyTo(dbFile, overwrite = true)
         File(tmp, SETTINGS_ENTRY).takeIf { it.exists() }?.copyTo(settingsFile(app), overwrite = true)
+        // Photos come with the data they belong to; an older backup without photos leaves none behind.
+        Photos.dir(app).deleteRecursively()
+        File(tmp, "photos").listFiles()?.forEach { it.copyTo(File(Photos.dir(app), it.name), overwrite = true) }
         tmp.deleteRecursively()
         true
     }

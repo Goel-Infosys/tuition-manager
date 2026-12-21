@@ -1,5 +1,7 @@
 package com.goelinfosys.tuitionmanager.ui.components
 
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -96,7 +98,16 @@ fun EmptyState(icon: ImageVector, title: String, hint: String, modifier: Modifie
 }
 
 @Composable
-fun Avatar(name: String, modifier: Modifier = Modifier) {
+fun Avatar(name: String, modifier: Modifier = Modifier, photo: java.io.File? = null) {
+    // FR-01: the student's photo, when there is one.
+    val bitmap = androidx.compose.runtime.remember(photo?.path, photo?.lastModified()) {
+        photo?.let { runCatching { android.graphics.BitmapFactory.decodeFile(it.path)?.asImageBitmap() }.getOrNull() }
+    }
+    if (bitmap != null) {
+        androidx.compose.foundation.Image(bitmap, name, modifier.size(44.dp).clip(CircleShape),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        return
+    }
     val initials = name.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }
     val hue = (name.hashCode() and 0xFFFFFF) % 360
     val bg = Color.hsl(hue.toFloat(), 0.55f, 0.55f)

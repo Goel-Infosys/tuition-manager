@@ -25,6 +25,10 @@ data class StudentEntity(
     val createdAt: String,
     val updatedAt: String,
     val isDeleted: Boolean = false,
+    /** FR-01, FR-60: date of birth (YYYY-MM-DD), optional. Home shows birthdays today. */
+    @ColumnInfo(defaultValue = "NULL") val birthday: String? = null,
+    /** FR-01: photo file name inside the app's photos folder, optional. Kept in backups. */
+    @ColumnInfo(defaultValue = "NULL") val photo: String? = null,
 )
 
 @Entity(tableName = "course", indices = [Index("name")])

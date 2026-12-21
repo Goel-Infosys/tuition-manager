@@ -22,6 +22,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.EventAvailable
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.runtime.remember
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +53,7 @@ fun TimetableScreen(vm: AppViewModel, snap: Snapshot, padding: PaddingValues, op
     var dayText by rememberSaveable { mutableStateOf(today.toString()) }
     val day = LocalDate.parse(dayText)
     val weekStart = day.with(DayOfWeek.MONDAY)
+    var addExtra by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -99,17 +102,28 @@ fun TimetableScreen(vm: AppViewModel, snap: Snapshot, padding: PaddingValues, op
             label = "day",
         ) { d ->
             val classes = snap.classesOn(d)
-            if (classes.isEmpty()) {
-                EmptyState(Icons.Default.EventAvailable, "No classes", Dates.showDay(d))
-            } else LazyColumn(
+            LazyColumn(
                 contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, padding.calculateBottomPadding() + 88.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                // D15: an extra class on this day (or any other).
+                item {
+                    androidx.compose.material3.OutlinedButton(onClick = { addExtra = true }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.Add, null); Text(" Add extra class")
+                    }
+                }
+                if (classes.isEmpty()) item { EmptyState(Icons.Default.EventAvailable, "No classes", Dates.showDay(d)) }
                 items(classes, key = { it.enrolmentId + it.start + (it.sessionId ?: "") }) { dc ->
                     ClassRow(dc, snap, onMark = { vm.mark(dc, it) }, onUndo = { vm.unmark(dc) },
-                        onOpen = { snap.studentFor(dc.enrolmentId)?.let { openStudent(it.id) } }, modifier = Modifier.animateItem())
+                        onOpen = { snap.studentFor(dc.enrolmentId)?.let { openStudent(it.id) } }, modifier = Modifier.animateItem(),
+                        onMove = { on, t -> vm.reschedule(dc, on, t) })
                 }
             }
+        }
+    }
+    if (addExtra) {
+        ExtraClassDialog(snap, day, onDismiss = { addExtra = false }) { id, on, start, end ->
+            addExtra = false; vm.addExtra(id, on, start, end); dayText = on.toString()
         }
     }
 }

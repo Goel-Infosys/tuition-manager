@@ -16,7 +16,7 @@ The bar at the bottom has five parts: Home, Students, Timetable, Fees and Settin
 ### Adding a student
 Tap **Add student**, fill in the name (the only required field) and anything else you know: mobile, parent's mobile, school or college, class, board. For school, class and board, start typing or tap the arrow to pick from what you've entered before. Tap **Save**. The Add course screen opens next, so you can set the fee and class days straight away. Back takes you to the student's page.
 
-For a student who joined before you started using the app, tap **Joined on** and pick the real date. A mobile number pasted with +91 or a leading 0 is saved as its 10 digits.
+Tap **Add photo** to pick a photo from the gallery. Tap **Add birthday** to set their date of birth; on the day, Home shows "Birthday today". For a student who joined before you started using the app, tap **Joined on** and pick the real date. A mobile number pasted with +91 or a leading 0 is saved as its 10 digits.
 
 ### Adding a course and class days
 On the student's page tap **Add course**.
@@ -68,7 +68,13 @@ Tap **Monthly summary** for this month's collection, pending fees, classes, hour
 
 ## 3a. Classes
 
-Home shows today's classes in time order. Under each class tap **Held**, **Absent** or **Off** (cancelled). Tapped the wrong one? Tap the undo arrow.
+Home shows today's classes in time order. Under each class tap **Held**, **Absent** or **No class**. A class that has not happened yet can only be called off. Tapped the wrong one? Tap the undo arrow.
+
+**Moving a class:** tap the small calendar icon on a class, pick the new day and time, and tap **Move**. The old day shows "Moved" (not charged) and the new day shows the class to mark. Undo on the old day takes the new one away too.
+
+**Extra class:** on the Timetable, tap **Add extra class**, pick the student, day, time and length. It shows on that day to be marked like any other.
+
+**Class history:** each student's page shows a month-by-month list of classes held, absent and called off, with attendance in %.
 
 Timetable shows the week. Tap a day to see and mark its classes. Use the arrows to move between weeks.
 
@@ -101,6 +107,12 @@ Open **Fees > Payments**. Type a name or receipt number in the search box, or ta
 
 ### Cancelling a receipt
 Tap **Cancel** on the payment and give a reason. It stays in the list, crossed out, and the number is not used again.
+
+### Correcting a receipt
+On the student's page, tap the three dots on a payment and choose **Correct amount or date**. Change what is wrong and give a reason. The receipt number stays the same; the reason and the old values are kept on the receipt. The date must stay in the same financial year (April to March); for another year, cancel the receipt and record the payment again.
+
+### Reports
+Open **Monthly summary > Reports** or **Settings > Reports**. Pick Fees collected (choose dates and mode), Dues, Classes (choose month) or Students. The report shows on screen. Tap **PDF** or **Excel** to save it, then share or print it from Files. Your logo and details from Settings are printed at the top of the PDF.
 
 ### Fee reminders
 Every day at the hour you choose in Settings, your phone shows who has fees due or overdue, and whose per class advance is running low. The reminder comes only to you. Nothing is sent to students or parents.

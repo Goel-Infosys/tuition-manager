@@ -77,7 +77,7 @@ fun StudentsScreen(snap: Snapshot, padding: PaddingValues, open: (String) -> Uni
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                 ) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(st.name)
+                        Avatar(st.name, photo = com.goelinfosys.tuitionmanager.core.Photos.file(androidx.compose.ui.platform.LocalContext.current, st.photo))
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(st.name, style = MaterialTheme.typography.titleMedium)

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -101,6 +102,27 @@ fun HomeScreen(
                 }
             }
         }
+        // FR-60: birthdays today, among students still studying.
+        val birthdays = snap.students.filter { st ->
+            st.status == "active" && st.birthday?.let { LocalDate.parse(it) }?.let { it.month == today.month && it.dayOfMonth == today.dayOfMonth } == true
+        }
+        if (birthdays.isNotEmpty()) item {
+            androidx.compose.material3.Card(
+                colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(Modifier.padding(14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.material3.Icon(Icons.Default.Cake, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                    Text(
+                        "  Birthday today: " + birthdays.joinToString(", ") { st ->
+                            val age = st.birthday?.let { java.time.Period.between(LocalDate.parse(it), today).years }
+                            st.name + (age?.takeIf { it in 3..80 }?.let { " ($it)" } ?: "")
+                        },
+                        color = MaterialTheme.colorScheme.onTertiaryContainer, style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
         // Today's classes come right after the two figures, so they are on screen without scrolling.
         item {
             val marked = classes.count { it.status != null }
@@ -119,6 +141,7 @@ fun HomeScreen(
                 onUndo = { vm.unmark(dc) },
                 onOpen = { snap.studentFor(dc.enrolmentId)?.let { openStudent(it.id) } },
                 modifier = Modifier.animateItem(),
+                onMove = { on, t -> vm.reschedule(dc, on, t) },
             )
         }
         if (unmarked.isNotEmpty()) {

@@ -20,7 +20,7 @@ data class DayClass(
     val start: LocalTime,
     val end: LocalTime,
     val sessionId: String?,
-    val status: String?, // null = not marked yet
+    val status: String?, // null = not marked yet (a stored "planned" extra class also shows as null)
     val isExtra: Boolean,
 )
 
@@ -35,6 +35,8 @@ data class MarkedSession(
 )
 
 object ScheduleEngine {
+    /** D15/D16: a stored extra or moved class that has not happened yet. */
+    const val PLANNED = "planned"
 
     fun slotActiveOn(slot: Slot, day: LocalDate): Boolean =
         slot.weekday == day.dayOfWeek.value &&
@@ -54,7 +56,7 @@ object ScheduleEngine {
         }
         val usedIds = planned.mapNotNull { it.sessionId }.toSet()
         val others = marked.filter { it.id !in usedIds }.map {
-            DayClass(it.enrolmentId, day, it.start, it.end, it.id, it.status, it.isExtra)
+            DayClass(it.enrolmentId, day, it.start, it.end, it.id, it.status.takeIf { s -> s != PLANNED }, it.isExtra)
         }
         return (planned + others).sortedBy { it.start }
     }
@@ -107,7 +109,7 @@ object ScheduleEngine {
         var d = from
         while (!d.isAfter(to)) {
             out += classesOn(d, slots, sessions).filter { c ->
-                c.status == null && !c.isExtra && addedOn[c.enrolmentId]?.let { !d.isBefore(it) } ?: true
+                c.status == null && (c.isExtra || addedOn[c.enrolmentId]?.let { !d.isBefore(it) } ?: true)
             }
             d = d.plusDays(1)
         }

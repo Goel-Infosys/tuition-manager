@@ -108,6 +108,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun unmark(dc: DayClass) = viewModelScope.launch(errors) { dc.sessionId?.let { repo.unmark(it) } }
 
+    fun reschedule(dc: DayClass, on: LocalDate, start: LocalTime) = viewModelScope.launch(errors) {
+        repo.reschedule(dc, on, start)
+        toast("Class moved to ${com.goelinfosys.tuitionmanager.core.Dates.show(on)}, ${com.goelinfosys.tuitionmanager.core.Dates.showTime(start)}")
+    }
+
     fun addExtra(enrolmentId: String, on: LocalDate, start: LocalTime, end: LocalTime) = viewModelScope.launch(errors) {
         repo.addExtraClass(enrolmentId, on, start, end); toast("Extra class added")
     }
@@ -125,6 +130,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             toast("Saved. Receipt $receipt")
             done()
         }
+
+    fun editPayment(id: String, amount: Long, mode: String, on: LocalDate, note: String, reason: String) = viewModelScope.launch(errors) {
+        repo.editPayment(id, amount, mode, on, note, reason); toast("Receipt corrected")
+    }
 
     fun setPaymentFor(id: String, enrolmentId: String?, period: LocalDate?) = viewModelScope.launch(errors) {
         repo.setPaymentFor(id, enrolmentId, period); toast("Payment moved")
