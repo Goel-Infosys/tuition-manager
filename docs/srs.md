@@ -13,6 +13,7 @@
 | Version | Date | Changes | By |
 |---|---|---|---|
 | 0.1 | 19-12-2026 | First draft from the first request. Decided: v1 is single user, offline | Ankur / Claude |
+| 0.8 | 21-12-2026 | FR-68 changed at Ankur's request: a new student starts blank; school, class and board offer earlier values to type or pick, instead of being pre-filled with the most used | Ankur / Claude |
 | 0.7 | 21-12-2026 | Fixes from the 20-12 app review, picked by Ankur: a course edit keeps past class days (FR-11), a student who leaves or completes ends their running courses (FR-03), money owed by students who left stays on the dues list and reminders (FR-33, FR-34), Home lists past classes not marked yet (FR-71), Home shows today's classes higher, a new student goes straight to Add course, the app asks for notification permission on Android 13+ (FR-34) | Ankur / Claude |
 | 0.6 | 20-12-2026 | Smart features Ankur picked: smart defaults (FR-68), Today screen with one-tap Paid and smart reminders (FR-69, BR-14 to BR-16), monthly summary (FR-70). Voice entry was offered and not taken | Ankur / Claude |
 | 0.5 | 20-12-2026 | FR-67: daily backup to the teacher's own Google Drive (Ankur chose "daily file in a Drive folder"). Internet is now used for this one feature only | Ankur / Claude |
@@ -130,7 +131,7 @@ Priority: M = must have, S = should have, C = could have
 | FR-63 | App lock with PIN or fingerprint | S |
 | FR-64 | Backup to a file and to Google Drive through the Android share screen; restore from a backup file | M |
 | FR-65 | Automatic daily backup to phone storage, last 7 kept | S |
-| FR-68 | Smart defaults: a new student starts with the school, class and board used most among active students; a new course starts with the fee type, prepaid/postpaid, fee, place and class length used most. When a day is ticked (new course) or clashes, free start times on that day are offered, nearest the hours the teacher usually teaches | M |
+| FR-68 | Smart defaults: a new student starts blank, and school, class and board each offer a drop-down of values used before (most used first) that narrows as the teacher types; a new course starts with the fee type, prepaid/postpaid, fee, place and class length used most. When a day is ticked (new course) or clashes, free start times on that day are offered, nearest the hours the teacher usually teaches | M |
 | FR-69 | Home works as a Today screen: today's classes with one-tap Held/Absent/Off, fee reminders with one-tap Paid (amount filled in), and a "Needs attention" list: dues building up (BR-16), late payers (BR-14), often absent (BR-15). The daily reminder notification adds dues building up every day, and late payers and frequent absence on Mondays only. Teacher only | M |
 | FR-71 | Home lists "Not marked yet": planned classes from the last 14 days (not today) that nobody marked, oldest first, three shown with "Show all". Classes before the course was added to the app are not listed. Each can be marked in one tap | M |
 | FR-70 | Monthly summary: collected, pending, classes taken, hours taught, absent/off, new students, each compared with the month before; collected per student; move back through past months | M |

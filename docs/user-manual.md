@@ -14,8 +14,7 @@ The bar at the bottom has five parts: Home, Students, Timetable, Fees and Settin
 ## 2. Students
 
 ### Adding a student
-New students start with the school, class and board you use most. Change them if needed.
-Tap **Add student**, fill in the name (the only required field) and anything else you know: mobile, parent's mobile, school or college, class, board. Tap **Save**. The Add course screen opens next, so you can set the fee and class days straight away. Back takes you to the student's page.
+Tap **Add student**, fill in the name (the only required field) and anything else you know: mobile, parent's mobile, school or college, class, board. For school, class and board, start typing or tap the arrow to pick from what you've entered before. Tap **Save**. The Add course screen opens next, so you can set the fee and class days straight away. Back takes you to the student's page.
 
 ### Adding a course and class days
 On the student's page tap **Add course**.
