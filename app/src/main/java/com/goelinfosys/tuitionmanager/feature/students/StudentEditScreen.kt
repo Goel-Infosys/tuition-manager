@@ -1,6 +1,7 @@
 package com.goelinfosys.tuitionmanager.feature.students
 
 import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -66,12 +67,28 @@ fun StudentEditScreen(
     var notes by remember(s.id) { mutableStateOf(s.notes) }
     var status by remember(s.id) { mutableStateOf(s.status) }
     var joined by remember(s.id) { mutableStateOf(java.time.LocalDate.parse(s.joinedOn)) }
+    var birthday by remember(s.id) { mutableStateOf(s.birthday?.let(java.time.LocalDate::parse)) }
+    var photo by remember(s.id) { mutableStateOf(s.photo) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    // FR-01: a photo from the phone's gallery (no permission needed with the system photo picker).
+    val pickPhoto = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri -> if (uri != null) com.goelinfosys.tuitionmanager.core.Photos.save(ctx, uri, "${s.id}-${System.currentTimeMillis()}.jpg")?.let { photo = it } }
 
     Column(
         Modifier.fillMaxSize().consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            com.goelinfosys.tuitionmanager.ui.components.Avatar(name.ifBlank { "?" }, Modifier.size(64.dp),
+                com.goelinfosys.tuitionmanager.core.Photos.file(ctx, photo))
+            androidx.compose.material3.TextButton(onClick = {
+                pickPhoto.launch(androidx.activity.result.PickVisualMediaRequest(
+                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }) { Text(if (photo == null) "Add photo" else "Change photo") }
+            if (photo != null) androidx.compose.material3.TextButton(onClick = { photo = null }) { Text("Remove") }
+        }
         OutlinedTextField(name, { name = it }, label = { Text("Name *") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
         OutlinedTextField(mobile, { mobile = com.goelinfosys.tuitionmanager.core.Phones.clean(it) }, label = { Text("Mobile") }, singleLine = true,
@@ -89,6 +106,18 @@ fun StudentEditScreen(
         // D10: the real joining date, for old students entered later.
         com.goelinfosys.tuitionmanager.ui.components.DateButton("Joined on", joined, { joined = it }, Modifier.fillMaxWidth(),
             latest = com.goelinfosys.tuitionmanager.core.Dates.today())
+        // FR-60: birthdays show on Home on the day.
+        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            val b = birthday
+            if (b == null) {
+                androidx.compose.material3.OutlinedButton(onClick = { birthday = com.goelinfosys.tuitionmanager.core.Dates.today().minusYears(15) },
+                    modifier = Modifier.weight(1f)) { Text("Add birthday") }
+            } else {
+                com.goelinfosys.tuitionmanager.ui.components.DateButton("Birthday", b, { birthday = it }, Modifier.weight(1f),
+                    latest = com.goelinfosys.tuitionmanager.core.Dates.today())
+                androidx.compose.material3.TextButton(onClick = { birthday = null }) { Text("Clear") }
+            }
+        }
         OutlinedTextField(address, { address = it }, label = { Text("Address") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
         OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
         if (studentId != null) {
@@ -102,7 +131,8 @@ fun StudentEditScreen(
         Button(
             onClick = {
                 val out = s.copy(name = name.trim(), mobile = mobile, parentMobile = parent, schoolCollege = school.trim(),
-                    classYear = cls.trim(), board = board.trim(), address = address.trim(), notes = notes.trim(), status = status, joinedOn = joined.toString())
+                    classYear = cls.trim(), board = board.trim(), address = address.trim(), notes = notes.trim(), status = status, joinedOn = joined.toString(),
+                    birthday = birthday?.toString(), photo = photo)
                 saving = true
                 vm.saveStudent(out) { done(out.id) }
             },

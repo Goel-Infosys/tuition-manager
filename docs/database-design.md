@@ -4,7 +4,7 @@
 |---|---|
 | Project | Tuition Manager (Android) |
 | Database | Room over SQLite, file tuition.db |
-| Version | 0.4 (schema version 3) |
+| Version | 0.5 (schema version 4) |
 | Last updated | 21-12-2026 |
 
 Common columns on every table: `id` TEXT UUID primary key, `created_at` and `updated_at` TEXT (UTC ISO 8601), `is_deleted` INTEGER 0/1. Money is INTEGER paise. Dates are TEXT YYYY-MM-DD, times TEXT HH:MM (local).
@@ -34,7 +34,8 @@ erDiagram
 | mobile, parent_mobile | TEXT | Optional |
 | school_college, class_year, board | TEXT | Optional |
 | address, notes | TEXT | Optional |
-| photo_path | TEXT | Optional |
+| photo | TEXT | Optional. File name in files/photos (resized to 512 px). Schema 4 |
+| birthday | TEXT | Optional date of birth. Home shows birthdays today. Schema 4 |
 | joined_on | TEXT | Date |
 | status | TEXT | active / completed / left |
 
@@ -78,12 +79,12 @@ erDiagram
 |---|---|---|
 | enrolment_id | TEXT | FK |
 | on_date, start_time, end_time | TEXT | |
-| status | TEXT | held / absent / cancelled |
+| status | TEXT | held / absent / cancelled / rescheduled (moved, BR-21) / planned (an extra or moved class not marked yet; shown as unmarked) |
 | is_extra | INTEGER | Added outside the schedule (FR-21) |
 | marked_by | TEXT | teacher / auto (BR-12) |
-| note | TEXT | What was taught |
+| note | TEXT | What was taught. A moved class's old day says "moved to <date> <time>"; its new class has "moved:<old session id>" so Undo can find it |
 
-Only marked classes are stored. Unmarked scheduled classes are worked out by ScheduleEngine.
+Only marked classes, extra classes and moved classes are stored. Unmarked scheduled classes are worked out by ScheduleEngine.
 
 ### Fee charges (not a table)
 Charges are worked out by FeeEngine from the enrolment (fee type, billing, amount, due day, parts) and the class marks. Nothing is stored, so changing prepaid/postpaid or a due day needs no data change. A later waiver table can be added if discounts after enrolment are needed.
@@ -112,6 +113,7 @@ syllabus_topic, topic_progress, enquiry, test_mark: added with a migration when 
 | 1 | First schema | - |
 | 2 | enrolment.place_saved_at, enrolment.fees_from | Room AutoMigration (new nullable columns) |
 | 3 | payment.for_period (BR-20) | Room AutoMigration (new nullable column). Old payments keep the oldest-first rule |
+| 4 | student.birthday, student.photo | Room AutoMigration (new nullable columns) |
 
 ## 3. Deletion rules
 

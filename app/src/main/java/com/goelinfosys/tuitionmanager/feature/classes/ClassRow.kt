@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EventBusy
+import androidx.compose.material.icons.filled.EditCalendar
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -32,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -41,6 +43,8 @@ import com.goelinfosys.tuitionmanager.domain.schedule.DayClass
 import com.goelinfosys.tuitionmanager.ui.components.Avatar
 import com.goelinfosys.tuitionmanager.ui.components.Pill
 import com.goelinfosys.tuitionmanager.ui.theme.StatusColors
+
+private val statusLabel = mapOf("held" to "Held", "absent" to "Absent", "cancelled" to "No class", "rescheduled" to "Moved")
 
 private val modeLabel = mapOf("home" to "Home visit", "teacher_place" to "At my place", "online" to "Online")
 
@@ -54,7 +58,11 @@ fun ClassRow(
     modifier: Modifier = Modifier,
     /** Show the day as well as the time, for classes from other days. */
     showDate: Boolean = false,
+    /** D16: move this class to another day or time. Null hides the button. */
+    onMove: ((java.time.LocalDate, java.time.LocalTime) -> Unit)? = null,
 ) {
+    var moving by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val session0 = snap.sessionById(dc.sessionId)
     val e = snap.enrolmentById[dc.enrolmentId]
     val st = snap.studentFor(dc.enrolmentId)
     val session = snap.sessionById(dc.sessionId)
@@ -62,7 +70,7 @@ fun ClassRow(
     val accent = when (dc.status) {
         "held" -> StatusColors.held
         "absent" -> StatusColors.absent
-        "cancelled" -> StatusColors.cancelled
+        "cancelled", "rescheduled" -> StatusColors.cancelled
         else -> MaterialTheme.colorScheme.primary
     }
     val bg by animateColorAsState(
@@ -94,7 +102,13 @@ fun ClassRow(
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (dc.isExtra) Pill("Extra", MaterialTheme.colorScheme.tertiary)
+                    if (dc.isExtra) Pill(if (session0?.note?.startsWith("moved:") == true) "Moved here" else "Extra", MaterialTheme.colorScheme.tertiary)
+                    if (dc.status == null && onMove != null) {
+                        IconButton(onClick = { moving = true }, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Default.EditCalendar, "Move to another day or time", Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                     if (auto) Pill("Auto", MaterialTheme.colorScheme.secondary)
                     if (e?.placeLat != null && e.autoAttendance && dc.status == null) {
                         Icon(Icons.Default.LocationOn, "Place saved", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
@@ -116,13 +130,16 @@ fun ClassRow(
                         }
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Pill(status.replaceFirstChar { it.uppercase() }, accent)
+                            Pill(statusLabel[status] ?: status.replaceFirstChar { it.uppercase() }, accent)
                             IconButton(onClick = onUndo) { Icon(Icons.AutoMirrored.Filled.Undo, "Undo") }
                         }
                     }
                 }
             }
         }
+    }
+    if (moving && onMove != null) {
+        MoveClassDialog(dc.on, dc.start, onDismiss = { moving = false }) { d, t -> moving = false; onMove(d, t) }
     }
 }
 

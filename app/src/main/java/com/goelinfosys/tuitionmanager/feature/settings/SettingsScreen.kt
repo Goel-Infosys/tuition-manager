@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -105,7 +106,7 @@ fun ThemePicker(settings: Settings, vm: AppViewModel) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues) {
+fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues, openReports: () -> Unit = {}) {
     val ctx = LocalContext.current
     val app = ctx.applicationContext as TuitionApp
     val scope = rememberCoroutineScope()
@@ -177,7 +178,27 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues)
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone))
             OutlinedTextField(address, { address = it; vm.updateSettings { s -> s.copy(address = it.trim()) } },
                 label = { Text("Address (optional)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+            // FR-61: logo for reports (optional).
+            var logoStamp by remember { mutableStateOf(0) }
+            val logo = remember(logoStamp) { com.goelinfosys.tuitionmanager.core.Photos.file(ctx, com.goelinfosys.tuitionmanager.core.Photos.LOGO) }
+            val pickLogo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+                if (uri != null && com.goelinfosys.tuitionmanager.core.Photos.save(ctx, uri, com.goelinfosys.tuitionmanager.core.Photos.LOGO) != null) logoStamp++
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val bmp = remember(logoStamp) { logo?.let { android.graphics.BitmapFactory.decodeFile(it.path)?.asImageBitmap() } }
+                if (bmp != null) androidx.compose.foundation.Image(bmp, "Logo", Modifier.size(48.dp))
+                TextButton(onClick = {
+                    pickLogo.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }) { Text(if (bmp == null) "Add logo (for reports)" else "Change logo") }
+                if (bmp != null) TextButton(onClick = {
+                    com.goelinfosys.tuitionmanager.core.Photos.delete(ctx, com.goelinfosys.tuitionmanager.core.Photos.LOGO); logoStamp++
+                }) { Text("Remove") }
+            }
             Text("Saved as you type.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        SettingsCard("Reports") {
+            Text("Fees collected, dues, classes and students, as PDF or Excel.", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = openReports) { Text("Open reports") }
         }
         SettingsCard("Theme") { ThemePicker(settings, vm) }
         SettingsCard("Fee reminders") {

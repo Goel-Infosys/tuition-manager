@@ -12,20 +12,20 @@
 |---|---|---|
 | S-01 | First-run setup | FR-61, FR-66 |
 | S-02 | App lock | FR-63 |
-| S-03 | Home / Today, top to bottom: greeting, collected this month and due now, today's classes with "N of M marked" (one-tap mark), Not marked yet (past classes, with date), monthly summary card, Needs attention, fee reminders with one-tap Paid | FR-60, FR-69, FR-71 |
+| S-03 | Home / Today, top to bottom: greeting, collected this month and due now, birthdays today (if any), today's classes with "N of M marked" (one-tap mark), Not marked yet (past classes, with date), monthly summary card, Needs attention, fee reminders with one-tap Paid | FR-60, FR-69, FR-71 |
 | S-04 | Students list with search and status filter | FR-01, FR-03 |
-| S-05 | Student profile | FR-02, FR-04 |
-| S-06 | Add / edit student; school, class and board are type-or-pick boxes listing earlier values. Saving a new student opens Add course (S-07); Back goes to their profile | FR-01, FR-68 |
+| S-05 | Student profile: photo, courses, save place (every outcome shown on the card with a fix button), class history by month with attendance %, fee details (each month shows the receipt and date that paid it; Show all), payments with a menu: change month it paid, correct amount or date, cancel | FR-02, FR-04, FR-22, FR-35 |
+| S-06 | Add / edit student: photo (system photo picker), joined on, birthday; school, class and board are type-or-pick boxes listing earlier values. Saving a new student opens Add course (S-07); Back goes to their profile | FR-01, FR-68 |
 | S-07 | Enrol in course: fee type, prepaid/postpaid, amount, place, auto attendance, schedule with a time and length per day, clash warning, free time chips, usual fee pre-filled, due day picked from a grid (no typing) | FR-10, FR-11, FR-12, FR-30, FR-37, FR-68 |
-| S-08 | Weekly timetable | FR-14 |
-| S-09 | Mark class (held / absent / cancelled, undo), shown on Home and Timetable | FR-20, FR-24 |
-| S-10 | Record payment | FR-31, FR-32 |
-| S-11 | Dues list | FR-33 |
+| S-08 | Weekly timetable: red dot on past days with unmarked classes, Add extra class at the top of each day | FR-14, FR-21 |
+| S-09 | Mark class (held / absent / no class, undo; future classes can only be called off), move icon opens Move this class (day and time), shown on Home and Timetable | FR-20, FR-24 |
+| S-10 | Record payment: amount, mode, date, "Pays" line with Paid for picker | FR-31, FR-32, BR-20 |
+| S-11 | Fees: Dues list, and Payments with search (name or receipt), month filter and months each paid | FR-33 |
 | S-12 | Courses and syllabus | FR-10, FR-13 |
 | S-13 | Enquiries | FR-40, FR-41 |
-| S-14 | Reports | RP-01 to RP-04 |
+| S-14 | Reports: Fees collected (date range, mode), Dues (days late), Classes (month), Students (status); table on screen, PDF and Excel buttons. Opened from Monthly summary and Settings | RP-01 to RP-04 |
 | S-16 | Monthly summary: month switcher (slides), six figures with change from last month (green when better, red when worse), collected per student | FR-70 |
-| S-15 | Settings: details, theme, fee reminders, automatic attendance, backup | FR-23, FR-34, FR-61 to FR-65 |
+| S-15 | Settings: details saved as you type (with address and logo), reports, theme, fee reminders, automatic attendance, backup | FR-23, FR-34, FR-61 to FR-65 |
 
 ## 2. Navigation
 

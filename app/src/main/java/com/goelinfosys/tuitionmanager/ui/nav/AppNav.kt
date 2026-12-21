@@ -65,7 +65,7 @@ private val tabs = listOf(
 )
 
 private val titles = mapOf(
-    "student/{id}" to "Student", "studentEdit?id={id}" to "Student details", "enrol/{sid}?eid={eid}" to "Course and schedule", "summary" to "Monthly summary",
+    "student/{id}" to "Student", "studentEdit?id={id}" to "Student details", "enrol/{sid}?eid={eid}" to "Course and schedule", "summary" to "Monthly summary", "reports" to "Reports",
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -141,8 +141,9 @@ fun AppNav(vm: AppViewModel, snap: Snapshot, settings: Settings) {
             composable("students") { StudentsScreen(snap, padding) { nav.navigate("student/$it") } }
             composable("timetable") { TimetableScreen(vm, snap, padding) { nav.navigate("student/$it") } }
             composable("fees") { FeesScreen(vm, snap, padding) { nav.navigate("student/$it") } }
-            composable("summary") { com.goelinfosys.tuitionmanager.feature.summary.SummaryScreen(snap, padding) }
-            composable("settings") { SettingsScreen(vm, settings, padding) }
+            composable("summary") { com.goelinfosys.tuitionmanager.feature.summary.SummaryScreen(snap, padding, openReports = { nav.navigate("reports") }) }
+            composable("settings") { SettingsScreen(vm, settings, padding, openReports = { nav.navigate("reports") }) }
+            composable("reports") { com.goelinfosys.tuitionmanager.feature.reports.ReportsScreen(vm, snap, settings, padding) }
             composable("student/{id}") { e ->
                 val id = e.arguments?.getString("id") ?: return@composable
                 StudentProfileScreen(vm, snap, id, padding,
