@@ -66,7 +66,10 @@ fun TimetableScreen(vm: AppViewModel, snap: Snapshot, padding: PaddingValues, op
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             (0..6).forEach { i ->
                 val d = weekStart.plusDays(i.toLong())
-                val count = snap.classesOn(d).size
+                val dayClasses = snap.classesOn(d)
+                val count = dayClasses.size
+                // U10: a past day with a class nobody marked gets a red dot.
+                val needsMarking = d.isBefore(today) && dayClasses.any { it.status == null }
                 val selected = d == day
                 Column(
                     Modifier.weight(1f).padding(2.dp)
@@ -79,7 +82,8 @@ fun TimetableScreen(vm: AppViewModel, snap: Snapshot, padding: PaddingValues, op
                     Text(d.dayOfMonth.toString(), style = MaterialTheme.typography.titleMedium, color = fg)
                     Box(
                         Modifier.padding(top = 3.dp).size(6.dp).background(
-                            if (count == 0) Color.Transparent else if (selected) fg else MaterialTheme.colorScheme.primary,
+                            if (count == 0) Color.Transparent else if (selected) fg
+                            else if (needsMarking) com.goelinfosys.tuitionmanager.ui.theme.StatusColors.overdue else MaterialTheme.colorScheme.primary,
                             RoundedCornerShape(3.dp),
                         ),
                     )

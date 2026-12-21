@@ -65,6 +65,8 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-43 | Delete a course with marked classes and a payment | FR-15 | Course, classes and fees gone; payment shows as advance | |
 | TC-44 | Delete a student with one receipt | FR-05 | Student gone from lists; receipt still in Payments under their name; tapping it opens nothing | |
 | TC-45 | Monthly course starting 12th; per class course with a trial class before the start date | BR-06, BR-07 | Fees due on the 12th each month; the trial class is not charged | Automated (engine) |
+| TC-47 | Monthly from 12-01. Payment of 22-02 marked for Feb, payment of 24-03 not marked | BR-20 | Feb paid by the 22-02 payment; the 24-03 payment pays Jan; Mar due. A payment marked for Mar worth two months pays Mar and Apr | Automated (engine) |
+| TC-48 | Tap "I'm here: save this place" with location off, with permission refused twice, and with only approximate location | FR-71 | Each case shows a message on the course card with a button (Turn on location / Open settings) and Try again; never nothing | Manual |
 | TC-46 | Full course in 3 parts from 12-01, stopped 20-02 | BR-19 | Parts 1 and 2 charged, part 3 not | Automated (engine) |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 

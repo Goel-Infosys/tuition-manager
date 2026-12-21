@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +54,9 @@ import com.goelinfosys.tuitionmanager.core.Money
 import com.goelinfosys.tuitionmanager.data.db.EnrolmentEntity
 import com.goelinfosys.tuitionmanager.data.repo.Snapshot
 import com.goelinfosys.tuitionmanager.feature.fees.PaymentSheet
+import com.goelinfosys.tuitionmanager.feature.fees.PaidFor
+import com.goelinfosys.tuitionmanager.feature.fees.PaidForDialog
+import com.goelinfosys.tuitionmanager.feature.fees.coversText
 import com.goelinfosys.tuitionmanager.ui.AppViewModel
 import com.goelinfosys.tuitionmanager.ui.components.AnimatedMoney
 import com.goelinfosys.tuitionmanager.ui.components.Avatar
@@ -94,33 +98,45 @@ fun StudentProfileScreen(
     var showPay by remember { mutableStateOf(false) }
     var placeFor by remember { mutableStateOf<String?>(null) }
     var cancelId by remember { mutableStateOf<String?>(null) }
+    var moveId by remember { mutableStateOf<String?>(null) }
+    var allFees by remember { mutableStateOf(false) }
+    val receiptOf = payments.associate { it.id to it.receiptNo.substringAfterLast('/') }
 
+    // Save place: every tap ends in something the teacher can see on the card itself (spinner, message
+    // with a button, or the saved tick), not only a short message at the bottom of the screen.
     var locating by remember { mutableStateOf<String?>(null) }
+    var placeNote by remember { mutableStateOf<PlaceNote?>(null) }
     fun findAndSave(id: String) {
-        if (!PhoneLocation.isOn(ctx)) { vm.toast("Location is off. Turn it on from the quick settings and tap again."); return }
+        placeNote = null
+        if (!PhoneLocation.isOn(ctx)) {
+            placeNote = PlaceNote(id, "Location is off on this phone. Turn it on, then tap again.", PlaceFix.LOCATION_SETTINGS)
+            return
+        }
         locating = id
         scope.launch {
-            val loc = PhoneLocation.current(ctx)
+            val loc = try { PhoneLocation.current(ctx) } catch (e: Exception) { null }
             locating = null
-            when {
-                loc == null -> vm.toast("Could not find your location. Step near a window or outside and try again.")
+            placeNote = when {
+                loc == null -> PlaceNote(id, "Could not find your location. Step near a window or outside and tap again.", PlaceFix.RETRY)
                 loc.hasAccuracy() && loc.accuracy > 150f ->
-                    vm.toast("Location is rough (about ${loc.accuracy.toInt()} m), so it was not saved. Step near a window and try again.")
-                else -> vm.setPlace(id, loc.latitude, loc.longitude)
+                    PlaceNote(id, "Location is rough (about ${loc.accuracy.toInt()} m). Try again near a window, or save it as it is.",
+                        PlaceFix.SAVE_ANYWAY, loc.latitude, loc.longitude)
+                else -> { vm.setPlace(id, loc.latitude, loc.longitude); null }
             }
         }
     }
-    val locationPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        val id = placeFor
-        when {
-            id == null -> {}
-            PhoneLocation.hasPrecise(ctx) -> findAndSave(id)
+    val locationPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
+        val id = placeFor ?: return@rememberLauncherForActivityResult
+        placeNote = when {
+            PhoneLocation.hasPrecise(ctx) -> { findAndSave(id); null }
             // R3: "Approximate" only gives fixes of a few km, so a place cannot be saved with it.
-            PhoneLocation.hasForeground(ctx) -> {
-                vm.toast("Precise location is needed to save a place. In Permissions > Location, turn on \"Use precise location\".")
-                PhoneLocation.openAppSettings(ctx)
-            }
-            else -> vm.toast("Location permission is needed to save the place")
+            PhoneLocation.hasForeground(ctx) -> PlaceNote(id,
+                "The app has only approximate location. Open settings, tap Permissions > Location and turn on \"Use precise location\".",
+                PlaceFix.APP_SETTINGS)
+            // Android stops showing the permission box after two refusals; then only settings can allow it.
+            else -> PlaceNote(id,
+                "Location permission is off for this app. Open settings, tap Permissions > Location and choose \"Allow only while using the app\".",
+                PlaceFix.APP_SETTINGS)
         }
     }
 
@@ -159,7 +175,7 @@ fun StudentProfileScreen(
                         Text("Paid so far ${Money.rupees(ledger.totalPaidPaise)}", style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
-                    Button(onClick = { showPay = true }) { Icon(Icons.Default.Payments, null); Spacer(Modifier.width(6.dp)); Text("Record payment") }
+                    Button(onClick = { showPay = true }) { Icon(Icons.Default.Payments, null); Spacer(Modifier.width(6.dp)); Text("Collect") }
                 }
             }
         }
@@ -192,6 +208,7 @@ fun StudentProfileScreen(
                     if (e.mode == "home" && e.status == "active") {
                         val savePlace: () -> Unit = {
                             placeFor = e.id
+                            placeNote = null
                             if (PhoneLocation.hasPrecise(ctx)) findAndSave(e.id)
                             else locationPerm.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                         }
@@ -199,7 +216,7 @@ fun StudentProfileScreen(
                             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Finding your location...", style = MaterialTheme.typography.bodyMedium)
+                                Text("Finding your location (up to 25 seconds)...", style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                         if (locating != e.id) AnimatedContent(targetState = Pair(e.placeLat != null, e.placeSavedAt), label = "place") { (saved, at) ->
@@ -226,6 +243,25 @@ fun StudentProfileScreen(
                                 }
                             }
                         }
+                        placeNote?.takeIf { it.enrolmentId == e.id && locating != e.id }?.let { n ->
+                            Column(
+                                Modifier.padding(top = 8.dp).fillMaxWidth()
+                                    .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(12.dp)).padding(12.dp),
+                            ) {
+                                Text(n.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+                                Row {
+                                    when (n.fix) {
+                                        PlaceFix.LOCATION_SETTINGS -> TextButton(onClick = {
+                                            runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
+                                        }) { Text("Turn on location") }
+                                        PlaceFix.APP_SETTINGS -> TextButton(onClick = { PhoneLocation.openAppSettings(ctx) }) { Text("Open settings") }
+                                        PlaceFix.SAVE_ANYWAY -> TextButton(onClick = { vm.setPlace(e.id, n.lat!!, n.lng!!); placeNote = null }) { Text("Save as it is") }
+                                        PlaceFix.RETRY -> {}
+                                    }
+                                    TextButton(onClick = savePlace) { Text("Try again") }
+                                }
+                            }
+                        }
                         if (e.placeLat != null && !e.autoAttendance) {
                             Text("Automatic attendance is off for this course", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -238,7 +274,8 @@ fun StudentProfileScreen(
         item {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 Column(Modifier.padding(vertical = 8.dp)) {
-                    val rows = ledger.charges.filter { !it.charge.dueOn.isAfter(today.plusDays(31)) }.reversed().take(24)
+                    val shown = ledger.charges.filter { !it.charge.dueOn.isAfter(today.plusDays(31)) }.reversed()
+                    val rows = if (allFees) shown else shown.take(12)
                     if (rows.isEmpty()) Text("Nothing charged yet", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     rows.forEachIndexed { i, c ->
                         if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
@@ -246,14 +283,29 @@ fun StudentProfileScreen(
                             Column(Modifier.weight(1f)) {
                                 Text(c.charge.label, style = MaterialTheme.typography.bodyMedium)
                                 Text("Due ${Dates.show(c.charge.dueOn)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                // BR-20: which payment(s) paid this fee, so it is clear when each month was paid.
+                                if (c.paidBy.isNotEmpty()) {
+                                    Text(
+                                        c.paidBy.joinToString(", ") { "Paid ${Dates.show(it.paidOn)} (receipt ${receiptOf[it.paymentId] ?: "-"})" } +
+                                            if (c.outstandingPaise > 0) " · ${Money.rupees(c.outstandingPaise)} left" else "",
+                                        style = MaterialTheme.typography.bodySmall, color = StatusColors.held,
+                                    )
+                                }
                             }
                             Text(Money.rupees(c.charge.amountPaise), style = MaterialTheme.typography.bodyMedium)
                             Spacer(Modifier.width(8.dp))
                             when {
                                 c.outstandingPaise == 0L -> Pill("Paid", StatusColors.held)
+                                c.paidPaise > 0 && c.charge.dueOn.isAfter(today) -> Pill("Part paid", MaterialTheme.colorScheme.primary)
                                 c.charge.dueOn.isAfter(today) -> Pill("Upcoming", MaterialTheme.colorScheme.primary)
+                                c.paidPaise > 0 -> Pill("Part paid", StatusColors.overdue)
                                 else -> Pill("Due", StatusColors.overdue)
                             }
+                        }
+                    }
+                    if (shown.size > 12) {
+                        TextButton(onClick = { allFees = !allFees }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                            Text(if (allFees) "Show fewer" else "Show all ${shown.size}")
                         }
                     }
                 }
@@ -267,15 +319,35 @@ fun StudentProfileScreen(
                         Text("${Money.rupees(p.amountPaise)} · ${p.mode.uppercase()}", style = MaterialTheme.typography.titleSmall)
                         Text("Receipt ${p.receiptNo} · ${Dates.show(LocalDate.parse(p.paidOn))}", style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        ledger.covers[p.id]?.takeIf { p.cancelledOn == null }?.let { list ->
+                            val parts = list.map { c -> c to (ledger.charges.first { it.charge == c }.paidBy.filter { it.paymentId == p.id }.sumOf { it.amountPaise }) }
+                            Text("For ${coversText(parts)}", style = MaterialTheme.typography.bodySmall, color = StatusColors.held)
+                        }
+                        if (p.cancelledOn == null && ledger.covers[p.id] == null) {
+                            Text("Kept as advance", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         if (p.cancelledOn != null) Text("Cancelled: ${p.cancelReason}", style = MaterialTheme.typography.bodySmall, color = StatusColors.overdue)
                     }
-                    if (p.cancelledOn == null) TextButton(onClick = { cancelId = p.id }) { Text("Cancel") }
+                    if (p.cancelledOn == null) {
+                        Column(horizontalAlignment = Alignment.End) {
+                            TextButton(onClick = { moveId = p.id }) { Text("Paid for") }
+                            TextButton(onClick = { cancelId = p.id }) { Text("Cancel") }
+                        }
+                    }
                 }
             }
         }
     }
 
     if (showPay) PaymentSheet(vm, snap, st.id, ledger.duePaise, onDismiss = { showPay = false })
+    moveId?.let { id ->
+        val p = payments.firstOrNull { it.id == id }
+        val current = p?.forPeriod?.let { per -> p.enrolmentId?.let { PaidFor(it, LocalDate.parse(per)) } }
+        val options = ledger.charges.filter { !it.charge.dueOn.isAfter(today.plusDays(62)) }
+        PaidForDialog("Receipt ${p?.receiptNo ?: ""} is for", options, current, onDismiss = { moveId = null }) {
+            vm.setPaymentFor(id, it?.enrolmentId, it?.period); moveId = null
+        }
+    }
     cancelId?.let { id -> CancelReceiptDialog(onDismiss = { cancelId = null }, onConfirm = { vm.cancelPayment(id, it); cancelId = null }) }
 }
 
@@ -295,3 +367,8 @@ fun CancelReceiptDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
         dismissButton = { TextButton(onClick = onDismiss) { Text("Keep") } },
     )
 }
+
+private enum class PlaceFix { LOCATION_SETTINGS, APP_SETTINGS, SAVE_ANYWAY, RETRY }
+
+/** What happened on the last "save this place" tap, shown on the course card until the next tap. */
+private data class PlaceNote(val enrolmentId: String, val text: String, val fix: PlaceFix, val lat: Double? = null, val lng: Double? = null)

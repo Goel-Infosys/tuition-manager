@@ -56,10 +56,18 @@ fun PaymentSheet(vm: AppViewModel, snap: Snapshot, studentId: String, suggestedP
     // D2: one tap, one receipt. The button stays off while the payment is being saved.
     var saving by remember { mutableStateOf(false) }
     val paise = Money.toPaise(amount)
+    // BR-20: which fee this payment is for. Starts on the oldest unpaid fee; the teacher can change it.
+    val today = Dates.today()
+    val ledger = remember(snap, studentId) { snap.ledgerFor(studentId, today) }
+    val open = ledger.charges.filter { it.outstandingPaise > 0 && !it.charge.dueOn.isAfter(today.plusDays(62)) }
+    var paidFor by remember { mutableStateOf<PaidFor?>(null) }
+    var pickFor by remember { mutableStateOf(false) }
+    val covers = if (paise != null && paise > 0)
+        snap.previewCovers(studentId, paise, paidOn, paidFor?.enrolmentId, paidFor?.period, today) else emptyList()
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Payment from ${st.name}", style = MaterialTheme.typography.titleLarge)
-            OutlinedTextField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("Amount (Rs.)") },
+            OutlinedTextField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("Amount (\u20B9)") },
                 singleLine = true, textStyle = MaterialTheme.typography.headlineSmall, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -71,13 +79,34 @@ fun PaymentSheet(vm: AppViewModel, snap: Snapshot, studentId: String, suggestedP
                 Spacer(Modifier.width(8.dp))
                 Text(if (paidOn == Dates.today()) "Paid today · tap to change date" else "Paid on ${Dates.show(paidOn)} · change")
             }
+            if (amount.isNotEmpty() && paise == null) {
+                Text("Enter an amount up to \u20B91,00,00,000", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+            // BR-20: show which fee(s) this payment will pay, and let the teacher choose another.
+            OutlinedButton(onClick = { pickFor = true }, modifier = Modifier.fillMaxWidth(), enabled = open.isNotEmpty()) {
+                Text(
+                    when {
+                        open.isEmpty() -> "No fee due yet · kept as advance"
+                        covers.isEmpty() -> "Paid for: oldest unpaid fee · change"
+                        else -> "Pays: ${coversText(covers)} · change"
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (paise != null && paise > 0 && open.isNotEmpty() && covers.sumOf { it.second } < paise) {
+                Text("${Money.rupees(paise - covers.sumOf { it.second })} more than the fees listed: kept as advance",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Button(
-                onClick = { saving = true; vm.recordPayment(studentId, paise!!, mode, paidOn, note.trim(), onDismiss) },
+                onClick = { saving = true; vm.recordPayment(studentId, paise!!, mode, paidOn, note.trim(), paidFor?.enrolmentId, paidFor?.period, onDismiss) },
                 enabled = !saving && paise != null && paise > 0,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 contentPadding = PaddingValues(16.dp),
             ) { Text("Save payment") }
+        }
+        if (pickFor) {
+            PaidForDialog("Paid for", open, paidFor, onDismiss = { pickFor = false }) { paidFor = it; pickFor = false }
         }
         // Opened from inside the sheet so the calendar shows on top of it, not behind.
         if (pickDate) {

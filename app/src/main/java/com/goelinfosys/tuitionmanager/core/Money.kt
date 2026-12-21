@@ -9,7 +9,7 @@ object Money {
 
     fun rupees(paise: Long): String {
         val r = Math.round(paise / 100.0)
-        return "Rs. " + format.format(r)
+        return "\u20B9" + format.format(r)
     }
 
     fun toPaise(rupeesText: String): Long? {
@@ -17,8 +17,12 @@ object Money {
         if (clean.isEmpty()) return null
         val v = clean.toBigDecimalOrNull() ?: return null
         if (v.signum() < 0) return null
+        // D7: nothing above Rs. 1 crore is a real tuition amount; a typo that long would overflow.
+        if (v > MAX_RUPEES) return null
         return v.movePointRight(2).toLong()
     }
+
+    private val MAX_RUPEES = java.math.BigDecimal(10_000_000)
 
     fun plain(paise: Long): String = Math.round(paise / 100.0).toString()
 }

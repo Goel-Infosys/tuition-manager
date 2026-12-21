@@ -33,6 +33,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -69,7 +70,7 @@ private val titles = mapOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppNav(vm: AppViewModel, snap: Snapshot, settings: Settings, startRoute: String?) {
+fun AppNav(vm: AppViewModel, snap: Snapshot, settings: Settings) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: "home"
@@ -87,7 +88,13 @@ fun AppNav(vm: AppViewModel, snap: Snapshot, settings: Settings, startRoute: Str
             notifPerm.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
     }
-    LaunchedEffect(startRoute) { if (startRoute != null && startRoute != "home") nav.navigate(startRoute) }
+    val pending by vm.pendingRoute.collectAsState()
+    LaunchedEffect(pending) {
+        val r = pending ?: return@LaunchedEffect
+        vm.pendingRoute.value = null
+        if (r == "home") nav.popBackStack(nav.graph.findStartDestination().id, false)
+        else nav.navigate(r) { popUpTo(nav.graph.findStartDestination().id) { saveState = true }; launchSingleTop = true; restoreState = true }
+    }
 
     fun go(r: String) = nav.navigate(r) {
         popUpTo(nav.graph.findStartDestination().id) { saveState = true }

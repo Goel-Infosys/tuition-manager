@@ -79,9 +79,23 @@ data class Snapshot(
     fun ledgerFor(studentId: String, today: LocalDate): Ledger = FeeEngine.ledger(
         chargesFor(studentId, today),
         activePayments.filter { it.studentId == studentId }
-            .map { PaymentIn(it.id, LocalDate.parse(it.paidOn), it.amountPaise) },
+            .map { PaymentIn(it.id, LocalDate.parse(it.paidOn), it.amountPaise, it.enrolmentId, it.forPeriod?.let(LocalDate::parse)) },
         today,
     )
+
+    /**
+     * BR-20: what a new payment would pay, before it is saved, so the teacher sees it on the payment sheet.
+     * Each pair is a fee and the part of the payment that goes to it.
+     */
+    fun previewCovers(
+        studentId: String, amountPaise: Long, paidOn: LocalDate, forEnrolmentId: String?, forPeriod: LocalDate?, today: LocalDate,
+    ): List<Pair<Charge, Long>> {
+        val probe = PaymentIn("\u0000new", paidOn, amountPaise, forEnrolmentId, forPeriod)
+        val existing = activePayments.filter { it.studentId == studentId }
+            .map { PaymentIn(it.id, LocalDate.parse(it.paidOn), it.amountPaise, it.enrolmentId, it.forPeriod?.let(LocalDate::parse)) }
+        return FeeEngine.ledger(chargesFor(studentId, today), existing + probe, today).charges
+            .mapNotNull { c -> c.paidBy.firstOrNull { it.paymentId == probe.id }?.let { c.charge to it.amountPaise } }
+    }
 
     /**
      * Class days of running courses, and of ended courses up to their end date (so past weeks still show
@@ -315,7 +329,10 @@ class TuitionRepository(private val db: AppDatabase) {
     }
 
     /** BR-01: gapless receipt number per financial year, taken in the same transaction as the payment. */
-    suspend fun recordPayment(studentId: String, amountPaise: Long, mode: String, paidOn: LocalDate, note: String): String =
+    suspend fun recordPayment(
+        studentId: String, amountPaise: Long, mode: String, paidOn: LocalDate, note: String,
+        forEnrolmentId: String? = null, forPeriod: LocalDate? = null,
+    ): String =
         db.withTransaction {
             require(amountPaise > 0)
             val fy = Dates.financialYear(paidOn)
@@ -323,11 +340,15 @@ class TuitionRepository(private val db: AppDatabase) {
             val receipt = "$fy/" + seq.toString().padStart(4, '0')
             val now = Dates.nowUtc()
             db.payments().insert(
-                PaymentEntity(Ids.new(), receipt, fy, seq, studentId, null, paidOn.toString(), amountPaise, mode, note,
-                    createdAt = now, updatedAt = now),
+                PaymentEntity(Ids.new(), receipt, fy, seq, studentId, forEnrolmentId, paidOn.toString(), amountPaise, mode, note,
+                    createdAt = now, updatedAt = now, forPeriod = forPeriod?.toString()),
             )
             receipt
         }
+
+    /** BR-20: change which fee a payment is for (null = oldest unpaid first). */
+    suspend fun setPaymentFor(id: String, enrolmentId: String?, period: LocalDate?) =
+        db.payments().setFor(id, enrolmentId, period?.toString(), Dates.nowUtc())
 
     /** BR-02: receipts are never deleted, only cancelled with a reason. */
     suspend fun cancelPayment(id: String, reason: String) =

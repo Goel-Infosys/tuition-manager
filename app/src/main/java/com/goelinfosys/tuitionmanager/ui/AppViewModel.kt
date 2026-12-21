@@ -31,6 +31,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val messages: SharedFlow<String> = _messages
 
+    /** E9: screen to open from a notification tap; AppNav opens it and clears it. */
+    val pendingRoute = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    fun openRoute(route: String?) { if (route != null) pendingRoute.value = route }
+
     fun toast(text: String) { _messages.tryEmit(text) }
 
     fun updateSettings(change: (Settings) -> Settings) = viewModelScope.launch {
@@ -101,12 +105,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         repo.setPlace(enrolmentId, lat, lng); toast("Place saved for automatic attendance")
     }
 
-    fun recordPayment(studentId: String, amount: Long, mode: String, on: LocalDate, note: String, done: () -> Unit) =
+    fun recordPayment(
+        studentId: String, amount: Long, mode: String, on: LocalDate, note: String,
+        forEnrolmentId: String?, forPeriod: LocalDate?, done: () -> Unit,
+    ) =
         viewModelScope.launch {
-            val receipt = repo.recordPayment(studentId, amount, mode, on, note)
+            val receipt = repo.recordPayment(studentId, amount, mode, on, note, forEnrolmentId, forPeriod)
             toast("Saved. Receipt $receipt")
             done()
         }
+
+    fun setPaymentFor(id: String, enrolmentId: String?, period: LocalDate?) = viewModelScope.launch {
+        repo.setPaymentFor(id, enrolmentId, period); toast("Payment moved")
+    }
 
     fun cancelPayment(id: String, reason: String) = viewModelScope.launch {
         repo.cancelPayment(id, reason); toast("Receipt cancelled")

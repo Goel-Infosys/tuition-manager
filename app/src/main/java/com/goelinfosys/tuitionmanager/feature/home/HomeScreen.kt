@@ -199,7 +199,7 @@ fun HomeScreen(
                                 Text(it.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 10.dp).weight(1f))
                                 if (it.duePaise > 0) {
                                     val r = it
-                                    FilledTonalButton(onClick = { collectFor = r }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Paid") }
+                                    FilledTonalButton(onClick = { collectFor = r }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Collect") }
                                 }
                             }
                         }
