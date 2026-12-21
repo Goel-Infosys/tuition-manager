@@ -25,6 +25,9 @@ object Dates {
     fun showWeekdayShort(d: LocalDate): String = d.format(weekdayShort)
 
     fun show(d: LocalDate): String = d.format(display)
+    private val monthYear = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH)
+    /** e.g. "Sep 2026". */
+    fun showMonth(m: java.time.YearMonth): String = m.format(monthYear)
     fun showShort(d: LocalDate): String = d.format(short)
     fun showDay(d: LocalDate): String = d.format(dayName)
     fun showTime(t: LocalTime): String = t.format(time12)

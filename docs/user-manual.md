@@ -16,6 +16,8 @@ The bar at the bottom has five parts: Home, Students, Timetable, Fees and Settin
 ### Adding a student
 Tap **Add student**, fill in the name (the only required field) and anything else you know: mobile, parent's mobile, school or college, class, board. For school, class and board, start typing or tap the arrow to pick from what you've entered before. Tap **Save**. The Add course screen opens next, so you can set the fee and class days straight away. Back takes you to the student's page.
 
+For a student who joined before you started using the app, tap **Joined on** and pick the real date. A mobile number pasted with +91 or a leading 0 is saved as its 10 digits.
+
 ### Adding a course and class days
 On the student's page tap **Add course**.
 
@@ -94,6 +96,9 @@ Tap **Collect**. The amount due is filled in (in rupees, ₹). Change it if need
 
 Under **Fee details**, each month shows the date and receipt that paid it. Under **Payments**, each receipt shows the months it paid. If a payment went to the wrong month, tap **Paid for** on it and pick the right one. The amount, date and receipt number stay the same.
 
+### Finding a payment
+Open **Fees > Payments**. Type a name or receipt number in the search box, or tap a month to see only that month's payments with their total. Each payment shows the months it paid.
+
 ### Cancelling a receipt
 Tap **Cancel** on the payment and give a reason. It stays in the list, crossed out, and the number is not used again.
 
@@ -121,7 +126,7 @@ Open Settings and turn on **Google Drive backup**. Pick your Google account and 
 If Google asks you to sign in again, you'll get a notification. Tap it and allow access.
 
 ### Backup to a file
-Tap **Back up now** and save the file to Google Drive, Files or a pen drive. Do this every week. To move to a new phone, install the app, open Settings, tap **Restore** and pick the backup file. Restore replaces everything on the phone with the backup.
+Tap **Back up now** and save the file to Google Drive, Files or a pen drive. Do this every week. To move to a new phone, install the app, open Settings, tap **Restore** and pick the backup file. Restore replaces everything on the phone with the backup. The app first checks the file, and refuses a damaged one or one from a newer version of the app. It also keeps a copy of your data from just before, so if you restored the wrong file, tap **Undo last restore** in Settings.
 
 ## 6. Questions
 
