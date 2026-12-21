@@ -16,37 +16,67 @@ import com.goelinfosys.tuitionmanager.domain.schedule.AutoAttendance
 import com.goelinfosys.tuitionmanager.domain.schedule.AutoCandidate
 import com.goelinfosys.tuitionmanager.domain.schedule.Fix
 import com.goelinfosys.tuitionmanager.domain.schedule.Place
-import kotlinx.coroutines.suspendCancellableCoroutine
+import android.os.Build
+import android.os.SystemClock
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalTime
-import kotlin.coroutines.resume
 
 object PhoneLocation {
+    /** Precise or approximate location allowed. */
     fun hasForeground(c: Context) =
-        ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     fun hasBackground(c: Context) =
         ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
 
-    /** One location fix from the phone's own GPS or network provider. No Google Play Services. */
+    fun isOn(c: Context): Boolean =
+        c.getSystemService(LocationManager::class.java)?.let { LocationManagerCompat.isLocationEnabled(it) } ?: false
+
+    private fun ageMs(l: Location) = (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1_000_000
+
+    private fun acc(l: Location) = if (l.hasAccuracy()) l.accuracy else 9999f
+
+    /**
+     * One location fix from the phone's own providers (fused on Android 12+, GPS, network). No Google Play Services.
+     * A fresh, good last-known fix is used at once. Otherwise all providers are asked together and the first fix
+     * within [goodMetres] wins; if none is that good by [timeoutMs], the best one received (or a last-known fix
+     * under 10 minutes old) is returned.
+     */
     @SuppressLint("MissingPermission")
-    suspend fun current(c: Context): Location? {
+    suspend fun current(c: Context, timeoutMs: Long = 25_000, goodMetres: Float = 50f): Location? {
         if (!hasForeground(c)) return null
         val lm = c.getSystemService(LocationManager::class.java) ?: return null
-        val provider = when {
-            lm.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
-            lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
-            else -> return null
+        val providers = buildList {
+            if (Build.VERSION.SDK_INT >= 31 && LocationManager.FUSED_PROVIDER in lm.allProviders &&
+                lm.isProviderEnabled(LocationManager.FUSED_PROVIDER)) add(LocationManager.FUSED_PROVIDER)
+            if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) add(LocationManager.GPS_PROVIDER)
+            if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) add(LocationManager.NETWORK_PROVIDER)
         }
-        return withTimeoutOrNull(30_000) {
-            suspendCancellableCoroutine { cont ->
-                val signal = android.os.CancellationSignal()
-                cont.invokeOnCancellation { signal.cancel() }
-                LocationManagerCompat.getCurrentLocation(lm, provider, signal, ContextCompat.getMainExecutor(c)) { loc ->
-                    if (cont.isActive) cont.resume(loc)
-                }
+        if (providers.isEmpty()) return null
+        val lastKnown = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+        lastKnown.filter { ageMs(it) < 120_000 && acc(it) <= goodMetres }.minByOrNull(::acc)?.let { return it }
+
+        val got = Channel<Location?>(Channel.UNLIMITED)
+        var best: Location? = null
+        val signals = providers.map { p ->
+            android.os.CancellationSignal().also { sig ->
+                LocationManagerCompat.getCurrentLocation(lm, p, sig, ContextCompat.getMainExecutor(c)) { got.trySend(it) }
             }
         }
+        try {
+            withTimeoutOrNull(timeoutMs) {
+                repeat(providers.size) {
+                    val l = got.receive() ?: return@repeat
+                    if (best == null || acc(l) < acc(best!!)) best = l
+                    if (acc(l) <= goodMetres) return@withTimeoutOrNull
+                }
+            }
+        } finally {
+            signals.forEach { it.cancel() }
+        }
+        return best ?: lastKnown.filter { ageMs(it) < 600_000 }.minByOrNull(::acc)
     }
 }
 

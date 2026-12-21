@@ -59,6 +59,7 @@ flowchart LR
 | BackupManager | Writes and restores a single backup file (database plus settings), daily auto backup, keeps last 7 |
 | ReportWriter | PDF and CSV for RP-01 to RP-04 (not built yet) |
 | AutoAttendance | Pure rule: which running class (if any) to mark from one location fix (BR-10 to BR-12) |
+| PhoneLocation | One location fix without Play Services: a fresh good last-known fix if there is one, else asks fused (Android 12+), GPS and network together and takes the first fix within 50 m, or the best within 25 seconds. Accepts precise or approximate permission. Saving a student's place refuses fixes worse than 150 m |
 | AutoAttendanceWorker | Every 15 minutes: if a class with a saved place is running and unmarked, takes one location fix and applies AutoAttendance |
 | FeeReminderWorker | Once a day at the chosen hour: notification listing dues, overdue fees and low advances (FR-34, BR-09) |
 | Notifier | Notification channels "Fee reminders" and "Automatic attendance"; teacher only |

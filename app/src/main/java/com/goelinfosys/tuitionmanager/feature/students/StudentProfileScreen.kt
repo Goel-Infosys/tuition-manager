@@ -42,6 +42,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -93,15 +95,25 @@ fun StudentProfileScreen(
     var placeFor by remember { mutableStateOf<String?>(null) }
     var cancelId by remember { mutableStateOf<String?>(null) }
 
+    var locating by remember { mutableStateOf<String?>(null) }
+    fun findAndSave(id: String) {
+        if (!PhoneLocation.isOn(ctx)) { vm.toast("Location is off. Turn it on from the quick settings and tap again."); return }
+        locating = id
+        scope.launch {
+            val loc = PhoneLocation.current(ctx)
+            locating = null
+            when {
+                loc == null -> vm.toast("Could not find your location. Step near a window or outside and try again.")
+                loc.hasAccuracy() && loc.accuracy > 150f ->
+                    vm.toast("Location is rough (about ${loc.accuracy.toInt()} m), so it was not saved. Step near a window and try again.")
+                else -> vm.setPlace(id, loc.latitude, loc.longitude)
+            }
+        }
+    }
     val locationPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         val id = placeFor
-        if (granted.values.any { it } && id != null) {
-            scope.launch {
-                val loc = PhoneLocation.current(ctx)
-                if (loc == null) vm.toast("Could not get your location. Turn on location and try again.")
-                else vm.setPlace(id, loc.latitude, loc.longitude)
-            }
-        } else if (id != null) vm.toast("Location permission is needed to save the place")
+        if (granted.values.any { it } && id != null) findAndSave(id)
+        else if (id != null) vm.toast("Location permission is needed to save the place")
     }
 
     LazyColumn(
@@ -156,10 +168,19 @@ fun StudentProfileScreen(
                         style = MaterialTheme.typography.bodyMedium)
                     Text(scheduleText(snap, e), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (e.mode == "home" && e.status == "active") {
-                        val savePlace = {
+                        val savePlace: () -> Unit = {
                             placeFor = e.id
-                            locationPerm.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                            if (PhoneLocation.hasForeground(ctx)) findAndSave(e.id)
+                            else locationPerm.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                         }
+                        AnimatedVisibility(locating == e.id) {
+                            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Finding your location...", style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                        if (locating != e.id) 
                         AnimatedContent(targetState = Pair(e.placeLat != null, e.placeSavedAt), label = "place") { (saved, at) ->
                             if (!saved) {
                                 OutlinedButton(onClick = savePlace, modifier = Modifier.padding(top = 8.dp)) {
