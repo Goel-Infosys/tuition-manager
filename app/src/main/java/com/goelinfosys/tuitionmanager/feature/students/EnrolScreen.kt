@@ -119,7 +119,7 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
     val others = snap.domainSlots.filter { it.enrolmentId != existing?.id }
     val clashes = times.flatMap { (d, t) -> ScheduleEngine.clashes(Slot("new", "new", d, t.start, t.end, today, null), others) }
     val amountPaise = Money.toPaise(amount)
-    val amountLabel = when (feeType) { "MONTHLY" -> "Fee per month (Rs.)"; "PER_CLASS" -> "Fee per class (Rs.)"; else -> "Total course fee (Rs.)" }
+    val amountLabel = when (feeType) { "MONTHLY" -> "Fee per month (\u20B9)"; "PER_CLASS" -> "Fee per class (\u20B9)"; else -> "Total course fee (\u20B9)" }
 
     Column(
         Modifier.fillMaxSize().consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState())

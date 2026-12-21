@@ -28,7 +28,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // Keep the splash until settings and data are read, so the first frame is the real screen.
         splash.setKeepOnScreenCondition { vm.settings.value == null || vm.snapshot.value == null }
-        val startRoute = intent.getStringExtra(EXTRA_ROUTE)
+        // E9: a notification tap opens its screen once; turning the phone does not open it again.
+        if (savedInstanceState == null) vm.openRoute(intent.getStringExtra(EXTRA_ROUTE))
         setContent {
             val settings by vm.settings.collectAsStateWithLifecycle()
             val snap by vm.snapshot.collectAsStateWithLifecycle()
@@ -37,11 +38,17 @@ class MainActivity : ComponentActivity() {
             TuitionTheme(s.palette, s.darkMode) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     Crossfade(s.setupDone, label = "setup") { done ->
-                        if (done) AppNav(vm, data, s, startRoute) else SetupScreen(vm, s)
+                        if (done) AppNav(vm, data, s) else SetupScreen(vm, s)
                     }
                 }
             }
         }
+    }
+
+    /** E9: a notification tapped while the app is already open. */
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        vm.openRoute(intent.getStringExtra(EXTRA_ROUTE))
     }
 
     companion object {

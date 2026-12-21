@@ -4,8 +4,8 @@
 |---|---|
 | Project | Tuition Manager (Android) |
 | Database | Room over SQLite, file tuition.db |
-| Version | 0.3 (schema version 2, not released yet) |
-| Last updated | 19-12-2026 |
+| Version | 0.4 (schema version 3) |
+| Last updated | 21-12-2026 |
 
 Common columns on every table: `id` TEXT UUID primary key, `created_at` and `updated_at` TEXT (UTC ISO 8601), `is_deleted` INTEGER 0/1. Money is INTEGER paise. Dates are TEXT YYYY-MM-DD, times TEXT HH:MM (local).
 
@@ -94,7 +94,8 @@ Charges are worked out by FeeEngine from the enrolment (fee type, billing, amoun
 | receipt_no | TEXT | Unique, e.g. 2026-27/0001 (BR-01) |
 | fy, seq | TEXT, INTEGER | Financial year and number inside it; next number = max(seq) + 1 in the same transaction |
 | student_id | TEXT | FK |
-| enrolment_id | TEXT | Optional; if empty, applied oldest due first across enrolments (BR-03) |
+| enrolment_id | TEXT | Optional. With for_period: the course the payment is for (BR-20). If empty, applied oldest due first across enrolments (BR-03) |
+| for_period | TEXT | Optional. Start of the fee period (month, part or class date) the payment is for (BR-20). Can be changed later; nothing else on a receipt changes |
 | paid_on | TEXT | Date |
 | amount_paise | INTEGER | > 0 |
 | mode | TEXT | cash / upi / bank |
@@ -110,6 +111,7 @@ syllabus_topic, topic_progress, enquiry, test_mark: added with a migration when 
 |---|---|---|
 | 1 | First schema | - |
 | 2 | enrolment.place_saved_at, enrolment.fees_from | Room AutoMigration (new nullable columns) |
+| 3 | payment.for_period (BR-20) | Room AutoMigration (new nullable column). Old payments keep the oldest-first rule |
 
 ## 3. Deletion rules
 

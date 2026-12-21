@@ -122,7 +122,7 @@ private fun MonthBody(snap: Snapshot, m: YearMonth, today: java.time.LocalDate, 
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard("Absent / off", Icons.Default.EventBusy, StatusColors.absent, Modifier.weight(1f)) {
+                StatCard("Absent / no class", Icons.Default.EventBusy, StatusColors.absent, Modifier.weight(1f)) {
                     Text("${now.absent} / ${now.cancelled}", style = MaterialTheme.typography.headlineSmall)
                 }
                 StatCard("New students", Icons.Default.PersonAdd, MaterialTheme.colorScheme.secondary, Modifier.weight(1f)) {

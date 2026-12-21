@@ -2,6 +2,7 @@ package com.goelinfosys.tuitionmanager.data.settings
 
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -46,8 +47,7 @@ class SettingsRepository(private val context: Context) {
         val driveLastBackupAt = stringPreferencesKey("drive_last_backup_at")
     }
 
-    val settings: Flow<Settings> = context.store.data.map { p ->
-        Settings(
+    private fun read(p: Preferences) = Settings(
             setupDone = p[K.setupDone] ?: false,
             teacherName = p[K.teacherName] ?: "",
             instituteName = p[K.instituteName] ?: "",
@@ -61,13 +61,15 @@ class SettingsRepository(private val context: Context) {
             driveBackupOn = p[K.driveBackupOn] ?: false,
             driveLastBackupAt = p[K.driveLastBackupAt] ?: "",
         )
-    }
+
+    val settings: Flow<Settings> = context.store.data.map { read(it) }
 
     suspend fun current(): Settings = settings.first()
 
+    /** E6: read, change and write in one step, so two saves at the same moment never undo each other. */
     suspend fun update(change: (Settings) -> Settings) {
-        val s = change(current())
         context.store.edit { p ->
+            val s = change(read(p))
             p[K.setupDone] = s.setupDone
             p[K.teacherName] = s.teacherName
             p[K.instituteName] = s.instituteName

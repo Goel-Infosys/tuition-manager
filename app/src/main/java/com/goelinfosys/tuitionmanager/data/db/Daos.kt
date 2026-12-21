@@ -128,6 +128,10 @@ interface PaymentDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(p: PaymentEntity)
 
+    /** BR-20: which fee the payment is for. Only the link changes; amount, date and number never do. */
+    @Query("UPDATE payment SET enrolmentId = :enrolmentId, forPeriod = :period, updatedAt = :now WHERE id = :id")
+    suspend fun setFor(id: String, enrolmentId: String?, period: String?, now: String)
+
     @Query("UPDATE payment SET cancelledOn = :on, cancelReason = :reason, updatedAt = :now WHERE id = :id AND cancelledOn IS NULL")
     suspend fun cancel(id: String, on: String, reason: String, now: String)
 }

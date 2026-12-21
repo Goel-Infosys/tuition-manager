@@ -47,7 +47,7 @@ class ScreenshotTest {
         val vm = AppViewModel(app)
         val snap = runBlocking { app.repo.snapshot.first() }
         val settings = runBlocking { app.settings.current() }.copy(palette = palette, darkMode = dark)
-        compose.setContent { TuitionTheme(palette, dark) { AppNav(vm, snap, settings, null) } }
+        compose.setContent { TuitionTheme(palette, dark) { AppNav(vm, snap, settings) } }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_1_home.png")
         compose.onAllNodesWithText("Monthly summary").onFirst().performClick()

@@ -11,10 +11,11 @@ import androidx.room.RoomDatabase
         StudentEntity::class, CourseEntity::class, EnrolmentEntity::class,
         ScheduleSlotEntity::class, ClassSessionEntity::class, PaymentEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
     // 1 -> 2: enrolment.placeSavedAt, enrolment.feesFrom (BR-13).
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    // 2 -> 3: payment.forPeriod (BR-20, which fee a payment is for).
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun students(): StudentDao

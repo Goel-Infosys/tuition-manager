@@ -36,11 +36,26 @@ data class Charge(
     val periodOn: LocalDate = dueOn,
 )
 
-data class PaymentIn(val id: String, val paidOn: LocalDate, val amountPaise: Long)
+/**
+ * A payment. [forEnrolmentId] and [forPeriod] are set when the teacher said which fee it pays (BR-20);
+ * otherwise it goes to the oldest unpaid fee.
+ */
+data class PaymentIn(
+    val id: String,
+    val paidOn: LocalDate,
+    val amountPaise: Long,
+    val forEnrolmentId: String? = null,
+    val forPeriod: LocalDate? = null,
+)
+
+/** Part of a payment that went to one fee. */
+data class PaidPart(val paymentId: String, val paidOn: LocalDate, val amountPaise: Long)
 
 data class ChargeStatus(
     val charge: Charge,
     val paidPaise: Long,
+    /** Which payments paid this fee, oldest first. */
+    val paidBy: List<PaidPart> = emptyList(),
 ) {
     val outstandingPaise: Long get() = charge.amountPaise - paidPaise
 }
@@ -54,6 +69,8 @@ data class Ledger(
     /** Money paid beyond everything charged so far. */
     val advancePaise: Long,
     val oldestDueOn: LocalDate?,
+    /** For each payment id, the fees it paid (in order). */
+    val covers: Map<String, List<Charge>> = emptyMap(),
 ) {
     fun daysLate(today: LocalDate): Long =
         oldestDueOn?.let { ChronoUnit.DAYS.between(it, today).coerceAtLeast(0) } ?: 0
@@ -123,25 +140,52 @@ object FeeEngine {
     }
 
     /**
-     * BR-03: payments are applied to the oldest charge first, across all of a student's enrolments.
+     * BR-03: payments are applied to the oldest unpaid fee first, across all of a student's enrolments.
+     * BR-20: a payment the teacher marked for a fee goes to that fee first, then to the next fees of the
+     * same course; anything left over joins the oldest-first pool. Marked payments are placed before the
+     * rest, so an unmarked payment never takes a fee that a marked one was meant for.
      * Charges dated after [today] are listed but never counted as due.
      */
     fun ledger(charges: List<Charge>, payments: List<PaymentIn>, today: LocalDate): Ledger {
         val sorted = charges.sortedWith(compareBy({ it.dueOn }, { it.label }))
-        var pool = payments.sumOf { it.amountPaise }
-        val statuses = sorted.map { c ->
-            val paid = minOf(pool, c.amountPaise)
-            pool -= paid
-            ChargeStatus(c, paid)
+        val left = LongArray(sorted.size) { sorted[it].amountPaise }
+        val parts = Array(sorted.size) { mutableListOf<PaidPart>() }
+        val byDate = payments.sortedWith(compareBy({ it.paidOn }, { it.id }))
+        val leftover = mutableListOf<Pair<PaymentIn, Long>>()
+        fun put(i: Int, p: PaymentIn, amount: Long): Long {
+            val take = minOf(amount, left[i])
+            if (take > 0) { left[i] -= take; parts[i] += PaidPart(p.id, p.paidOn, take) }
+            return amount - take
         }
+        for (p in byDate) {
+            var rest = p.amountPaise
+            if (p.forEnrolmentId != null && p.forPeriod != null) {
+                for (i in sorted.indices) {
+                    val c = sorted[i]
+                    if (rest == 0L) break
+                    if (c.enrolmentId == p.forEnrolmentId && !c.periodOn.isBefore(p.forPeriod)) rest = put(i, p, rest)
+                }
+            }
+            if (rest > 0) leftover += p to rest
+        }
+        for ((p, amount) in leftover) {
+            var rest = amount
+            for (i in sorted.indices) { if (rest == 0L) break; rest = put(i, p, rest) }
+        }
+        val statuses = sorted.mapIndexed { i, c -> ChargeStatus(c, c.amountPaise - left[i], parts[i].sortedBy { it.paidOn }) }
+        val covers = mutableMapOf<String, MutableList<Charge>>()
+        statuses.forEach { st -> st.paidBy.forEach { covers.getOrPut(it.paymentId) { mutableListOf() } += st.charge } }
         val dueNow = statuses.filter { !it.charge.dueOn.isAfter(today) && it.outstandingPaise > 0 }
         return Ledger(
             charges = statuses,
             totalChargedPaise = sorted.sumOf { it.amountPaise },
             totalPaidPaise = payments.sumOf { it.amountPaise },
             duePaise = dueNow.sumOf { it.outstandingPaise },
-            advancePaise = pool,
+            // D6: advance = paid beyond everything due up to today (later fees listed ahead don't hide it).
+            advancePaise = (payments.sumOf { it.amountPaise } - sorted.filter { !it.dueOn.isAfter(today) }.sumOf { it.amountPaise })
+                .coerceAtLeast(0),
             oldestDueOn = dueNow.minOfOrNull { it.charge.dueOn },
+            covers = covers,
         )
     }
 

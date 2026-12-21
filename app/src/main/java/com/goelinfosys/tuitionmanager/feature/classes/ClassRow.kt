@@ -107,9 +107,12 @@ fun ClassRow(
                 ) { status ->
                     if (status == null) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            MarkChip("Held", Icons.Default.Check, StatusColors.held) { onMark("held") }
-                            MarkChip("Absent", Icons.Default.Close, StatusColors.absent) { onMark("absent") }
-                            MarkChip("Off", Icons.Default.EventBusy, StatusColors.cancelled) { onMark("cancelled") }
+                            // F5: a class that hasn't happened yet can only be called off, not marked held or absent.
+                            if (!dc.on.isAfter(Dates.today())) {
+                                MarkChip("Held", Icons.Default.Check, StatusColors.held) { onMark("held") }
+                                MarkChip("Absent", Icons.Default.Close, StatusColors.absent) { onMark("absent") }
+                            }
+                            MarkChip("No class", Icons.Default.EventBusy, StatusColors.cancelled) { onMark("cancelled") }
                         }
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {

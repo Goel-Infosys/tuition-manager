@@ -59,7 +59,7 @@ fun Snapshot.insights(today: LocalDate): List<Insight> = students.filter { it.st
     }
     val avg = Patterns.averageDaysLate(
         chargesFor(st.id, today),
-        activePayments.filter { it.studentId == st.id }.map { PaymentIn(it.id, LocalDate.parse(it.paidOn), it.amountPaise) },
+        activePayments.filter { it.studentId == st.id }.map { PaymentIn(it.id, LocalDate.parse(it.paidOn), it.amountPaise, it.enrolmentId, it.forPeriod?.let(LocalDate::parse)) },
         today,
     )
     if (Patterns.isLatePayer(avg)) out += Insight(st.id, InsightKind.LATE_PAYER, "${st.name} usually pays about ${Math.round(avg!!)} days late")

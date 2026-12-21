@@ -112,6 +112,7 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues)
     var name by remember { mutableStateOf(settings.teacherName) }
     var institute by remember { mutableStateOf(settings.instituteName) }
     var phone by remember { mutableStateOf(settings.phone) }
+    var address by remember { mutableStateOf(settings.address) }
     // Permission warnings are read again each time the teacher comes back from Android settings.
     var resumed by remember { mutableStateOf(0) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { resumed++; onPauseOrDispose { } }
@@ -165,13 +166,17 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues)
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SettingsCard("Your details") {
-            OutlinedTextField(name, { name = it }, label = { Text("Your name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(institute, { institute = it }, label = { Text("Institute name (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(phone, { phone = it }, label = { Text("Phone") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            TextButton(onClick = {
-                vm.updateSettings { it.copy(teacherName = name.trim(), instituteName = institute.trim(), phone = phone.trim()) }
-                vm.toast("Saved")
-            }) { Text("Save details") }
+            // F13: saved as you type; nothing is lost by going back.
+            OutlinedTextField(name, { name = it; vm.updateSettings { s -> s.copy(teacherName = it.trim()) } },
+                label = { Text("Your name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(institute, { institute = it; vm.updateSettings { s -> s.copy(instituteName = it.trim()) } },
+                label = { Text("Institute name (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(phone, { v -> phone = v.filter { it.isDigit() || it == '+' || it == ' ' }; vm.updateSettings { s -> s.copy(phone = phone.trim()) } },
+                label = { Text("Phone") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone))
+            OutlinedTextField(address, { address = it; vm.updateSettings { s -> s.copy(address = it.trim()) } },
+                label = { Text("Address (optional)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+            Text("Saved as you type.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         SettingsCard("Theme") { ThemePicker(settings, vm) }
         SettingsCard("Fee reminders") {

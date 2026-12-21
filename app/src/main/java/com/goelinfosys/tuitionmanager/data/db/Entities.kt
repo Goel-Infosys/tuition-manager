@@ -131,4 +131,6 @@ data class PaymentEntity(
     val createdAt: String,
     val updatedAt: String,
     val isDeleted: Boolean = false,
+    /** BR-20: start of the fee period this payment is for (with enrolmentId). Null = oldest unpaid first. */
+    @ColumnInfo(defaultValue = "NULL") val forPeriod: String? = null,
 )

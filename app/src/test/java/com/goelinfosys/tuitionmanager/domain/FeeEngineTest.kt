@@ -127,4 +127,25 @@ class FeeEngineTest {
         assertEquals(listOf(d("2027-01-12"), d("2027-02-12")), FeeEngine.charges(stopped, emptyList(), d("2027-06-01")).map { it.dueOn })
         assertEquals(3, FeeEngine.charges(plan(FeeType.FULL_COURSE, 300000, parts = 3), emptyList(), d("2027-01-12")).size)
     }
+
+    @Test fun `TC-47 a payment marked for a month pays that month, and each fee shows which payment paid it`() {
+        // Joined 12 Jan; pays late. Jan was settled outside the app, so the 22 Feb payment is for Feb.
+        val c = FeeEngine.charges(plan(FeeType.MONTHLY, 500000), emptyList(), d("2027-03-25"))
+        val pays = listOf(
+            PaymentIn("p1", d("2027-02-22"), 500000, "e1", d("2027-02-12")),
+            PaymentIn("p2", d("2027-03-24"), 500000),
+        )
+        val l = FeeEngine.ledger(c, pays, d("2027-03-25"))
+        val byMonth = l.charges.associate { it.charge.periodOn to it }
+        assertEquals(listOf("p1"), byMonth.getValue(d("2027-02-12")).paidBy.map { it.paymentId })
+        // The unmarked payment goes to the oldest unpaid month, which is now Jan, not Feb.
+        assertEquals(listOf("p2"), byMonth.getValue(d("2027-01-12")).paidBy.map { it.paymentId })
+        assertEquals(500000, byMonth.getValue(d("2027-03-12")).outstandingPaise)
+        assertEquals(listOf(d("2027-02-12")), l.covers.getValue("p1").map { it.periodOn })
+        // Marked for Mar but paying two months: the rest goes to the next month of the same course.
+        val ahead = FeeEngine.charges(plan(FeeType.MONTHLY, 500000), emptyList(), d("2027-04-20"))
+        val l2 = FeeEngine.ledger(ahead, listOf(PaymentIn("p3", d("2027-03-24"), 1000000, "e1", d("2027-03-12"))), d("2027-03-25"))
+        assertEquals(listOf(d("2027-03-12"), d("2027-04-12")), l2.covers.getValue("p3").map { it.periodOn })
+        assertEquals(1000000, l2.duePaise)
+    }
 }

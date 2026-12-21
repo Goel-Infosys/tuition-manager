@@ -53,7 +53,7 @@ If the student comes back later, open the stopped course, set it to **Active** a
 
 The Home screen shows today. Right under the two money figures are today's classes, with how many you have marked. Mark each class with one tap.
 
-**Not marked yet** lists classes from the last two weeks that you forgot to mark, with their date. Mark them here so per class fees are counted. Tap **Show all** if there are more than three. Under **Fee reminders**, tap **Paid** next to a student and the payment sheet opens with the amount already filled in.
+**Not marked yet** lists classes from the last two weeks that you forgot to mark, with their date. Mark them here so per class fees are counted. Tap **Show all** if there are more than three. Under **Fee reminders**, tap **Collect** next to a student and the payment sheet opens with the amount already filled in.
 
 **Needs attention** lists students worth a look:
 - fees building up (two unpaid, or one unpaid with the next due in a few days)
@@ -73,7 +73,7 @@ Timetable shows the week. Tap a day to see and mark its classes. Use the arrows 
 ### Automatic attendance
 For classes at a student's home, the app can mark the class for you.
 
-1. While you are at the student's home, open the student and tap **I'm here: save this place**. A green "Place saved" tag with the date and time shows it worked. Tap **Update** if you saved it from the wrong spot.
+1. While you are at the student's home, open the student and tap **I'm here: save this place**. A green "Place saved" tag with the date and time shows it worked. Tap **Update** if you saved it from the wrong spot. If it cannot save (location off, permission not given, or a rough location), a message appears on the course with a button to fix it, such as **Turn on location**, **Open settings** or **Save as it is**.
 2. In Settings, turn on **Automatic attendance** and allow location **all the time**.
 
 Both steps need **precise** location. If you allowed only "Approximate", the app asks again; if Settings shows a red line about approximate location, tap **Open app settings**, then Permissions > Location and turn on **Use precise location**. The place is saved only from where you are right now, never from where the phone was a few minutes ago.
@@ -90,7 +90,9 @@ During that student's class time, if your phone is at that place, the class is m
 On a student's page you see what is due now, or their advance, and a list of every fee with Paid, Due or Upcoming.
 
 ### Recording a payment
-Tap **Record payment** (or **Collect** on the Fees screen). The amount due is filled in. Change it if needed, choose Cash, UPI or Bank. For an old payment, tap **Paid today** and pick the real date. Tap **Save payment**. A receipt number like 2026-27/0001 is given. The payment clears the oldest dues first.
+Tap **Collect**. The amount due is filled in (in rupees, ₹). Change it if needed, choose Cash, UPI or Bank. For an old payment, tap **Paid today** and pick the real date. The **Pays** line shows which month(s) the payment will pay. It starts on the oldest unpaid fee; tap it to choose another month. Tap **Save payment**. A receipt number like 2026-27/0001 is given.
+
+Under **Fee details**, each month shows the date and receipt that paid it. Under **Payments**, each receipt shows the months it paid. If a payment went to the wrong month, tap **Paid for** on it and pick the right one. The amount, date and receipt number stay the same.
 
 ### Cancelling a receipt
 Tap **Cancel** on the payment and give a reason. It stays in the list, crossed out, and the number is not used again.
