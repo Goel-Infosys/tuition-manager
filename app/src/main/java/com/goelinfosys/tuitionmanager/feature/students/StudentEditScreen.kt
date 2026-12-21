@@ -23,24 +23,29 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.ArrowDropUp
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.goelinfosys.tuitionmanager.data.db.StudentEntity
 import com.goelinfosys.tuitionmanager.data.repo.Snapshot
-import com.goelinfosys.tuitionmanager.data.repo.studentDefaults
 import com.goelinfosys.tuitionmanager.ui.AppViewModel
 
 @Composable
 fun StudentEditScreen(vm: AppViewModel, snap: Snapshot, studentId: String?, padding: PaddingValues, done: (String) -> Unit) {
     var base by remember { mutableStateOf<StudentEntity?>(null) }
     LaunchedEffect(studentId) {
-        base = studentId?.let { snap.studentById[it] } ?: vm.newStudent("").let { n ->
-            // FR-68: a new student starts with the school, class and board used most.
-            val d = snap.studentDefaults()
-            n.copy(schoolCollege = d.school, classYear = d.classYear, board = d.board)
-        }
+        base = studentId?.let { snap.studentById[it] } ?: vm.newStudent("")
     }
     val s = base ?: return
     var name by remember(s.id) { mutableStateOf(s.name) }
@@ -64,15 +69,13 @@ fun StudentEditScreen(vm: AppViewModel, snap: Snapshot, studentId: String?, padd
             modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
         OutlinedTextField(parent, { parent = it.filter(Char::isDigit).take(10) }, label = { Text("Parent's mobile") }, singleLine = true,
             modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-        OutlinedTextField(school, { school = it }, label = { Text("School or college") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
+        // FR-68: type, or pick from values used before (most used first).
+        SuggestField(school, { school = it }, "School or college", usedBefore(snap.students.map { it.schoolCollege }), Modifier.fillMaxWidth(),
+            KeyboardOptions(capitalization = KeyboardCapitalization.Words))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(cls, { cls = it }, label = { Text("Class / year") }, singleLine = true, modifier = Modifier.weight(1f))
-            OutlinedTextField(board, { board = it }, label = { Text("Board / university") }, singleLine = true, modifier = Modifier.weight(1f))
-        }
-        if (studentId == null && (s.schoolCollege.isNotEmpty() || s.classYear.isNotEmpty() || s.board.isNotEmpty())) {
-            Text("School, class and board are filled from your usual entries. Change them if needed.", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SuggestField(cls, { cls = it }, "Class / year", usedBefore(snap.students.map { it.classYear }), Modifier.weight(1f))
+            SuggestField(board, { board = it }, "Board / university", usedBefore(snap.students.map { it.board }), Modifier.weight(1f),
+                KeyboardOptions(capitalization = KeyboardCapitalization.Characters))
         }
         OutlinedTextField(address, { address = it }, label = { Text("Address") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
         OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
@@ -94,5 +97,44 @@ fun StudentEditScreen(vm: AppViewModel, snap: Snapshot, studentId: String?, padd
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             contentPadding = PaddingValues(16.dp),
         ) { Text("Save") }
+    }
+}
+
+/** Distinct values used before, most used first (ties: most recent first). Blanks left out. */
+private fun usedBefore(values: List<String>): List<String> {
+    val clean = values.map { it.trim() }.filter { it.isNotEmpty() }
+    val counts = clean.groupingBy { it.lowercase() }.eachCount()
+    return clean.asReversed().distinctBy { it.lowercase() }.sortedByDescending { counts[it.lowercase()] }
+}
+
+/** A text box with a drop-down of earlier values that narrows as you type. The keyboard stays up. */
+@Composable
+private fun SuggestField(
+    value: String,
+    onChange: (String) -> Unit,
+    label: String,
+    options: List<String>,
+    modifier: Modifier = Modifier,
+    keyboard: KeyboardOptions = KeyboardOptions.Default,
+) {
+    var open by remember { mutableStateOf(false) }
+    val shown = options.filter { it.contains(value.trim(), ignoreCase = true) && !it.equals(value.trim(), ignoreCase = true) }.take(8)
+    Box(modifier) {
+        OutlinedTextField(
+            value, { onChange(it); open = true }, label = { Text(label) }, singleLine = true, keyboardOptions = keyboard,
+            trailingIcon = {
+                if (options.isNotEmpty()) IconButton(onClick = { open = !open }) {
+                    Icon(if (open && shown.isNotEmpty()) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown, "Show earlier entries")
+                }
+            },
+            modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) open = false },
+        )
+        DropdownMenu(
+            expanded = open && shown.isNotEmpty(),
+            onDismissRequest = { open = false },
+            properties = PopupProperties(focusable = false),
+        ) {
+            shown.forEach { o -> DropdownMenuItem(text = { Text(o) }, onClick = { onChange(o); open = false }) }
+        }
     }
 }
