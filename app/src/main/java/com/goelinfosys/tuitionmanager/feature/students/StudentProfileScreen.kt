@@ -180,8 +180,7 @@ fun StudentProfileScreen(
                                 Text("Finding your location...", style = MaterialTheme.typography.bodyMedium)
                             }
                         }
-                        if (locating != e.id) 
-                        AnimatedContent(targetState = Pair(e.placeLat != null, e.placeSavedAt), label = "place") { (saved, at) ->
+                        if (locating != e.id) AnimatedContent(targetState = Pair(e.placeLat != null, e.placeSavedAt), label = "place") { (saved, at) ->
                             if (!saved) {
                                 OutlinedButton(onClick = savePlace, modifier = Modifier.padding(top = 8.dp)) {
                                     Icon(Icons.Default.MyLocation, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
