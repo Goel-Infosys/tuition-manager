@@ -116,7 +116,8 @@ syllabus_topic, topic_progress, enquiry, test_mark: added with a migration when 
 | Table | Rule |
 |---|---|
 | payment | Never deleted; cancelled only |
-| student | Soft delete. On a data deletion request, personal fields are cleared and the name kept on receipts |
+| student | Soft delete (Delete this student, FR-05): personal fields are cleared, the name is kept for receipts, all their enrolments are soft deleted. Snapshot.names keeps the names of deleted students for the payments list |
+| enrolment | Soft delete (Delete this course, FR-15) with its schedule_slot and class_session rows. Status "changed" = ended by a fee change (BR-18); its slots still show up to end_on |
 | others | Soft delete (is_deleted = 1); RESTRICT on all foreign keys |
 
 ## 4. Accounting and audit

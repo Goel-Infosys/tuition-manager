@@ -89,5 +89,5 @@ fun Snapshot.pendingAt(month: YearMonth, today: LocalDate): Long {
 fun Snapshot.collectedBy(month: YearMonth): List<Pair<String, Long>> =
     activePayments.filter { YearMonth.from(LocalDate.parse(it.paidOn)) == month }
         .groupBy { it.studentId }
-        .map { (id, ps) -> (studentById[id]?.name ?: "") to ps.sumOf { it.amountPaise } }
+        .map { (id, ps) -> nameOf(id) to ps.sumOf { it.amountPaise } }
         .sortedByDescending { it.second }

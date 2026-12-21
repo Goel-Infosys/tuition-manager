@@ -7,6 +7,8 @@ import androidx.room.Query
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
+data class StudentName(val id: String, val name: String)
+
 @Dao
 interface StudentDao {
     @Query("SELECT * FROM student WHERE isDeleted = 0 ORDER BY status = 'active' DESC, name COLLATE NOCASE")
@@ -23,6 +25,10 @@ interface StudentDao {
 
     @Upsert
     suspend fun upsert(s: StudentEntity)
+
+    /** Names of every student, deleted ones too, so their receipts still show who paid (BR-02). */
+    @Query("SELECT id, name FROM student")
+    fun names(): Flow<List<StudentName>>
 }
 
 @Dao
@@ -69,6 +75,9 @@ interface SlotDao {
     @Query("SELECT * FROM schedule_slot WHERE enrolmentId = :enrolmentId AND validTo IS NULL AND isDeleted = 0")
     suspend fun openFor(enrolmentId: String): List<ScheduleSlotEntity>
 
+    @Query("UPDATE schedule_slot SET isDeleted = 1, updatedAt = :now WHERE enrolmentId = :enrolmentId")
+    suspend fun removeAll(enrolmentId: String, now: String)
+
     @Query("UPDATE schedule_slot SET validTo = :to, updatedAt = :now WHERE enrolmentId = :enrolmentId AND validTo IS NULL AND isDeleted = 0")
     suspend fun closeAll(enrolmentId: String, to: String, now: String)
 }
@@ -92,6 +101,17 @@ interface SessionDao {
 
     @Query("UPDATE class_session SET isDeleted = 1, updatedAt = :now WHERE id = :id")
     suspend fun remove(id: String, now: String)
+
+    /** The planned (not extra) class of a course at a date and time, if marked. */
+    @Query("SELECT * FROM class_session WHERE isDeleted = 0 AND enrolmentId = :enrolmentId AND onDate = :date AND startTime = :start AND isExtra = 0 LIMIT 1")
+    suspend fun planned(enrolmentId: String, date: String, start: String): ClassSessionEntity?
+
+    /** BR-18: classes from [from] on belong to the course that replaced the old fee. */
+    @Query("UPDATE class_session SET enrolmentId = :to, updatedAt = :now WHERE enrolmentId = :from AND onDate >= :fromDate")
+    suspend fun move(from: String, to: String, fromDate: String, now: String)
+
+    @Query("UPDATE class_session SET isDeleted = 1, updatedAt = :now WHERE enrolmentId = :enrolmentId")
+    suspend fun removeAll(enrolmentId: String, now: String)
 }
 
 @Dao

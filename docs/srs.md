@@ -13,6 +13,7 @@
 | Version | Date | Changes | By |
 |---|---|---|---|
 | 0.1 | 19-12-2026 | First draft from the first request. Decided: v1 is single user, offline | Ankur / Claude |
+| 0.10 | 21-12-2026 | Money fixes from the deep pass, picked by Ankur: a fee change applies from a chosen date (BR-18); one tap records one payment and one class mark; delete a student (FR-05) or a course (FR-15) added by mistake | Ankur / Claude |
 | 0.9 | 21-12-2026 | Fixes from test round 2, picked by Ankur: restarting a stopped course does not charge the break (BR-17); saving a place uses only a fresh location and needs precise location; Settings warns when automatic attendance has approximate location only (FR-23) | Ankur / Claude |
 | 0.8 | 21-12-2026 | FR-68 changed at Ankur's request: a new student starts blank; school, class and board offer earlier values to type or pick, instead of being pre-filled with the most used | Ankur / Claude |
 | 0.7 | 21-12-2026 | Fixes from the 20-12 app review, picked by Ankur: a course edit keeps past class days (FR-11), a student who leaves or completes ends their running courses (FR-03), money owed by students who left stays on the dues list and reminders (FR-33, FR-34), Home lists past classes not marked yet (FR-71), Home shows today's classes higher, a new student goes straight to Add course, the app asks for notification permission on Android 13+ (FR-34) | Ankur / Claude |
@@ -72,6 +73,7 @@ Priority: M = must have, S = should have, C = could have
 | FR-02 | Student profile shows courses, schedule, classes taken, attendance %, fees paid and due, in one screen | M |
 | FR-03 | Mark a student as left or completed; they stay in history but leave active lists. Their running courses end that day too, so no more classes are planned and no more fees are charged. Money they still owe stays on the dues list | M |
 | FR-04 | Call a student or parent from the profile | S |
+| FR-05 | Delete a student added by mistake or on request: their courses, classes, fees and contact details go; their receipts stay in the payments list under their name (BR-02) | M |
 
 ### 3.2 Courses and schedules
 
@@ -79,6 +81,7 @@ Priority: M = must have, S = should have, C = could have
 |---|---|---|
 | FR-10 | Courses with name, level (school class or college year), fee, fee type: monthly, full course (paid at once or in parts), or per class and syllabus topics | M |
 | FR-11 | Each enrolment has its own schedule: days of week, and for each day its own start time and length; mode (home visit, at teacher's place, online). A new course's days apply from its start date. A change to an existing course's days or times applies from today (or the start date, if later); past days keep the old schedule. Days set and corrected on the same day are simply replaced | M |
+| FR-15 | Delete a course added by mistake: its class days, marked classes and fees go; payments stay with the student as advance | M |
 | FR-12 | Warn when a new schedule clashes with another student's class | M |
 | FR-13 | Mark syllabus topics completed per student, with a short note of what was taught | S |
 | FR-14 | Weekly timetable view of all classes | M |
@@ -158,6 +161,7 @@ Priority: M = must have, S = should have, C = could have
 | BR-16 | Dues building up: two or more fees due and unpaid, or one unpaid with the next due within 3 days | November unpaid and December due on the 7th, checked on the 5th: flagged |
 | BR-13 | Fee periods (months, parts, classes) before the "count fees from" date are treated as settled and not charged. Blank means from the start date | Started 01-09-2025, count from 01-12-2026: only December onwards is charged |
 | BR-17 | A stopped (left or completed) course that is set to Active again becomes a new enrolment, starting today or on the picked start date if that is after the stop date. The stopped one keeps its history and any money still owed. The months in between are never charged. The student becomes active again | Stopped 20-03, started again 01-07: April to June not charged |
+| BR-18 | Changing a running monthly or per class course's fee, fee type, prepaid/postpaid, due day or absent charging applies from a date the teacher picks (today by default). The old terms stay for earlier periods, shown on the student page as "earlier fee ... until". Classes marked on or after that date move to the new terms. A full course change applies to the whole course | Rs. 1,000 a month, due 12th, raised to Rs. 1,200 from 20-04: January to April stay Rs. 1,000, May is Rs. 1,200 |
 | BR-05 | A student can be in more than one course at the same time | Tally and MS Office together |
 
 Rounding rule: whole rupees.

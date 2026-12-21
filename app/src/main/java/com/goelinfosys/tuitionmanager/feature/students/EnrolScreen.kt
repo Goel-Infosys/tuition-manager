@@ -109,7 +109,10 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
     var auto by remember { mutableStateOf(existing?.autoAttendance ?: true) }
     var status by remember { mutableStateOf(existing?.status ?: "active") }
     var feesFrom by remember { mutableStateOf(existing?.feesFrom?.let(LocalDate::parse)) }
-    var pickDate by remember { mutableStateOf<String?>(null) } // "start" or "fees"
+    var feeFrom by remember { mutableStateOf<LocalDate?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var pickDate by remember { mutableStateOf<String?>(null) } // "start", "fees" or "feeFrom"
     var pickDue by remember { mutableStateOf(false) }
     var pickTimeFor by remember { mutableStateOf<Int?>(null) }
 
@@ -229,6 +232,23 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
                 }
             }
         }
+        // BR-18: a new fee (or how it is charged) applies from a date; earlier months keep the old one.
+        val feeChanged = existing != null && existing.status == "active" && status == "active" && existing.feeType != "FULL_COURSE" && (
+            existing.amountPaise != amountPaise || existing.feeType != feeType || existing.billing != billing ||
+                existing.dueDay != dueDay.toIntOrNull()?.coerceIn(1, 31) || existing.chargeAbsent != chargeAbsent
+            )
+        AnimatedVisibility(feeChanged) {
+            Column {
+                OutlinedButton(onClick = { pickDate = "feeFrom" }, modifier = Modifier.fillMaxWidth()) {
+                    Text("New fee applies from ${Dates.show(feeFrom ?: today)}")
+                }
+                Text(
+                    "Months before this date keep the old fee. Pick the first month the new fee is for.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
         if (existing != null) {
             Text("Status", style = MaterialTheme.typography.labelLarge)
             Segmented(listOf("active" to "Active", "completed" to "Completed", "left" to "Stopped"), status) { status = it }
@@ -242,8 +262,9 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
         }
 
         Button(
-            enabled = course.isNotBlank() && amountPaise != null && amountPaise > 0,
+            enabled = !saving && course.isNotBlank() && amountPaise != null && amountPaise > 0,
             onClick = {
+                saving = true
                 val e = (existing ?: EnrolmentEntity(id = Ids.new(), studentId = studentId, courseId = "", feeType = feeType,
                     amountPaise = 0, startOn = startOn.toString(), createdAt = now, updatedAt = now)).copy(
                     feeType = feeType, billing = billing, amountPaise = amountPaise ?: 0, instalments = if (feeType == "FULL_COURSE") parts else 1,
@@ -252,15 +273,39 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
                     feesFrom = feesFrom?.takeIf { it.isAfter(startOn) }?.toString(),
                     endOn = if (status != "active") (existing?.endOn ?: today.toString()) else null,
                 )
-                vm.saveEnrolment(e, course.trim(), times.toSortedMap().map { (d, t) -> TuitionRepository.SlotInput(d, t.start, t.end) }, done)
+                vm.saveEnrolment(e, course.trim(), times.toSortedMap().map { (d, t) -> TuitionRepository.SlotInput(d, t.start, t.end) },
+                    feeFrom.takeIf { feeChanged }, done)
             },
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(16.dp),
         ) { Text("Save") }
+        // D3: a course added by mistake can be removed with its classes and charges. Payments stay.
+        if (existing != null) {
+            TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("Delete this course", color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+
+    if (confirmDelete && existing != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete this course?") },
+            text = {
+                Text("Its class days, marked classes and fees are removed. Payments stay with the student. " +
+                    "Use this only for a course added by mistake; to end a real course, set its status to Completed or Stopped.")
+            },
+            confirmButton = {
+                TextButton(onClick = { confirmDelete = false; saving = true; vm.deleteEnrolment(existing.id, done) }) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Keep") } },
+        )
     }
 
     pickDate?.let { which ->
-        val initial = if (which == "start") startOn else (feesFrom ?: startOn)
+        val initial = when (which) { "start" -> startOn; "feeFrom" -> feeFrom ?: today; else -> feesFrom ?: startOn }
         val state = rememberDatePickerState(initial.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
         DatePickerDialog(
             onDismissRequest = { pickDate = null },
@@ -268,7 +313,7 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
                 TextButton(onClick = {
                     state.selectedDateMillis?.let {
                         val d = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
-                        if (which == "start") startOn = d else feesFrom = d
+                        when (which) { "start" -> startOn = d; "feeFrom" -> feeFrom = d; else -> feesFrom = d }
                     }
                     pickDate = null
                 }) { Text("OK") }
