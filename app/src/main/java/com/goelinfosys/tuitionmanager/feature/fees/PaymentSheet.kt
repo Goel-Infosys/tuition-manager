@@ -9,6 +9,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.OutlinedButton
@@ -57,8 +63,11 @@ fun PaymentSheet(vm: AppViewModel, snap: Snapshot, studentId: String, suggestedP
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("cash" to "Cash", "upi" to "UPI", "bank" to "Bank").forEach { (k, v) -> FilterChip(mode == k, { mode = k }, label = { Text(v) }) }
             }
+            // Older payments: tap to pick the real date (FR-31).
             OutlinedButton(onClick = { pickDate = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (paidOn == Dates.today()) "Paid today" else "Paid on ${Dates.show(paidOn)}")
+                Icon(Icons.Default.CalendarMonth, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(if (paidOn == Dates.today()) "Paid today · tap to change date" else "Paid on ${Dates.show(paidOn)} · change")
             }
             OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Button(
@@ -68,24 +77,25 @@ fun PaymentSheet(vm: AppViewModel, snap: Snapshot, studentId: String, suggestedP
                 contentPadding = PaddingValues(16.dp),
             ) { Text("Save payment") }
         }
-    }
-    if (pickDate) {
-        // Old payments can be entered with their real date (FR-31). Future dates are not allowed.
-        val state = rememberDatePickerState(
-            initialSelectedDateMillis = paidOn.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
-            selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long) =
-                    !Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate().isAfter(Dates.today())
-            },
-        )
-        DatePickerDialog(
-            onDismissRequest = { pickDate = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { paidOn = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
-                    pickDate = false
-                }) { Text("OK") }
-            },
-        ) { DatePicker(state) }
+        // Opened from inside the sheet so the calendar shows on top of it, not behind.
+        if (pickDate) {
+            // Old payments can be entered with their real date (FR-31). Future dates are not allowed.
+            val state = rememberDatePickerState(
+                initialSelectedDateMillis = paidOn.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
+                selectableDates = object : SelectableDates {
+                    override fun isSelectableDate(utcTimeMillis: Long) =
+                        !Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate().isAfter(Dates.today())
+                },
+            )
+            DatePickerDialog(
+                onDismissRequest = { pickDate = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        state.selectedDateMillis?.let { paidOn = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                        pickDate = false
+                    }) { Text("OK") }
+                },
+            ) { DatePicker(state) }
+        }
     }
 }
