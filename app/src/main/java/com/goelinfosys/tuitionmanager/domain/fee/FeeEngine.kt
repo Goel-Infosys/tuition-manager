@@ -150,6 +150,16 @@ object FeeEngine {
     fun restartOn(stoppedOn: LocalDate?, picked: LocalDate, today: LocalDate): LocalDate =
         if (stoppedOn != null && picked.isAfter(stoppedOn)) picked else today
 
+    /**
+     * BR-18: a change to how a monthly or per class course is charged (fee, type, prepaid/postpaid, due day,
+     * charge for absence) applies from a date forward. Full course changes apply to the whole course.
+     */
+    fun feeTermsChanged(old: FeePlan, new: FeePlan): Boolean =
+        old.type != FeeType.FULL_COURSE && (
+            old.amountPaise != new.amountPaise || old.type != new.type || old.billing != new.billing ||
+                old.dueDay != new.dueDay || old.chargeAbsent != new.chargeAbsent
+            )
+
     /** BR-09: per class prepaid needs a top-up when the advance covers fewer than [classes] classes. */
     fun needsTopUp(plan: FeePlan, ledger: Ledger, classes: Int = 2): Boolean =
         plan.type == FeeType.PER_CLASS && plan.billing == Billing.PREPAID &&

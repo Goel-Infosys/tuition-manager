@@ -42,7 +42,12 @@ import com.goelinfosys.tuitionmanager.data.repo.Snapshot
 import com.goelinfosys.tuitionmanager.ui.AppViewModel
 
 @Composable
-fun StudentEditScreen(vm: AppViewModel, snap: Snapshot, studentId: String?, padding: PaddingValues, done: (String) -> Unit) {
+fun StudentEditScreen(
+    vm: AppViewModel, snap: Snapshot, studentId: String?, padding: PaddingValues,
+    deleted: () -> Unit = {}, done: (String) -> Unit,
+) {
+    var saving by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     var base by remember { mutableStateOf<StudentEntity?>(null) }
     LaunchedEffect(studentId) {
         base = studentId?.let { snap.studentById[it] } ?: vm.newStudent("")
@@ -91,12 +96,40 @@ fun StudentEditScreen(vm: AppViewModel, snap: Snapshot, studentId: String?, padd
             onClick = {
                 val out = s.copy(name = name.trim(), mobile = mobile, parentMobile = parent, schoolCollege = school.trim(),
                     classYear = cls.trim(), board = board.trim(), address = address.trim(), notes = notes.trim(), status = status)
+                saving = true
                 vm.saveStudent(out) { done(out.id) }
             },
-            enabled = name.isNotBlank(),
+            enabled = !saving && name.isNotBlank(),
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             contentPadding = PaddingValues(16.dp),
         ) { Text("Save") }
+        // D3: remove a student added by mistake, or on their request.
+        if (studentId != null) {
+            androidx.compose.material3.TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("Delete this student", color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+    if (confirmDelete && studentId != null) {
+        val receipts = snap.payments.count { it.studentId == studentId && it.cancelledOn == null }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete ${s.name}?") },
+            text = {
+                Text(
+                    "Their courses, classes, fees and contact details are removed. " + if (receipts > 0)
+                        "Their $receipts receipt(s) stay in the Payments list under their name, because receipts are never deleted. " +
+                            "Cancel a receipt first if it was entered by mistake."
+                    else "This cannot be undone.",
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { confirmDelete = false; saving = true; vm.deleteStudent(studentId, deleted) }) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmDelete = false }) { Text("Keep") } },
+        )
     }
 }
 

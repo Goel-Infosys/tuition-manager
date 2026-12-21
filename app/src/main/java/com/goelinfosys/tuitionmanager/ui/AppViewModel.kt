@@ -58,11 +58,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveEnrolment(
-        e: EnrolmentEntity, courseName: String, slots: List<TuitionRepository.SlotInput>, done: () -> Unit,
+        e: EnrolmentEntity, courseName: String, slots: List<TuitionRepository.SlotInput>, feeFrom: LocalDate?, done: () -> Unit,
     ) = viewModelScope.launch {
         val course = repo.courseByNameOrNew(courseName, e.feeType, e.amountPaise)
-        val before = snapshot.value?.enrolmentById?.get(e.id)
-        if (before != null && before.status != "active" && e.status == "active") {
+        val snap = snapshot.value
+        val before = snap?.enrolmentById?.get(e.id)
+        if (snap != null && before != null && before.status == "active" && e.status == "active" &&
+            com.goelinfosys.tuitionmanager.domain.fee.FeeEngine.feeTermsChanged(snap.planOf(before), snap.planOf(e))
+        ) {
+            // BR-18: the new fee applies from the chosen date; earlier months keep the old one.
+            val from = feeFrom ?: com.goelinfosys.tuitionmanager.core.Dates.today()
+            repo.changeFee(before, e.copy(courseId = course.id), slots, from)
+            toast("New fee from ${com.goelinfosys.tuitionmanager.core.Dates.show(from)}. Earlier months keep the old fee.")
+        } else if (before != null && before.status != "active" && e.status == "active") {
             // BR-17: started again after a break. The old course stays as it was (with any money still owed);
             // a new one starts now, so the months in between are not charged.
             val start = repo.restartEnrolment(before, e.copy(courseId = course.id), slots)
@@ -71,6 +79,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             repo.saveEnrolment(e.copy(courseId = course.id), slots)
         }
         done()
+    }
+
+    fun deleteEnrolment(id: String, done: () -> Unit) = viewModelScope.launch {
+        repo.deleteEnrolment(id); toast("Course deleted"); done()
+    }
+
+    fun deleteStudent(id: String, done: () -> Unit) = viewModelScope.launch {
+        repo.deleteStudent(id); toast("Student deleted"); done()
     }
 
     fun mark(dc: DayClass, status: String) = viewModelScope.launch { repo.mark(dc, status) }

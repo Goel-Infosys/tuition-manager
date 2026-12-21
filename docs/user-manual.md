@@ -35,7 +35,14 @@ The fee type, fee, place and class length start with what you use most. When you
 
 If the new time clashes with another student's class, a red warning shows the name.
 
+Changing the fee later (or monthly/per class, prepaid/postpaid, due day): a button **New fee applies from** appears. Pick the first day the new fee is for. Earlier months keep the old fee, and the student page shows it as "earlier fee ... until ...".
+
+Added a course by mistake? Open it and tap **Delete this course** at the bottom. Its classes and fees go; any payment stays with the student as advance.
+
 Changing the days or times of a course later changes them from today on. Past weeks keep the old days, so classes already marked stay as they were.
+
+### Deleting a student
+Added by mistake, or asked to remove their details? Open the student, tap **Edit**, then **Delete this student** at the bottom. Their courses, classes, fees and contact details go. Receipts are never deleted, so any receipt stays in Fees > Payments under their name; cancel it first if it was a mistake.
 
 ### Student left or finished
 Open the student, tap **Edit**, and set the status to Completed or Left. Their history stays. Their running courses stop the same day, so no more classes show and no more fees are added. If they still owe you money, they stay on the Fees list, marked "(left)", until it is paid.

@@ -97,4 +97,21 @@ class FeeEngineTest {
             .map { it.periodOn.monthValue }
         assertEquals(listOf(1, 2, 3, 7, 8), months)
     }
+
+    @Test fun `TC-40 fee raised from a date keeps earlier months at the old fee`() {
+        val old = plan(FeeType.MONTHLY, 100000, dueDay = 12)
+        val raised = old.copy(amountPaise = 120000)
+        assertTrue(FeeEngine.feeTermsChanged(old, raised))
+        assertFalse(FeeEngine.feeTermsChanged(old, old.copy(label = "Renamed")))
+        assertFalse(FeeEngine.feeTermsChanged(plan(FeeType.FULL_COURSE, 100000), plan(FeeType.FULL_COURSE, 120000)))
+        // Split on 20 April: old course Jan to 19 Apr, new one from 20 Apr with the same due day.
+        val before = old.copy(endOn = d("2027-04-19"))
+        val after = raised.copy(enrolmentId = "e2", startOn = d("2027-04-20"))
+        val all = FeeEngine.charges(before, emptyList(), d("2027-06-01")) + FeeEngine.charges(after, emptyList(), d("2027-06-01"))
+        assertEquals(listOf(1 to 100000L, 2 to 100000L, 3 to 100000L, 4 to 100000L, 5 to 120000L),
+            all.map { it.periodOn.monthValue to it.amountPaise })
+        // Paid January to April in full: nothing due for them after the raise.
+        val paid = listOf(PaymentIn("p", d("2027-04-12"), 400000))
+        assertEquals(120000, FeeEngine.ledger(all, paid, d("2027-05-12")).duePaise)
+    }
 }

@@ -144,7 +144,10 @@ fun AppNav(vm: AppViewModel, snap: Snapshot, settings: Settings, startRoute: Str
             }
             composable("studentEdit?id={id}") { e ->
                 val id = e.arguments?.getString("id")
-                StudentEditScreen(vm, snap, id, padding) { savedId ->
+                StudentEditScreen(vm, snap, id, padding, deleted = {
+                    // Back past the edit screen and the deleted student's page.
+                    nav.popBackStack(); nav.popBackStack()
+                }) { savedId ->
                     nav.popBackStack()
                     // A new student goes straight on to their first course; Back lands on their profile.
                     if (id == null) { nav.navigate("student/$savedId"); nav.navigate("enrol/$savedId") }

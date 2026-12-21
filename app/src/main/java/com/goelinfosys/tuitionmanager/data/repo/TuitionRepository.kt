@@ -35,7 +35,11 @@ data class Snapshot(
     val slots: List<ScheduleSlotEntity> = emptyList(),
     val sessions: List<ClassSessionEntity> = emptyList(),
     val payments: List<PaymentEntity> = emptyList(),
+    /** Every student's name, deleted ones too, for receipts (BR-02). */
+    val names: Map<String, String> = emptyMap(),
 ) {
+    fun nameOf(studentId: String): String = studentById[studentId]?.name ?: names[studentId] ?: ""
+
     val studentById by lazy { students.associateBy { it.id } }
     val courseById by lazy { courses.associateBy { it.id } }
     val enrolmentById by lazy { enrolments.associateBy { it.id } }
@@ -79,11 +83,17 @@ data class Snapshot(
         today,
     )
 
+    /**
+     * Class days of running courses, and of ended courses up to their end date (so past weeks still show
+     * them, e.g. a course whose fee changed, BR-18).
+     */
     val domainSlots by lazy {
-        val active = enrolments.filter { it.status == "active" }.map { it.id }.toSet()
-        slots.filter { it.enrolmentId in active }.map {
+        slots.mapNotNull {
+            val e = enrolmentById[it.enrolmentId] ?: return@mapNotNull null
+            val end = if (e.status == "active") null else (e.endOn?.let(LocalDate::parse) ?: return@mapNotNull null)
+            val to = listOfNotNull(it.validTo?.let(LocalDate::parse), end).minOrNull()
             Slot(it.id, it.enrolmentId, it.weekday, LocalTime.parse(it.startTime), LocalTime.parse(it.endTime),
-                LocalDate.parse(it.validFrom), it.validTo?.let(LocalDate::parse))
+                LocalDate.parse(it.validFrom), to)
         }
     }
 
@@ -115,6 +125,7 @@ class TuitionRepository(private val db: AppDatabase) {
         db.slots().all(), db.sessions().all(),
     ) { st, co, en, sl, se -> Snapshot(st, co, en, sl, se) }
         .combine(db.payments().all()) { s, p -> s.copy(payments = p) }
+        .combine(db.students().names()) { s, n -> s.copy(names = n.associate { it.id to it.name }) }
 
     suspend fun snapshotNow(): Snapshot = Snapshot(
         students = db.students().allNow(), courses = db.courses().allNow(),
@@ -187,6 +198,51 @@ class TuitionRepository(private val db: AppDatabase) {
         }
 
     /**
+     * BR-18: the fee terms of a running course change from [from]. The old course ends the day before and
+     * keeps its fee for earlier months; a new one with the new terms starts on [from], with the same days,
+     * place and settings. Classes already marked on or after [from] move to the new one.
+     * If [from] is on or before the start date, the change applies to the whole course.
+     */
+    suspend fun changeFee(old: EnrolmentEntity, edited: EnrolmentEntity, slots: List<SlotInput>, from: LocalDate) = db.withTransaction {
+        if (!from.isAfter(LocalDate.parse(old.startOn))) { saveEnrolment(edited, slots); return@withTransaction }
+        val now = Dates.nowUtc()
+        val newId = Ids.new()
+        db.enrolments().upsert(old.copy(status = "changed", endOn = from.minusDays(1).toString(), updatedAt = now))
+        db.slots().closeAll(old.id, from.minusDays(1).toString(), now)
+        val keepDay = edited.dueDay ?: if (edited.feeType == "MONTHLY") LocalDate.parse(old.startOn).dayOfMonth else null
+        val fresh = edited.copy(
+            id = newId, status = "active", startOn = from.toString(), endOn = null, dueDay = keepDay,
+            feesFrom = old.feesFrom?.takeIf { LocalDate.parse(it).isAfter(from) },
+            createdAt = now, updatedAt = now,
+        )
+        saveEnrolment(fresh, slots)
+        db.sessions().move(old.id, newId, from.toString(), now)
+    }
+
+    /** D3: removes a course added by mistake: its class days, marked classes and charges go. Payments stay. */
+    suspend fun deleteEnrolment(id: String) = db.withTransaction {
+        val now = Dates.nowUtc()
+        val e = db.enrolments().get(id) ?: return@withTransaction
+        db.sessions().removeAll(id, now)
+        db.slots().removeAll(id, now)
+        db.enrolments().upsert(e.copy(isDeleted = true, updatedAt = now))
+    }
+
+    /**
+     * D3: removes a student and all their courses. Receipts are never deleted (BR-02): they stay in the
+     * payments list under the student's name; the contact details are cleared (data protection).
+     */
+    suspend fun deleteStudent(id: String) = db.withTransaction {
+        val now = Dates.nowUtc()
+        val s = db.students().get(id) ?: return@withTransaction
+        db.enrolments().allNow().filter { it.studentId == id }.forEach { deleteEnrolment(it.id) }
+        db.students().upsert(
+            s.copy(mobile = "", parentMobile = "", address = "", notes = "", schoolCollege = "", classYear = "", board = "",
+                isDeleted = true, updatedAt = now),
+        )
+    }
+
+    /**
      * Saves a student. When a student leaves or completes, their running courses end today too,
      * so no more classes are planned and no more fees are charged (FR-03).
      */
@@ -228,10 +284,16 @@ class TuitionRepository(private val db: AppDatabase) {
         db.enrolments().upsert(e.copy(placeLat = lat, placeLng = lng, placeSavedAt = now, updatedAt = now))
     }
 
-    /** Marks a planned or extra class. A teacher's mark replaces an automatic one (BR-12). */
-    suspend fun mark(dc: DayClass, status: String, by: String = "teacher") {
+    /**
+     * Marks a planned or extra class. A teacher's mark replaces an automatic one; an automatic mark never
+     * replaces any mark (BR-12). The database is checked inside one transaction, so a double tap or the
+     * teacher and auto attendance marking together never make two rows for one class (E1).
+     */
+    suspend fun mark(dc: DayClass, status: String, by: String = "teacher") = db.withTransaction {
         val now = Dates.nowUtc()
         val existing = dc.sessionId?.let { id -> db.sessions().onDate(dc.on.toString()).firstOrNull { it.id == id } }
+            ?: if (!dc.isExtra) db.sessions().planned(dc.enrolmentId, dc.on.toString(), dc.start.toString()) else null
+        if (existing != null && by == "auto") return@withTransaction
         if (existing != null) {
             db.sessions().upsert(existing.copy(status = status, markedBy = by, updatedAt = now))
         } else {

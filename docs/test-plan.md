@@ -59,6 +59,11 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-37 | Tap "I'm here" right after driving to a student (no fresh fix in 25 s) | FR-23 | Not saved from a fix older than 2 minutes; "Could not find your location" | |
 | TC-38 | Location allowed as Approximate only; tap "I'm here" | FR-23 | Android asks for precise; if refused, message and the app's settings page open | |
 | TC-39 | Automatic attendance on, location Approximate only; open Settings | FR-23 | Red warning with "Open app settings"; goes away on return once precise is on | |
+| TC-40 | Monthly Rs. 1,000 due 12th, paid Jan to Apr; raise to Rs. 1,200 from 20-04 | BR-18 | Jan to Apr stay paid; May due Rs. 1,200; profile shows "earlier fee Rs. 1,000 a month until 19-04" | Automated (engine) |
+| TC-41 | Tap Save payment twice quickly | D2 | One payment, one receipt | |
+| TC-42 | Tap Held twice quickly; and mark Absent while auto attendance is checking | E1, BR-12 | One class row; the teacher's mark stays | |
+| TC-43 | Delete a course with marked classes and a payment | FR-15 | Course, classes and fees gone; payment shows as advance | |
+| TC-44 | Delete a student with one receipt | FR-05 | Student gone from lists; receipt still in Payments under their name; tapping it opens nothing | |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 
 ## 4. Database and data tests

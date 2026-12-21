@@ -93,9 +93,10 @@ fun FeesScreen(vm: AppViewModel, snap: Snapshot, padding: PaddingValues, openStu
             LazyColumn(contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, bottom), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (snap.payments.isEmpty()) item { EmptyState(Icons.AutoMirrored.Filled.ReceiptLong, "No payments yet", "Payments you record show here.") }
                 items(snap.payments, key = { it.id }) { p ->
-                    val name = snap.studentById[p.studentId]?.name ?: ""
+                    // A deleted student's receipts stay, under their name (BR-02); there is no page to open.
+                    val name = snap.nameOf(p.studentId)
                     val cancelled = p.cancelledOn != null
-                    Card(modifier = Modifier.fillMaxWidth().animateItem(), onClick = { openStudent(p.studentId) },
+                    Card(modifier = Modifier.fillMaxWidth().animateItem(), onClick = { if (p.studentId in snap.studentById) openStudent(p.studentId) },
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {

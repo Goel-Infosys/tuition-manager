@@ -164,7 +164,21 @@ fun StudentProfileScreen(
             }
         }
         item { SectionTitle("Courses") { TextButton(onClick = { enrol(null) }) { Icon(Icons.Default.Add, null); Text("Add course") } } }
-        items(enrolments, key = { it.id }) { e ->
+        // BR-18: earlier fees of a course whose fee changed, shown as one line each.
+        val oldFees = enrolments.filter { it.status == "changed" }
+        if (oldFees.isNotEmpty()) item {
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                oldFees.sortedBy { it.startOn }.forEach { o ->
+                    Text(
+                        "${snap.enrolmentLabel(o)}: earlier fee ${Money.rupees(o.amountPaise)}" +
+                            (if (o.feeType == "PER_CLASS") " per class" else " a month") +
+                            " until ${o.endOn?.let { Dates.show(LocalDate.parse(it)) } ?: ""}",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        items(enrolments.filter { it.status != "changed" }, key = { it.id }) { e ->
             val held = snap.sessions.count { it.enrolmentId == e.id && it.status == "held" }
             Card(onClick = { enrol(e.id) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 Column(Modifier.padding(16.dp)) {

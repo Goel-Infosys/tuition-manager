@@ -53,6 +53,8 @@ fun PaymentSheet(vm: AppViewModel, snap: Snapshot, studentId: String, suggestedP
     var note by remember { mutableStateOf("") }
     var paidOn by remember { mutableStateOf(Dates.today()) }
     var pickDate by remember { mutableStateOf(false) }
+    // D2: one tap, one receipt. The button stays off while the payment is being saved.
+    var saving by remember { mutableStateOf(false) }
     val paise = Money.toPaise(amount)
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -71,8 +73,8 @@ fun PaymentSheet(vm: AppViewModel, snap: Snapshot, studentId: String, suggestedP
             }
             OutlinedTextField(note, { note = it }, label = { Text("Note (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Button(
-                onClick = { vm.recordPayment(studentId, paise!!, mode, paidOn, note.trim(), onDismiss) },
-                enabled = paise != null && paise > 0,
+                onClick = { saving = true; vm.recordPayment(studentId, paise!!, mode, paidOn, note.trim(), onDismiss) },
+                enabled = !saving && paise != null && paise > 0,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 contentPadding = PaddingValues(16.dp),
             ) { Text("Save payment") }
