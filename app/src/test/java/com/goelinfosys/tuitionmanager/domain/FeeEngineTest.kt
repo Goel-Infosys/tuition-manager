@@ -114,4 +114,17 @@ class FeeEngineTest {
         val paid = listOf(PaymentIn("p", d("2027-04-12"), 400000))
         assertEquals(120000, FeeEngine.ledger(all, paid, d("2027-05-12")).duePaise)
     }
+
+    @Test fun `TC-45 monthly fee falls on the start date and trial classes are free`() {
+        val c = FeeEngine.charges(plan(FeeType.MONTHLY, 150000), emptyList(), d("2027-03-20"))
+        assertEquals(listOf(12, 12, 12), c.map { it.dueOn.dayOfMonth })
+        val trial = listOf(ClassMark("e1", d("2027-01-08"), "held"), ClassMark("e1", d("2027-01-12"), "held"))
+        assertEquals(listOf(d("2027-01-12")), FeeEngine.charges(plan(FeeType.PER_CLASS, 50000), trial, d("2027-01-31")).map { it.periodOn })
+    }
+
+    @Test fun `TC-46 full course stopped early drops the later parts`() {
+        val stopped = plan(FeeType.FULL_COURSE, 300000, parts = 3).copy(endOn = d("2027-02-20"))
+        assertEquals(listOf(d("2027-01-12"), d("2027-02-12")), FeeEngine.charges(stopped, emptyList(), d("2027-06-01")).map { it.dueOn })
+        assertEquals(3, FeeEngine.charges(plan(FeeType.FULL_COURSE, 300000, parts = 3), emptyList(), d("2027-01-12")).size)
+    }
 }

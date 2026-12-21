@@ -63,7 +63,7 @@ object FeeEngine {
 
     /**
      * Charges for one plan up to and including [upTo].
-     * BR-06: monthly fee falls due on dueDay (or the joining day) every month.
+     * BR-06: monthly fee falls due on the start date each month (or on dueDay, for courses that have one).
      * BR-07: per class fee = rate x classes held (and absent, if chargeAbsent). Cancelled are free.
      * Full course: amount split in equal parts, one per month from the start date; the last part takes the rounding.
      * BR-08: postpaid moves each due date one period later. Per class postpaid is billed on the due day
@@ -73,9 +73,11 @@ object FeeEngine {
         val end = plan.endOn?.let { minOf(it, upTo) } ?: upTo
         val all = when (plan.type) {
             FeeType.MONTHLY -> monthly(plan, end)
-            FeeType.FULL_COURSE -> fullCourse(plan)
+            // BR-19: a full course stopped early does not charge the parts that start after the stop date.
+            FeeType.FULL_COURSE -> fullCourse(plan).filter { c -> plan.endOn == null || !c.periodOn.isAfter(plan.endOn) }
             FeeType.PER_CLASS -> classes
-                .filter { it.enrolmentId == plan.enrolmentId && !it.on.isAfter(end) }
+                // Classes before the start date (trial classes) are never charged.
+                .filter { it.enrolmentId == plan.enrolmentId && !it.on.isAfter(end) && !it.on.isBefore(plan.startOn) }
                 .filter { it.status == "held" || (plan.chargeAbsent && it.status == "absent") }
                 .sortedBy { it.on }
                 .map {

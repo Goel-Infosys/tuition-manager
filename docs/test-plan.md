@@ -64,6 +64,8 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-42 | Tap Held twice quickly; and mark Absent while auto attendance is checking | E1, BR-12 | One class row; the teacher's mark stays | |
 | TC-43 | Delete a course with marked classes and a payment | FR-15 | Course, classes and fees gone; payment shows as advance | |
 | TC-44 | Delete a student with one receipt | FR-05 | Student gone from lists; receipt still in Payments under their name; tapping it opens nothing | |
+| TC-45 | Monthly course starting 12th; per class course with a trial class before the start date | BR-06, BR-07 | Fees due on the 12th each month; the trial class is not charged | Automated (engine) |
+| TC-46 | Full course in 3 parts from 12-01, stopped 20-02 | BR-19 | Parts 1 and 2 charged, part 3 not | Automated (engine) |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 
 ## 4. Database and data tests

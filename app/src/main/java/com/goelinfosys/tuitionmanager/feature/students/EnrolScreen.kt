@@ -147,10 +147,20 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
                 }
             }
         }
-        AnimatedVisibility(feeType == "MONTHLY" || (feeType == "PER_CLASS" && billing == "POSTPAID")) {
+        // BR-06: a monthly fee falls on the course's start date each month; there is no fixed fee day.
+        // A course that already has a picked day keeps the picker so it can be cleared.
+        val showDuePicker = (feeType == "MONTHLY" && existing?.dueDay != null && existing.feeType == "MONTHLY") ||
+            (feeType == "PER_CLASS" && billing == "POSTPAID")
+        AnimatedVisibility(feeType == "MONTHLY" && !showDuePicker) {
+            Text(
+                "Fee due on the start date each month (the ${ordinal(startOn.dayOfMonth)}). Classes before the start date, such as trial classes, are not charged.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        AnimatedVisibility(showDuePicker) {
             // Tap to pick a day from a grid; no typing needed.
             val dayNum = dueDay.toIntOrNull()
-            val defaultText = if (feeType == "MONTHLY") "joining day (${ordinal(startOn.dayOfMonth)})" else "1st"
+            val defaultText = if (feeType == "MONTHLY") "start date (${ordinal(startOn.dayOfMonth)})" else "1st"
             OutlinedButton(onClick = { pickDue = true }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Event, null)
                 Text(
@@ -268,7 +278,7 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
                 val e = (existing ?: EnrolmentEntity(id = Ids.new(), studentId = studentId, courseId = "", feeType = feeType,
                     amountPaise = 0, startOn = startOn.toString(), createdAt = now, updatedAt = now)).copy(
                     feeType = feeType, billing = billing, amountPaise = amountPaise ?: 0, instalments = if (feeType == "FULL_COURSE") parts else 1,
-                    dueDay = dueDay.toIntOrNull()?.coerceIn(1, 31), chargeAbsent = chargeAbsent, mode = mode,
+                    dueDay = dueDay.toIntOrNull()?.coerceIn(1, 31)?.takeIf { feeType != "MONTHLY" || showDuePicker }, chargeAbsent = chargeAbsent, mode = mode,
                     startOn = startOn.toString(), status = status, autoAttendance = auto,
                     feesFrom = feesFrom?.takeIf { it.isAfter(startOn) }?.toString(),
                     endOn = if (status != "active") (existing?.endOn ?: today.toString()) else null,
@@ -327,7 +337,7 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(dueDay.isEmpty(), { dueDay = ""; pickDue = false },
-                        label = { Text(if (feeType == "MONTHLY") "Joining day (${ordinal(startOn.dayOfMonth)})" else "1st (default)") })
+                        label = { Text(if (feeType == "MONTHLY") "Start date (${ordinal(startOn.dayOfMonth)})" else "1st (default)") })
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         (1..31).forEach { n ->
                             FilterChip(dueDay == n.toString(), { dueDay = n.toString(); pickDue = false },

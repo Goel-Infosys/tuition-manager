@@ -16,7 +16,7 @@ val keystoreProps = Properties().apply {
 
 val appVersionMajor = 0
 val appVersionMinor = 2
-val appVersionPatch = 5
+val appVersionPatch = 6
 
 android {
     namespace = "com.goelinfosys.tuitionmanager"
