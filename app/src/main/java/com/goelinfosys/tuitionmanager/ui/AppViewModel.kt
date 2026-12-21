@@ -42,8 +42,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     suspend fun newStudent(name: String) = repo.newStudent(name)
 
+    init {
+        // Fix data left by older versions (overlapping class days, courses of students who left).
+        viewModelScope.launch { runCatching { repo.repairData() } }
+    }
+
     fun saveStudent(s: StudentEntity, done: () -> Unit = {}) = viewModelScope.launch {
-        repo.saveStudent(s); done()
+        val before = snapshot.value?.studentById?.get(s.id)
+        val running = snapshot.value?.enrolments?.count { it.studentId == s.id && it.status == "active" } ?: 0
+        repo.saveStudent(s)
+        if (before?.status == "active" && s.status != "active" && running > 0) {
+            toast(if (running == 1) "Their course is stopped too" else "Their $running courses are stopped too")
+        }
+        done()
     }
 
     fun saveEnrolment(

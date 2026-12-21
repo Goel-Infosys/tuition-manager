@@ -63,4 +63,41 @@ class ScheduleTest {
             .map { AutoCandidate(it, home) }
         assertTrue(AutoAttendance.toMark(t("16:30"), atHome, marked).isEmpty())
     }
+
+    @Test fun `overlapping slots of one course give one class, not two`() {
+        val a = slot("old", "riya", 1, "17:00", "18:00")
+        val b = slot("new", "riya", 1, "17:00", "18:00")
+        assertEquals(1, ScheduleEngine.classesOn(mon, listOf(a, b), emptyList()).size)
+    }
+
+    @Test fun `edited course keeps past days, new course starts on its start date`() {
+        val start = mon.minusDays(40)
+        assertEquals(start, ScheduleEngine.newSlotsFrom(true, start, mon))
+        assertEquals(mon, ScheduleEngine.newSlotsFrom(false, start, mon))
+        assertEquals(mon.plusDays(5), ScheduleEngine.newSlotsFrom(false, mon.plusDays(5), mon))
+    }
+
+    @Test fun `repair moves new slots after the old ones closed`() {
+        val start = LocalDate.parse("2026-11-01")
+        val old = ScheduleEngine.SlotDates("a", "riya", start, LocalDate.parse("2026-12-09"), "2026-11-01T10:00:00Z")
+        val mid = ScheduleEngine.SlotDates("b", "riya", start, LocalDate.parse("2026-12-19"), "2026-12-10T10:00:00Z")
+        val now = ScheduleEngine.SlotDates("c", "riya", start, null, "2026-12-20T10:00:00Z")
+        val other = ScheduleEngine.SlotDates("d", "aman", start, null, "2026-12-20T10:00:00Z")
+        val fix = ScheduleEngine.repairSlotDates(listOf(old, mid, now, other))
+        assertEquals(LocalDate.parse("2026-12-10"), fix["b"])
+        assertEquals(LocalDate.parse("2026-12-20"), fix["c"])
+        assertEquals(setOf("b", "c"), fix.keys)
+        // Running it again on repaired data changes nothing.
+        val again = listOf(old, mid.copy(validFrom = fix.getValue("b")), now.copy(validFrom = fix.getValue("c")), other)
+        assertTrue(ScheduleEngine.repairSlotDates(again).isEmpty())
+    }
+
+    @Test fun `unmarked lists past classes nobody marked, from the day the course was added`() {
+        val slots = listOf(slot("s1", "riya", 1, "17:00", "18:00"), slot("s2", "aman", 1, "16:00", "17:00"))
+        val lastMon = mon.minusWeeks(1)
+        val marks = listOf(MarkedSession("m1", "riya", mon, t("17:00"), t("18:00"), "held", false))
+        val list = ScheduleEngine.unmarked(lastMon, mon, slots, marks, mapOf("riya" to lastMon, "aman" to mon))
+        // riya: last Monday unmarked, this Monday marked. aman: added this Monday, so only this Monday.
+        assertEquals(listOf("riya" to lastMon, "aman" to mon), list.map { it.enrolmentId to it.on })
+    }
 }

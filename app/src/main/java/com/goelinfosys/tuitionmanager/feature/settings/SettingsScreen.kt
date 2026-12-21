@@ -185,6 +185,14 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues)
                         label = { Text(if (h < 12) "$h am" else if (h == 12) "12 pm" else "${h - 12} pm") })
                 }
             }
+            if (settings.remindersOn && !com.goelinfosys.tuitionmanager.work.Notifier.canPost(ctx)) {
+                Text("Notifications are blocked for this app, so reminders cannot show.", style = MaterialTheme.typography.bodySmall,
+                    color = StatusColors.overdue)
+                TextButton(onClick = {
+                    ctx.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName))
+                }) { Text("Allow notifications") }
+            }
             Text("Reminders come only to you. Nothing is sent to students or parents.", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

@@ -12,10 +12,10 @@
 |---|---|---|
 | S-01 | First-run setup | FR-61, FR-66 |
 | S-02 | App lock | FR-63 |
-| S-03 | Home / Today: greeting, collected this month, due now, classes today, monthly summary card, today's classes (one-tap mark), Needs attention, fee reminders with one-tap Paid | FR-60, FR-69 |
+| S-03 | Home / Today, top to bottom: greeting, collected this month and due now, today's classes with "N of M marked" (one-tap mark), Not marked yet (past classes, with date), monthly summary card, Needs attention, fee reminders with one-tap Paid | FR-60, FR-69, FR-71 |
 | S-04 | Students list with search and status filter | FR-01, FR-03 |
 | S-05 | Student profile | FR-02, FR-04 |
-| S-06 | Add / edit student; new student pre-filled with usual school, class, board | FR-01, FR-68 |
+| S-06 | Add / edit student; new student pre-filled with usual school, class, board. Saving a new student opens Add course (S-07); Back goes to their profile | FR-01, FR-68 |
 | S-07 | Enrol in course: fee type, prepaid/postpaid, amount, place, auto attendance, schedule with a time and length per day, clash warning, free time chips, usual fee pre-filled, due day picked from a grid (no typing) | FR-10, FR-11, FR-12, FR-30, FR-37, FR-68 |
 | S-08 | Weekly timetable | FR-14 |
 | S-09 | Mark class (held / absent / cancelled, undo), shown on Home and Timetable | FR-20, FR-24 |

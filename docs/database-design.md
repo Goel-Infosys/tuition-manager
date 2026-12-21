@@ -71,7 +71,7 @@ erDiagram
 | enrolment_id | TEXT | FK |
 | weekday | INTEGER | 1 = Monday ... 7 = Sunday |
 | start_time, end_time | TEXT | HH:MM |
-| valid_from, valid_to | TEXT | So a time change does not rewrite history |
+| valid_from, valid_to | TEXT | So a time change does not rewrite history. New course: from its start date. Changed days: old slots end the day before today (or the start date, if later), new ones start then. Days set and corrected the same day are replaced (is_deleted). Data saved before v0.2.2 is repaired on start (TuitionRepository.repairData) |
 
 ### class_session
 | Column | Type | Notes |

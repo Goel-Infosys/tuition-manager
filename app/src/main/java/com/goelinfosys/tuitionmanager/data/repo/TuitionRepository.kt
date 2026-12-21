@@ -96,6 +96,15 @@ data class Snapshot(
 
     fun classesOn(day: LocalDate): List<DayClass> = ScheduleEngine.classesOn(day, domainSlots, marked)
 
+    /**
+     * FR-71: planned classes of the last [days] days (not today) that were never marked, oldest first.
+     * Classes before the course was added to the app are not asked for.
+     */
+    fun unmarkedBefore(today: LocalDate, days: Long = 14): List<DayClass> = ScheduleEngine.unmarked(
+        today.minusDays(days), today.minusDays(1), domainSlots, marked,
+        enrolments.associate { it.id to (Dates.localDateOf(it.createdAt) ?: LocalDate.MIN) },
+    )
+
     fun sessionById(id: String?): ClassSessionEntity? = id?.let { sid -> sessions.firstOrNull { it.id == sid } }
 }
 
@@ -115,8 +124,6 @@ class TuitionRepository(private val db: AppDatabase) {
 
     fun student(id: String) = db.students().byId(id)
 
-    suspend fun saveStudent(s: StudentEntity) = db.students().upsert(s.copy(updatedAt = Dates.nowUtc()))
-
     suspend fun newStudent(name: String): StudentEntity {
         val now = Dates.nowUtc()
         return StudentEntity(id = Ids.new(), name = name, joinedOn = Dates.today().toString(), createdAt = now, updatedAt = now)
@@ -132,17 +139,64 @@ class TuitionRepository(private val db: AppDatabase) {
 
     data class SlotInput(val weekday: Int, val start: LocalTime, val end: LocalTime)
 
-    /** Saves an enrolment and replaces its schedule from today (old slots keep history, BR in database-design.md). */
+    /**
+     * Saves an enrolment. When its class days or times change, the old ones stay for days already past
+     * and the new ones start today (or on the start date); see ScheduleEngine.newSlotsFrom.
+     */
     suspend fun saveEnrolment(e: EnrolmentEntity, slots: List<SlotInput>) = db.withTransaction {
         val now = Dates.nowUtc()
+        val isNew = db.enrolments().get(e.id) == null
         db.enrolments().upsert(e.copy(updatedAt = now))
+        val open = db.slots().openFor(e.id)
+        val same = open.map { Triple(it.weekday, it.startTime, it.endTime) }.toSet() ==
+            slots.map { Triple(it.weekday, it.start.toString(), it.end.toString()) }.toSet()
+        if (!isNew && same) return@withTransaction
         val today = Dates.today()
-        db.slots().closeAll(e.id, today.minusDays(1).toString(), now)
+        // Days set earlier today are a correction, not a change: replace them, keeping their first day.
+        val madeToday = open.isNotEmpty() && open.all { Dates.localDateOf(it.createdAt) == today }
+        val from = if (madeToday) open.minOf { LocalDate.parse(it.validFrom) }
+        else ScheduleEngine.newSlotsFrom(isNew, LocalDate.parse(e.startOn), today)
+        if (madeToday) open.forEach { db.slots().upsert(it.copy(isDeleted = true, updatedAt = now)) }
+        else db.slots().closeAll(e.id, from.minusDays(1).toString(), now)
         slots.forEach {
             db.slots().upsert(
                 ScheduleSlotEntity(Ids.new(), e.id, it.weekday, it.start.toString(), it.end.toString(),
-                    validFrom = minOf(today, LocalDate.parse(e.startOn)).toString(), createdAt = now, updatedAt = now),
+                    validFrom = from.toString(), createdAt = now, updatedAt = now),
             )
+        }
+    }
+
+    /**
+     * Saves a student. When a student leaves or completes, their running courses end today too,
+     * so no more classes are planned and no more fees are charged (FR-03).
+     */
+    suspend fun saveStudent(s: StudentEntity) = db.withTransaction {
+        val now = Dates.nowUtc()
+        db.students().upsert(s.copy(updatedAt = now))
+        if (s.status != "active") {
+            db.enrolments().allNow().filter { it.studentId == s.id && it.status == "active" }.forEach {
+                db.enrolments().upsert(it.copy(status = s.status, endOn = Dates.today().toString(), updatedAt = now))
+            }
+        }
+    }
+
+    /**
+     * One-time data repairs, safe to run on every start (they change nothing once data is right):
+     * overlapping class days left by course edits before v0.2.2, and courses still running for
+     * students marked left or completed.
+     */
+    suspend fun repairData() = db.withTransaction {
+        val now = Dates.nowUtc()
+        val slots = db.slots().allNow()
+        val fixes = ScheduleEngine.repairSlotDates(slots.map {
+            ScheduleEngine.SlotDates(it.id, it.enrolmentId, LocalDate.parse(it.validFrom), it.validTo?.let(LocalDate::parse), it.createdAt)
+        })
+        slots.filter { it.id in fixes }.forEach { db.slots().upsert(it.copy(validFrom = fixes.getValue(it.id).toString(), updatedAt = now)) }
+        val gone = db.students().allNow().filter { it.status != "active" }.associateBy { it.id }
+        db.enrolments().allNow().filter { it.status == "active" && it.studentId in gone }.forEach {
+            val st = gone.getValue(it.studentId)
+            val endOn = Dates.localDateOf(st.updatedAt) ?: Dates.today()
+            db.enrolments().upsert(it.copy(status = st.status, endOn = maxOf(endOn, LocalDate.parse(it.startOn)).toString(), updatedAt = now))
         }
     }
 

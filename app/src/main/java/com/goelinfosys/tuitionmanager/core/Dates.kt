@@ -19,6 +19,11 @@ object Dates {
     private val dayName = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)
     private val time12 = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
 
+    private val weekdayShort = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH)
+
+    /** e.g. "Mon, 14 Dec". */
+    fun showWeekdayShort(d: LocalDate): String = d.format(weekdayShort)
+
     fun show(d: LocalDate): String = d.format(display)
     fun showShort(d: LocalDate): String = d.format(short)
     fun showDay(d: LocalDate): String = d.format(dayName)
@@ -28,6 +33,9 @@ object Dates {
     fun showStamp(utc: String): String = runCatching {
         Instant.parse(utc).atZone(clock.zone).let { showShort(it.toLocalDate()) + ", " + showTime(it.toLocalTime()) }
     }.getOrDefault("")
+
+    /** The local date of a stored UTC timestamp, or null if it cannot be read. */
+    fun localDateOf(utc: String): LocalDate? = runCatching { Instant.parse(utc).atZone(clock.zone).toLocalDate() }.getOrNull()
 
     /** Financial year label April-March, e.g. 2026-27. */
     fun financialYear(d: LocalDate): String {

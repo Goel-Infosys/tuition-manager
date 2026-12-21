@@ -15,7 +15,7 @@ The bar at the bottom has five parts: Home, Students, Timetable, Fees and Settin
 
 ### Adding a student
 New students start with the school, class and board you use most. Change them if needed.
-Tap **Add student**, fill in the name (the only required field) and anything else you know: mobile, parent's mobile, school or college, class, board. Tap **Save**. The student's page opens.
+Tap **Add student**, fill in the name (the only required field) and anything else you know: mobile, parent's mobile, school or college, class, board. Tap **Save**. The Add course screen opens next, so you can set the fee and class days straight away. Back takes you to the student's page.
 
 ### Adding a course and class days
 On the student's page tap **Add course**.
@@ -36,12 +36,16 @@ The fee type, fee, place and class length start with what you use most. When you
 
 If the new time clashes with another student's class, a red warning shows the name.
 
+Changing the days or times of a course later changes them from today on. Past weeks keep the old days, so classes already marked stay as they were.
+
 ### Student left or finished
-Open the student, tap **Edit**, and set the status to Completed or Left. Their history stays.
+Open the student, tap **Edit**, and set the status to Completed or Left. Their history stays. Their running courses stop the same day, so no more classes show and no more fees are added. If they still owe you money, they stay on the Fees list, marked "(left)", until it is paid.
 
 ## 3. Today and the monthly summary
 
-The Home screen shows today. Mark each class with one tap. Under **Fee reminders**, tap **Paid** next to a student and the payment sheet opens with the amount already filled in.
+The Home screen shows today. Right under the two money figures are today's classes, with how many you have marked. Mark each class with one tap.
+
+**Not marked yet** lists classes from the last two weeks that you forgot to mark, with their date. Mark them here so per class fees are counted. Tap **Show all** if there are more than three. Under **Fee reminders**, tap **Paid** next to a student and the payment sheet opens with the amount already filled in.
 
 **Needs attention** lists students worth a look:
 - fees building up (two unpaid, or one unpaid with the next due in a few days)
@@ -83,6 +87,8 @@ Tap **Cancel** on the payment and give a reason. It stays in the list, crossed o
 
 ### Fee reminders
 Every day at the hour you choose in Settings, your phone shows who has fees due or overdue, and whose per class advance is running low. The reminder comes only to you. Nothing is sent to students or parents.
+
+On newer phones the app asks once to allow notifications. If you said no, Settings shows a red line with an **Allow notifications** button.
 
 ## 5. Settings
 
