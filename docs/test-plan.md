@@ -55,6 +55,10 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-33 | Leave yesterday's class unmarked; open Home | FR-71 | Shown under Not marked yet with yesterday's date; one tap marks it and it leaves the list | Automated (engine) |
 | TC-34 | Add a new student and save | S-06 | Add course opens; Back shows the student's profile | |
 | TC-35 | Android 13+, reminders on, notifications not yet allowed; open the app | FR-34 | Android asks to allow notifications | |
+| TC-36 | Course stopped 20-03 with March unpaid; set Active again on 01-07 | BR-17 | New course from 01-07; March still due; April to June not charged; student active again | Automated (engine) |
+| TC-37 | Tap "I'm here" right after driving to a student (no fresh fix in 25 s) | FR-23 | Not saved from a fix older than 2 minutes; "Could not find your location" | |
+| TC-38 | Location allowed as Approximate only; tap "I'm here" | FR-23 | Android asks for precise; if refused, message and the app's settings page open | |
+| TC-39 | Automatic attendance on, location Approximate only; open Settings | FR-23 | Red warning with "Open app settings"; goes away on return once precise is on | |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 
 ## 4. Database and data tests

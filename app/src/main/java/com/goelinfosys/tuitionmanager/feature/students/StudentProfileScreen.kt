@@ -112,8 +112,16 @@ fun StudentProfileScreen(
     }
     val locationPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         val id = placeFor
-        if (granted.values.any { it } && id != null) findAndSave(id)
-        else if (id != null) vm.toast("Location permission is needed to save the place")
+        when {
+            id == null -> {}
+            PhoneLocation.hasPrecise(ctx) -> findAndSave(id)
+            // R3: "Approximate" only gives fixes of a few km, so a place cannot be saved with it.
+            PhoneLocation.hasForeground(ctx) -> {
+                vm.toast("Precise location is needed to save a place. In Permissions > Location, turn on \"Use precise location\".")
+                PhoneLocation.openAppSettings(ctx)
+            }
+            else -> vm.toast("Location permission is needed to save the place")
+        }
     }
 
     LazyColumn(
@@ -170,7 +178,7 @@ fun StudentProfileScreen(
                     if (e.mode == "home" && e.status == "active") {
                         val savePlace: () -> Unit = {
                             placeFor = e.id
-                            if (PhoneLocation.hasForeground(ctx)) findAndSave(e.id)
+                            if (PhoneLocation.hasPrecise(ctx)) findAndSave(e.id)
                             else locationPerm.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                         }
                         AnimatedVisibility(locating == e.id) {

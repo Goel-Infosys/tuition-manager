@@ -84,4 +84,17 @@ class FeeEngineTest {
         val noFrom = FeeEngine.charges(p.copy(feesFrom = null), emptyList(), d("2026-12-19"))
         assertEquals(15, FeeEngine.ledger(noFrom, emptyList(), d("2026-12-19")).duePaise / 500000)
     }
+
+    @Test fun `TC-36 restarting a stopped course does not charge the break`() {
+        val stopped = d("2027-03-20")
+        assertEquals(d("2027-07-01"), FeeEngine.restartOn(stopped, d("2027-01-12"), d("2027-07-01")))
+        assertEquals(d("2027-07-10"), FeeEngine.restartOn(stopped, d("2027-07-10"), d("2027-07-01")))
+        assertEquals(d("2027-07-01"), FeeEngine.restartOn(null, d("2027-07-10"), d("2027-07-01")))
+        // Old course Jan to Mar 20, new one from Jul 1: April, May and June are never charged.
+        val old = plan(FeeType.MONTHLY, 150000).copy(endOn = stopped)
+        val fresh = plan(FeeType.MONTHLY, 150000).copy(enrolmentId = "e2", startOn = d("2027-07-01"))
+        val months = (FeeEngine.charges(old, emptyList(), d("2027-08-15")) + FeeEngine.charges(fresh, emptyList(), d("2027-08-15")))
+            .map { it.periodOn.monthValue }
+        assertEquals(listOf(1, 2, 3, 7, 8), months)
+    }
 }

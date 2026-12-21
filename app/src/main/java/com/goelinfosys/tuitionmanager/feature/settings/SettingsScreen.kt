@@ -112,6 +112,9 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues)
     var name by remember { mutableStateOf(settings.teacherName) }
     var institute by remember { mutableStateOf(settings.instituteName) }
     var phone by remember { mutableStateOf(settings.phone) }
+    // Permission warnings are read again each time the teacher comes back from Android settings.
+    var resumed by remember { mutableStateOf(0) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { resumed++; onPauseOrDispose { } }
     var confirmRestore by remember { mutableStateOf<android.net.Uri?>(null) }
     var driveBusy by remember { mutableStateOf(false) }
     var driveFiles by remember { mutableStateOf<List<DriveFile>?>(null) }
@@ -185,7 +188,7 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues)
                         label = { Text(if (h < 12) "$h am" else if (h == 12) "12 pm" else "${h - 12} pm") })
                 }
             }
-            if (settings.remindersOn && !com.goelinfosys.tuitionmanager.work.Notifier.canPost(ctx)) {
+            if (resumed >= 0 && settings.remindersOn && !com.goelinfosys.tuitionmanager.work.Notifier.canPost(ctx)) {
                 Text("Notifications are blocked for this app, so reminders cannot show.", style = MaterialTheme.typography.bodySmall,
                     color = StatusColors.overdue)
                 TextButton(onClick = {
@@ -206,9 +209,15 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues)
                 Switch(settings.autoAttendanceOn && PhoneLocation.hasBackground(ctx), { on ->
                     if (!on) vm.updateSettings { it.copy(autoAttendanceOn = false) }
                     else if (PhoneLocation.hasBackground(ctx)) vm.updateSettings { it.copy(autoAttendanceOn = true) }
-                    else if (PhoneLocation.hasForeground(ctx)) bgPerm.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                    else if (PhoneLocation.hasPrecise(ctx)) bgPerm.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
                     else fgPerm.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 })
+            }
+            // R4: with "Approximate" location only, fixes are a few km off and no class can ever be marked.
+            if (resumed >= 0 && settings.autoAttendanceOn && PhoneLocation.hasBackground(ctx) && !PhoneLocation.hasPrecise(ctx)) {
+                Text("Location is set to approximate, so no class can be marked. Turn on \"Use precise location\" for this app.",
+                    style = MaterialTheme.typography.bodySmall, color = StatusColors.overdue)
+                TextButton(onClick = { PhoneLocation.openAppSettings(ctx) }) { Text("Open app settings") }
             }
             Text("Your location stays on this phone. The app keeps no location history.", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)

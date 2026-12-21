@@ -40,6 +40,8 @@ Changing the days or times of a course later changes them from today on. Past we
 ### Student left or finished
 Open the student, tap **Edit**, and set the status to Completed or Left. Their history stays. Their running courses stop the same day, so no more classes show and no more fees are added. If they still owe you money, they stay on the Fees list, marked "(left)", until it is paid.
 
+If the student comes back later, open the stopped course, set it to **Active** and tap **Save**. It starts again from today (or the start date you pick, if later). The months in between are not charged, and anything still owed from before stays as it was.
+
 ## 3. Today and the monthly summary
 
 The Home screen shows today. Right under the two money figures are today's classes, with how many you have marked. Mark each class with one tap.
@@ -66,6 +68,8 @@ For classes at a student's home, the app can mark the class for you.
 
 1. While you are at the student's home, open the student and tap **I'm here: save this place**. A green "Place saved" tag with the date and time shows it worked. Tap **Update** if you saved it from the wrong spot.
 2. In Settings, turn on **Automatic attendance** and allow location **all the time**.
+
+Both steps need **precise** location. If you allowed only "Approximate", the app asks again; if Settings shows a red line about approximate location, tap **Open app settings**, then Permissions > Location and turn on **Use precise location**. The place is saved only from where you are right now, never from where the phone was a few minutes ago.
 
 During that student's class time, if your phone is at that place, the class is marked **Held** and shows an **Auto** tag. You get a quiet notification. If it is wrong, tap undo.
 
