@@ -13,6 +13,7 @@
 | Version | Date | Changes | By |
 |---|---|---|---|
 | 0.1 | 19-12-2026 | First draft from the first request. Decided: v1 is single user, offline | Ankur / Claude |
+| 0.9 | 21-12-2026 | Fixes from test round 2, picked by Ankur: restarting a stopped course does not charge the break (BR-17); saving a place uses only a fresh location and needs precise location; Settings warns when automatic attendance has approximate location only (FR-23) | Ankur / Claude |
 | 0.8 | 21-12-2026 | FR-68 changed at Ankur's request: a new student starts blank; school, class and board offer earlier values to type or pick, instead of being pre-filled with the most used | Ankur / Claude |
 | 0.7 | 21-12-2026 | Fixes from the 20-12 app review, picked by Ankur: a course edit keeps past class days (FR-11), a student who leaves or completes ends their running courses (FR-03), money owed by students who left stays on the dues list and reminders (FR-33, FR-34), Home lists past classes not marked yet (FR-71), Home shows today's classes higher, a new student goes straight to Add course, the app asks for notification permission on Android 13+ (FR-34) | Ankur / Claude |
 | 0.6 | 20-12-2026 | Smart features Ankur picked: smart defaults (FR-68), Today screen with one-tap Paid and smart reminders (FR-69, BR-14 to BR-16), monthly summary (FR-70). Voice entry was offered and not taken | Ankur / Claude |
@@ -89,7 +90,7 @@ Priority: M = must have, S = should have, C = could have
 | FR-20 | Today's classes come from the schedules; mark each as held, student absent, cancelled by teacher, or rescheduled, in one tap | M |
 | FR-21 | Add an extra class outside the schedule | M |
 | FR-22 | Class history per student, with counts and % for a month | M |
-| FR-23 | Automatic attendance by location: the teacher saves a student's place once while there; during that student's scheduled class the app marks the class held if the phone is at that place (BR-10 to BR-12). Can be turned off per student and for the whole app | M |
+| FR-23 | Automatic attendance by location: the teacher saves a student's place once while there; during that student's scheduled class the app marks the class held if the phone is at that place (BR-10 to BR-12). Can be turned off per student and for the whole app. A place is saved only from a location taken in the last 2 minutes and accurate to 150 m. Both need precise location: if only approximate is allowed, the app asks for precise, and Settings shows a warning with a button to the app's Android settings | M |
 | FR-24 | Every automatic mark is labelled "Auto" and can be undone in one tap; the teacher gets a quiet notification | M |
 
 ### 3.4 Fees
@@ -156,6 +157,7 @@ Priority: M = must have, S = should have, C = could have
 | BR-15 | Often absent: in the last 30 days, 3 or more absences, or absent in 30% or more of at least 4 classes. Classes marked Off are not counted | 3 absent out of 6: flagged |
 | BR-16 | Dues building up: two or more fees due and unpaid, or one unpaid with the next due within 3 days | November unpaid and December due on the 7th, checked on the 5th: flagged |
 | BR-13 | Fee periods (months, parts, classes) before the "count fees from" date are treated as settled and not charged. Blank means from the start date | Started 01-09-2025, count from 01-12-2026: only December onwards is charged |
+| BR-17 | A stopped (left or completed) course that is set to Active again becomes a new enrolment, starting today or on the picked start date if that is after the stop date. The stopped one keeps its history and any money still owed. The months in between are never charged. The student becomes active again | Stopped 20-03, started again 01-07: April to June not charged |
 | BR-05 | A student can be in more than one course at the same time | Tally and MS Office together |
 
 Rounding rule: whole rupees.

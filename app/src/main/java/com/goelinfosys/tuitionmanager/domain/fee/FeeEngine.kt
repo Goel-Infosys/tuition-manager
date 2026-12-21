@@ -143,6 +143,13 @@ object FeeEngine {
         )
     }
 
+    /**
+     * BR-17: a stopped course that is started again becomes a new enrolment, so the break is never charged.
+     * It starts on the date the teacher picked if that is after the stop date, otherwise today.
+     */
+    fun restartOn(stoppedOn: LocalDate?, picked: LocalDate, today: LocalDate): LocalDate =
+        if (stoppedOn != null && picked.isAfter(stoppedOn)) picked else today
+
     /** BR-09: per class prepaid needs a top-up when the advance covers fewer than [classes] classes. */
     fun needsTopUp(plan: FeePlan, ledger: Ledger, classes: Int = 2): Boolean =
         plan.type == FeeType.PER_CLASS && plan.billing == Billing.PREPAID &&

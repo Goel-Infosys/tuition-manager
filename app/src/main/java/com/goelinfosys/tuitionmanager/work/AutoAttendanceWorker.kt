@@ -34,6 +34,19 @@ object PhoneLocation {
     fun isOn(c: Context): Boolean =
         c.getSystemService(LocationManager::class.java)?.let { LocationManagerCompat.isLocationEnabled(it) } ?: false
 
+    /** R2: a last-known fix older than this is not trusted as "where I am now". */
+    const val STALE_MS = 120_000L
+
+    /** Precise location allowed. Without it Android gives fixes of a few km, too rough to save a place. */
+    fun hasPrecise(c: Context) =
+        ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /** Opens this app's page in Android settings, where Location can be set to precise. */
+    fun openAppSettings(c: Context) = c.startActivity(
+        android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", c.packageName, null))
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+    )
+
     private fun ageMs(l: Location) = (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1_000_000
 
     private fun acc(l: Location) = if (l.hasAccuracy()) l.accuracy else 9999f
@@ -56,7 +69,7 @@ object PhoneLocation {
         }
         if (providers.isEmpty()) return null
         val lastKnown = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
-        lastKnown.filter { ageMs(it) < 120_000 && acc(it) <= goodMetres }.minByOrNull(::acc)?.let { return it }
+        lastKnown.filter { ageMs(it) < STALE_MS && acc(it) <= goodMetres }.minByOrNull(::acc)?.let { return it }
 
         val got = Channel<Location?>(Channel.UNLIMITED)
         var best: Location? = null
@@ -76,7 +89,8 @@ object PhoneLocation {
         } finally {
             signals.forEach { it.cancel() }
         }
-        return best ?: lastKnown.filter { ageMs(it) < 600_000 }.minByOrNull(::acc)
+        // Only a fix from the last 2 minutes may stand in for a fresh one; an older one may be from the road.
+        return best ?: lastKnown.filter { ageMs(it) < STALE_MS }.minByOrNull(::acc)
     }
 }
 

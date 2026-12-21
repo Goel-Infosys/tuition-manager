@@ -61,7 +61,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         e: EnrolmentEntity, courseName: String, slots: List<TuitionRepository.SlotInput>, done: () -> Unit,
     ) = viewModelScope.launch {
         val course = repo.courseByNameOrNew(courseName, e.feeType, e.amountPaise)
-        repo.saveEnrolment(e.copy(courseId = course.id), slots)
+        val before = snapshot.value?.enrolmentById?.get(e.id)
+        if (before != null && before.status != "active" && e.status == "active") {
+            // BR-17: started again after a break. The old course stays as it was (with any money still owed);
+            // a new one starts now, so the months in between are not charged.
+            val start = repo.restartEnrolment(before, e.copy(courseId = course.id), slots)
+            toast("Started again from ${com.goelinfosys.tuitionmanager.core.Dates.show(start)}. The break is not charged.")
+        } else {
+            repo.saveEnrolment(e.copy(courseId = course.id), slots)
+        }
         done()
     }
 

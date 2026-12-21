@@ -167,6 +167,26 @@ class TuitionRepository(private val db: AppDatabase) {
     }
 
     /**
+     * BR-17: restarts a stopped course as a new enrolment from [FeeEngine.restartOn], with the edited fee and
+     * days. The stopped one is left untouched. A student who had left or completed becomes active again.
+     * Returns the new start date.
+     */
+    suspend fun restartEnrolment(old: EnrolmentEntity, edited: EnrolmentEntity, slots: List<SlotInput>): LocalDate =
+        db.withTransaction {
+            val now = Dates.nowUtc()
+            val start = FeeEngine.restartOn(old.endOn?.let(LocalDate::parse), LocalDate.parse(edited.startOn), Dates.today())
+            val fresh = edited.copy(
+                id = Ids.new(), status = "active", startOn = start.toString(), endOn = null, feesFrom = null,
+                createdAt = now, updatedAt = now,
+            )
+            saveEnrolment(fresh, slots)
+            db.students().get(old.studentId)?.takeIf { it.status != "active" }?.let {
+                db.students().upsert(it.copy(status = "active", updatedAt = now))
+            }
+            start
+        }
+
+    /**
      * Saves a student. When a student leaves or completes, their running courses end today too,
      * so no more classes are planned and no more fees are charged (FR-03).
      */

@@ -232,6 +232,13 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
         if (existing != null) {
             Text("Status", style = MaterialTheme.typography.labelLarge)
             Segmented(listOf("active" to "Active", "completed" to "Completed", "left" to "Stopped"), status) { status = it }
+            // BR-17: starting a stopped course again does not charge the break.
+            AnimatedVisibility(existing.status != "active" && status == "active") {
+                Text(
+                    "This course starts again from today (or the start date above, if later). The months it was stopped are not charged.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         Button(
