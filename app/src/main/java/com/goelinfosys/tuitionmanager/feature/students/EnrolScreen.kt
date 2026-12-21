@@ -1,5 +1,7 @@
 package com.goelinfosys.tuitionmanager.feature.students
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
@@ -111,6 +113,8 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
     var feesFrom by remember { mutableStateOf(existing?.feesFrom?.let(LocalDate::parse)) }
     var feeFrom by remember { mutableStateOf<LocalDate?>(null) }
     var saving by remember { mutableStateOf(false) }
+    val failures by vm.failures.collectAsState()
+    LaunchedEffect(failures) { saving = false }
     var confirmDelete by remember { mutableStateOf(false) }
     var pickDate by remember { mutableStateOf<String?>(null) } // "start", "fees" or "feeFrom"
     var pickDue by remember { mutableStateOf(false) }
@@ -127,7 +131,9 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         OutlinedTextField(course, { course = it }, label = { Text("Course or subject *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        val suggestions = snap.courses.map { it.name }.filter { it != course && (course.isBlank() || it.contains(course, true)) }.take(6)
+        // E7: only courses some student is (or was) enrolled in; ones left over from deleted courses are not offered.
+        val inUse = snap.enrolments.map { it.courseId }.toSet()
+        val suggestions = snap.courses.filter { it.id in inUse }.map { it.name }.distinct().filter { it != course && (course.isBlank() || it.contains(course, true)) }.take(6)
         if (suggestions.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             suggestions.forEach { name -> FilterChip(false, { course = name }, label = { Text(name) }) }
         }
@@ -215,7 +221,9 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         times.toSortedMap().forEach { (d, t) ->
-            Row(Modifier.fillMaxWidth().animateContentSize(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            // U6: wraps onto a second line on narrow phones or large text instead of squeezing.
+            FlowRow(Modifier.fillMaxWidth().animateContentSize(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(dayName(d), style = MaterialTheme.typography.titleSmall, modifier = Modifier.width(44.dp))
                 OutlinedButton(onClick = { pickTimeFor = d }) { Icon(Icons.Default.Schedule, null); Text(" ${Dates.showTime(t.start)}") }
                 DurationPicker(t.minutes) { setDay(d, t.copy(minutes = it)) }
@@ -232,6 +240,12 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
                     }
                 }
             }
+        }
+        // D11: a class must end the same day; one running past midnight would break the timetable.
+        val pastMidnight = times.values.any { it.start.toSecondOfDay() + it.minutes * 60 > 24 * 3600 }
+        if (pastMidnight) {
+            Text("A class must end by midnight. Choose an earlier start or a shorter class.",
+                color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
         AnimatedVisibility(clashes.isNotEmpty()) {
             Card(colors = CardDefaults.cardColors(containerColor = StatusColors.overdue.copy(alpha = 0.1f))) {
@@ -272,7 +286,7 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
         }
 
         Button(
-            enabled = !saving && course.isNotBlank() && amountPaise != null && amountPaise > 0,
+            enabled = !saving && !pastMidnight && course.isNotBlank() && amountPaise != null && amountPaise > 0,
             onClick = {
                 saving = true
                 val e = (existing ?: EnrolmentEntity(id = Ids.new(), studentId = studentId, courseId = "", feeType = feeType,

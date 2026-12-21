@@ -117,6 +117,7 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues)
     var resumed by remember { mutableStateOf(0) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { resumed++; onPauseOrDispose { } }
     var confirmRestore by remember { mutableStateOf<android.net.Uri?>(null) }
+    var confirmUndo by remember { mutableStateOf(false) }
     var driveBusy by remember { mutableStateOf(false) }
     var driveFiles by remember { mutableStateOf<List<DriveFile>?>(null) }
     var confirmDrive by remember { mutableStateOf<DriveFile?>(null) }
@@ -266,7 +267,14 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues)
             Text("Save a backup file to Files or a pen drive. Restore it on any phone.", style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { exportLauncher.launch("tuition-backup-${Dates.today()}.zip") }) { Text("Back up now") }
-                OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }) { Text("Restore") }
+                OutlinedButton(onClick = { importLauncher.launch(arrayOf("*/*")) }) { Text("Restore") }
+            }
+        }
+        // E2: after a restore, the data from just before it can be put back.
+        if (BackupManager.beforeRestoreFile(ctx).exists()) {
+            SettingsCard("Undo last restore") {
+                Text("Puts back the data that was on this phone before the last restore.", style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = { confirmUndo = true }) { Text("Undo last restore") }
             }
         }
         Text("Tuition Manager ${BuildConfig.VERSION_NAME} · Free and open source (Apache 2.0) · Goel Infosys, Lucknow",
@@ -294,7 +302,7 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues)
         AlertDialog(
             onDismissRequest = { confirmDrive = null },
             title = { Text("Restore this backup?") },
-            text = { Text("All data on this phone will be replaced by the backup from ${Dates.showStamp(f.createdTime)}. This cannot be undone.") },
+            text = { Text("All data on this phone will be replaced by the backup from ${Dates.showStamp(f.createdTime)}. A copy of your current data is kept, so you can undo it from Settings.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDrive = null
@@ -305,18 +313,38 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues)
                         if (ok) {
                             ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
                             Runtime.getRuntime().exit(0)
-                        } else vm.toast("Could not restore that backup")
+                        } else vm.toast(BackupManager.lastError ?: "Could not restore that backup")
                     }
                 }) { Text("Replace my data") }
             },
             dismissButton = { TextButton(onClick = { confirmDrive = null }) { Text("Cancel") } },
         )
     }
+    if (confirmUndo) {
+        AlertDialog(
+            onDismissRequest = { confirmUndo = false },
+            title = { Text("Undo last restore?") },
+            text = { Text("The data now on this phone will be replaced by the data from before the last restore.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmUndo = false
+                    scope.launch {
+                        val ok = runCatching { BackupManager.undoRestore(app) }.getOrDefault(false)
+                        if (ok) {
+                            ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                            Runtime.getRuntime().exit(0)
+                        } else vm.toast(BackupManager.lastError ?: "Could not undo the restore")
+                    }
+                }) { Text("Undo restore") }
+            },
+            dismissButton = { TextButton(onClick = { confirmUndo = false }) { Text("Cancel") } },
+        )
+    }
     confirmRestore?.let { uri ->
         AlertDialog(
             onDismissRequest = { confirmRestore = null },
             title = { Text("Restore this backup?") },
-            text = { Text("All data on this phone will be replaced by the backup. This cannot be undone.") },
+            text = { Text("All data on this phone will be replaced by the backup. A copy of your current data is kept, so you can undo it from Settings.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmRestore = null
@@ -326,7 +354,7 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues)
                             // Start fresh so every screen reads the restored data.
                             ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
                             Runtime.getRuntime().exit(0)
-                        } else vm.toast("That file is not a Tuition Manager backup")
+                        } else vm.toast(BackupManager.lastError ?: "That file is not a Tuition Manager backup")
                     }
                 }) { Text("Replace my data") }
             },

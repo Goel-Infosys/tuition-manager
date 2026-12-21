@@ -1,5 +1,6 @@
 package com.goelinfosys.tuitionmanager.feature.students
 
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,6 +48,8 @@ fun StudentEditScreen(
     deleted: () -> Unit = {}, done: (String) -> Unit,
 ) {
     var saving by remember { mutableStateOf(false) }
+    val failures by vm.failures.collectAsState()
+    LaunchedEffect(failures) { saving = false }
     var confirmDelete by remember { mutableStateOf(false) }
     var base by remember { mutableStateOf<StudentEntity?>(null) }
     LaunchedEffect(studentId) {
@@ -62,6 +65,7 @@ fun StudentEditScreen(
     var address by remember(s.id) { mutableStateOf(s.address) }
     var notes by remember(s.id) { mutableStateOf(s.notes) }
     var status by remember(s.id) { mutableStateOf(s.status) }
+    var joined by remember(s.id) { mutableStateOf(java.time.LocalDate.parse(s.joinedOn)) }
 
     Column(
         Modifier.fillMaxSize().consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState())
@@ -70,9 +74,9 @@ fun StudentEditScreen(
     ) {
         OutlinedTextField(name, { name = it }, label = { Text("Name *") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
-        OutlinedTextField(mobile, { mobile = it.filter(Char::isDigit).take(10) }, label = { Text("Mobile") }, singleLine = true,
+        OutlinedTextField(mobile, { mobile = com.goelinfosys.tuitionmanager.core.Phones.clean(it) }, label = { Text("Mobile") }, singleLine = true,
             modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-        OutlinedTextField(parent, { parent = it.filter(Char::isDigit).take(10) }, label = { Text("Parent's mobile") }, singleLine = true,
+        OutlinedTextField(parent, { parent = com.goelinfosys.tuitionmanager.core.Phones.clean(it) }, label = { Text("Parent's mobile") }, singleLine = true,
             modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
         // FR-68: type, or pick from values used before (most used first).
         SuggestField(school, { school = it }, "School or college", usedBefore(snap.students.map { it.schoolCollege }), Modifier.fillMaxWidth(),
@@ -82,6 +86,9 @@ fun StudentEditScreen(
             SuggestField(board, { board = it }, "Board / university", usedBefore(snap.students.map { it.board }), Modifier.weight(1f),
                 KeyboardOptions(capitalization = KeyboardCapitalization.Characters))
         }
+        // D10: the real joining date, for old students entered later.
+        com.goelinfosys.tuitionmanager.ui.components.DateButton("Joined on", joined, { joined = it }, Modifier.fillMaxWidth(),
+            latest = com.goelinfosys.tuitionmanager.core.Dates.today())
         OutlinedTextField(address, { address = it }, label = { Text("Address") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
         OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
         if (studentId != null) {
@@ -95,7 +102,7 @@ fun StudentEditScreen(
         Button(
             onClick = {
                 val out = s.copy(name = name.trim(), mobile = mobile, parentMobile = parent, schoolCollege = school.trim(),
-                    classYear = cls.trim(), board = board.trim(), address = address.trim(), notes = notes.trim(), status = status)
+                    classYear = cls.trim(), board = board.trim(), address = address.trim(), notes = notes.trim(), status = status, joinedOn = joined.toString())
                 saving = true
                 vm.saveStudent(out) { done(out.id) }
             },
@@ -160,7 +167,7 @@ private fun SuggestField(
                     Icon(if (open && shown.isNotEmpty()) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown, "Show earlier entries")
                 }
             },
-            modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) open = false },
+            modifier = Modifier.fillMaxWidth().onFocusChanged { open = it.isFocused },
         )
         DropdownMenu(
             expanded = open && shown.isNotEmpty(),

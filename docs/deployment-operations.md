@@ -68,7 +68,7 @@ versionName follows MAJOR.MINOR.PATCH and the Git tag. versionCode = MAJOR*10000
 
 ## 6. Backup and restore
 
-Teachers back up from Settings > Backup (FR-64). Daily auto backup keeps the last 7 (FR-65). Google Drive backup (FR-67): Settings > Google Drive backup, sign in once; a file a day, last 7 kept, restore from the list. If Drive sign-in fails with "developer error" (code 10), the package/SHA-1 pair is missing in section 3a. Restore replaces all data after a confirmation.
+Teachers back up from Settings > Backup (FR-64). Daily auto backup keeps the last 7 (FR-65). Google Drive backup (FR-67): Settings > Google Drive backup, sign in once; a file a day, last 7 kept, restore from the list. If Drive sign-in fails with "developer error" (code 10), the package/SHA-1 pair is missing in section 3a. Restore replaces all data after a confirmation. Before replacing, it checks the backup database (opens, PRAGMA integrity_check is ok, has the app tables, user_version not newer than the app) and writes the current data to files/before-restore.zip; Settings > Undo last restore puts that back (E2).
 
 ## 7. Support
 

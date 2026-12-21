@@ -37,7 +37,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toast(text: String) { _messages.tryEmit(text) }
 
-    fun updateSettings(change: (Settings) -> Settings) = viewModelScope.launch {
+    /**
+     * E3: a failed save shows a message instead of closing the app. [failures] goes up by one each time, so
+     * screens can turn their Save button back on.
+     */
+    val failures = kotlinx.coroutines.flow.MutableStateFlow(0)
+    private val errors = kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+        android.util.Log.w("TuitionManager", "Save failed", e)
+        failures.value += 1
+        toast("Could not save. Please try again." + (e.message?.takeIf { it.length < 80 }?.let { " ($it)" } ?: ""))
+    }
+
+    fun updateSettings(change: (Settings) -> Settings) = viewModelScope.launch(errors) {
         val before = app.settings.current()
         app.settings.update(change)
         val after = app.settings.current()
@@ -48,10 +59,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         // Fix data left by older versions (overlapping class days, courses of students who left).
-        viewModelScope.launch { runCatching { repo.repairData() } }
+        viewModelScope.launch(errors) { runCatching { repo.repairData() } }
     }
 
-    fun saveStudent(s: StudentEntity, done: () -> Unit = {}) = viewModelScope.launch {
+    fun saveStudent(s: StudentEntity, done: () -> Unit = {}) = viewModelScope.launch(errors) {
         val before = snapshot.value?.studentById?.get(s.id)
         val running = snapshot.value?.enrolments?.count { it.studentId == s.id && it.status == "active" } ?: 0
         repo.saveStudent(s)
@@ -63,7 +74,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun saveEnrolment(
         e: EnrolmentEntity, courseName: String, slots: List<TuitionRepository.SlotInput>, feeFrom: LocalDate?, done: () -> Unit,
-    ) = viewModelScope.launch {
+    ) = viewModelScope.launch(errors) {
         val course = repo.courseByNameOrNew(courseName, e.feeType, e.amountPaise)
         val snap = snapshot.value
         val before = snap?.enrolmentById?.get(e.id)
@@ -85,23 +96,23 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         done()
     }
 
-    fun deleteEnrolment(id: String, done: () -> Unit) = viewModelScope.launch {
+    fun deleteEnrolment(id: String, done: () -> Unit) = viewModelScope.launch(errors) {
         repo.deleteEnrolment(id); toast("Course deleted"); done()
     }
 
-    fun deleteStudent(id: String, done: () -> Unit) = viewModelScope.launch {
+    fun deleteStudent(id: String, done: () -> Unit) = viewModelScope.launch(errors) {
         repo.deleteStudent(id); toast("Student deleted"); done()
     }
 
-    fun mark(dc: DayClass, status: String) = viewModelScope.launch { repo.mark(dc, status) }
+    fun mark(dc: DayClass, status: String) = viewModelScope.launch(errors) { repo.mark(dc, status) }
 
-    fun unmark(dc: DayClass) = viewModelScope.launch { dc.sessionId?.let { repo.unmark(it) } }
+    fun unmark(dc: DayClass) = viewModelScope.launch(errors) { dc.sessionId?.let { repo.unmark(it) } }
 
-    fun addExtra(enrolmentId: String, on: LocalDate, start: LocalTime, end: LocalTime) = viewModelScope.launch {
+    fun addExtra(enrolmentId: String, on: LocalDate, start: LocalTime, end: LocalTime) = viewModelScope.launch(errors) {
         repo.addExtraClass(enrolmentId, on, start, end); toast("Extra class added")
     }
 
-    fun setPlace(enrolmentId: String, lat: Double, lng: Double) = viewModelScope.launch {
+    fun setPlace(enrolmentId: String, lat: Double, lng: Double) = viewModelScope.launch(errors) {
         repo.setPlace(enrolmentId, lat, lng); toast("Place saved for automatic attendance")
     }
 
@@ -109,17 +120,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         studentId: String, amount: Long, mode: String, on: LocalDate, note: String,
         forEnrolmentId: String?, forPeriod: LocalDate?, done: () -> Unit,
     ) =
-        viewModelScope.launch {
+        viewModelScope.launch(errors) {
             val receipt = repo.recordPayment(studentId, amount, mode, on, note, forEnrolmentId, forPeriod)
             toast("Saved. Receipt $receipt")
             done()
         }
 
-    fun setPaymentFor(id: String, enrolmentId: String?, period: LocalDate?) = viewModelScope.launch {
+    fun setPaymentFor(id: String, enrolmentId: String?, period: LocalDate?) = viewModelScope.launch(errors) {
         repo.setPaymentFor(id, enrolmentId, period); toast("Payment moved")
     }
 
-    fun cancelPayment(id: String, reason: String) = viewModelScope.launch {
+    fun cancelPayment(id: String, reason: String) = viewModelScope.launch(errors) {
         repo.cancelPayment(id, reason); toast("Receipt cancelled")
     }
 }

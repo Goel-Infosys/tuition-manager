@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -51,6 +52,8 @@ fun FeesScreen(vm: AppViewModel, snap: Snapshot, padding: PaddingValues, openStu
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var payFor by remember { mutableStateOf<Pair<String, Long>?>(null) }
     var cancelId by remember { mutableStateOf<String?>(null) }
+    var search by rememberSaveable { mutableStateOf("") }
+    var month by rememberSaveable { mutableStateOf<String?>(null) }
     val today = Dates.today()
 
     Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
@@ -90,9 +93,33 @@ fun FeesScreen(vm: AppViewModel, snap: Snapshot, padding: PaddingValues, openStu
                 }
             }
         } else {
+            // U8: find a payment by name or receipt number, and by month.
+            val months = snap.payments.map { java.time.YearMonth.from(LocalDate.parse(it.paidOn)) }.distinct().sortedDescending()
+            val shown = snap.payments.filter { p ->
+                (month == null || java.time.YearMonth.from(LocalDate.parse(p.paidOn)).toString() == month) &&
+                    (search.isBlank() || snap.nameOf(p.studentId).contains(search.trim(), true) || p.receiptNo.contains(search.trim()))
+            }
             LazyColumn(contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, bottom), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (snap.payments.isEmpty()) item { EmptyState(Icons.AutoMirrored.Filled.ReceiptLong, "No payments yet", "Payments you record show here.") }
-                items(snap.payments, key = { it.id }) { p ->
+                else item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.OutlinedTextField(search, { search = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                            placeholder = { Text("Search name or receipt") },
+                            leadingIcon = { androidx.compose.material3.Icon(Icons.Default.Search, null) })
+                        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            item { androidx.compose.material3.FilterChip(month == null, { month = null }, label = { Text("All") }) }
+                            items(months) { m ->
+                                androidx.compose.material3.FilterChip(month == m.toString(), { month = m.toString() },
+                                    label = { Text(Dates.showMonth(m)) })
+                            }
+                        }
+                        if (month != null || search.isNotBlank()) {
+                            Text("${shown.count { it.cancelledOn == null }} payments · ${Money.rupees(shown.filter { it.cancelledOn == null }.sumOf { it.amountPaise })}",
+                                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                items(shown, key = { it.id }) { p ->
                     // A deleted student's receipts stay, under their name (BR-02); there is no page to open.
                     val name = snap.nameOf(p.studentId)
                     val cancelled = p.cancelledOn != null
@@ -103,6 +130,13 @@ fun FeesScreen(vm: AppViewModel, snap: Snapshot, padding: PaddingValues, openStu
                                 Text(name, style = MaterialTheme.typography.titleSmall)
                                 Text("${p.receiptNo} · ${Dates.show(LocalDate.parse(p.paidOn))} · ${p.mode.uppercase()}",
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                // BR-20: the fees this payment paid.
+                                if (!cancelled && p.studentId in snap.studentById) {
+                                    snap.ledgerFor(p.studentId, today).covers[p.id]?.let { list ->
+                                        Text("For " + list.joinToString(", ") { it.label }, style = MaterialTheme.typography.bodySmall,
+                                            color = StatusColors.held, maxLines = 2)
+                                    }
+                                }
                             }
                             Text(Money.rupees(p.amountPaise), style = MaterialTheme.typography.titleMedium,
                                 textDecoration = if (cancelled) TextDecoration.LineThrough else null)

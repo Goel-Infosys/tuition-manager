@@ -14,18 +14,8 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 
-/** FR-68: what a new student or course starts with. */
-data class StudentDefaults(val school: String, val classYear: String, val board: String)
+/** FR-68: what a new course starts with. */
 data class EnrolDefaults(val feeType: String?, val billing: String?, val amountPaise: Long?, val mode: String?, val minutes: Int?)
-
-fun Snapshot.studentDefaults(): StudentDefaults {
-    val live = students.filter { it.status == "active" }.ifEmpty { students }
-    return StudentDefaults(
-        Suggest.mostUsed(live.map { it.schoolCollege }) ?: "",
-        Suggest.mostUsed(live.map { it.classYear }) ?: "",
-        Suggest.mostUsed(live.map { it.board }) ?: "",
-    )
-}
 
 fun Snapshot.enrolDefaults(): EnrolDefaults {
     val live = enrolments.filter { it.status == "active" }.ifEmpty { enrolments }
@@ -82,7 +72,7 @@ fun Snapshot.monthStats(month: YearMonth): MonthStats = Summary.of(
 fun Snapshot.pendingAt(month: YearMonth, today: LocalDate): Long {
     val at = minOf(month.atEndOfMonth(), today)
     // Students who left still count while they owe money.
-    return students.sumOf { ledgerFor(it.id, at).duePaise }
+    return students.sumOf { ledgerFor(it.id, at, paidUpTo = at).duePaise }
 }
 
 /** Collected per student in [month], largest first. */

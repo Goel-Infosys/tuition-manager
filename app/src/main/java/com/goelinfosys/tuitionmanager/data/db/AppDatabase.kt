@@ -11,7 +11,7 @@ import androidx.room.RoomDatabase
         StudentEntity::class, CourseEntity::class, EnrolmentEntity::class,
         ScheduleSlotEntity::class, ClassSessionEntity::class, PaymentEntity::class,
     ],
-    version = 3,
+    version = AppDatabase.VERSION,
     exportSchema = true,
     // 1 -> 2: enrolment.placeSavedAt, enrolment.feesFrom (BR-13).
     // 2 -> 3: payment.forPeriod (BR-20, which fee a payment is for).
@@ -27,6 +27,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val FILE_NAME = "tuition.db"
+        const val VERSION = 3
 
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, FILE_NAME)

@@ -76,9 +76,13 @@ data class Snapshot(
         }
     }
 
-    fun ledgerFor(studentId: String, today: LocalDate): Ledger = FeeEngine.ledger(
+    /** [today] is the day the ledger is for; with [paidUpTo], later payments are left out (F12, past months). */
+    fun ledgerFor(studentId: String, today: LocalDate, paidUpTo: LocalDate? = null): Ledger =
+        ledgerCache.getOrPut(Triple(studentId, today, paidUpTo)) { ledgerUncached(studentId, today, paidUpTo) }
+
+    private fun ledgerUncached(studentId: String, today: LocalDate, paidUpTo: LocalDate?): Ledger = FeeEngine.ledger(
         chargesFor(studentId, today),
-        activePayments.filter { it.studentId == studentId }
+        activePayments.filter { it.studentId == studentId && (paidUpTo == null || !LocalDate.parse(it.paidOn).isAfter(paidUpTo)) }
             .map { PaymentIn(it.id, LocalDate.parse(it.paidOn), it.amountPaise, it.enrolmentId, it.forPeriod?.let(LocalDate::parse)) },
         today,
     )
@@ -118,7 +122,11 @@ data class Snapshot(
         }
     }
 
-    fun classesOn(day: LocalDate): List<DayClass> = ScheduleEngine.classesOn(day, domainSlots, marked)
+    // E4: a snapshot never changes, so each day's classes and each ledger are worked out once and kept.
+    private val dayCache = java.util.concurrent.ConcurrentHashMap<LocalDate, List<DayClass>>()
+    private val ledgerCache = java.util.concurrent.ConcurrentHashMap<Triple<String, LocalDate, LocalDate?>, Ledger>()
+
+    fun classesOn(day: LocalDate): List<DayClass> = dayCache.getOrPut(day) { ScheduleEngine.classesOn(day, domainSlots, marked) }
 
     /**
      * FR-71: planned classes of the last [days] days (not today) that were never marked, oldest first.
@@ -170,8 +178,23 @@ class TuitionRepository(private val db: AppDatabase) {
      */
     suspend fun saveEnrolment(e: EnrolmentEntity, slots: List<SlotInput>) = db.withTransaction {
         val now = Dates.nowUtc()
-        val isNew = db.enrolments().get(e.id) == null
+        val before = db.enrolments().get(e.id)
+        val isNew = before == null
         db.enrolments().upsert(e.copy(updatedAt = now))
+        // D14: a corrected start date moves the class days with it, so no classes show before the start
+        // (moved later) and the first weeks are not missing (moved earlier).
+        if (before != null && before.startOn != e.startOn) {
+            val oldStart = LocalDate.parse(before.startOn)
+            val newStart = LocalDate.parse(e.startOn)
+            db.slots().allNow().filter { it.enrolmentId == e.id }.forEach { sl ->
+                val vf = LocalDate.parse(sl.validFrom)
+                val vt = sl.validTo?.let(LocalDate::parse)
+                when {
+                    vt != null && vt.isBefore(newStart) -> db.slots().upsert(sl.copy(isDeleted = true, updatedAt = now))
+                    vf.isBefore(newStart) || vf == oldStart -> db.slots().upsert(sl.copy(validFrom = newStart.toString(), updatedAt = now))
+                }
+            }
+        }
         val open = db.slots().openFor(e.id)
         val same = open.map { Triple(it.weekday, it.startTime, it.endTime) }.toSet() ==
             slots.map { Triple(it.weekday, it.start.toString(), it.end.toString()) }.toSet()

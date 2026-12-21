@@ -41,9 +41,12 @@ import com.goelinfosys.tuitionmanager.ui.theme.MoneyStyle
 /** Rupee amount that counts up when it changes. */
 @Composable
 fun AnimatedMoney(paise: Long, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface) {
-    val anim = remember { Animatable(0f) }
-    LaunchedEffect(paise) { anim.animateTo(paise.toFloat(), tween(700, easing = FastOutSlowInEasing)) }
-    Text(Money.rupees(anim.value.toLong()), style = MoneyStyle, color = color, modifier = modifier)
+    // U13: starts at the amount (no count up from zero on every screen); animates only when it changes.
+    // Counted in rupees, so large totals stay exact in a Float.
+    val anim = remember { Animatable(paise / 100f) }
+    LaunchedEffect(paise) { anim.animateTo(paise / 100f, tween(700, easing = FastOutSlowInEasing)) }
+    val shown = if (anim.isRunning) (anim.value * 100).toLong() else paise
+    Text(Money.rupees(shown), style = MoneyStyle, color = color, modifier = modifier)
 }
 
 @Composable

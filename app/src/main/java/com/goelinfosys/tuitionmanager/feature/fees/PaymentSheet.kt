@@ -1,5 +1,7 @@
 package com.goelinfosys.tuitionmanager.feature.fees
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -55,6 +57,8 @@ fun PaymentSheet(vm: AppViewModel, snap: Snapshot, studentId: String, suggestedP
     var pickDate by remember { mutableStateOf(false) }
     // D2: one tap, one receipt. The button stays off while the payment is being saved.
     var saving by remember { mutableStateOf(false) }
+    val failures by vm.failures.collectAsState()
+    LaunchedEffect(failures) { saving = false }
     val paise = Money.toPaise(amount)
     // BR-20: which fee this payment is for. Starts on the oldest unpaid fee; the teacher can change it.
     val today = Dates.today()
