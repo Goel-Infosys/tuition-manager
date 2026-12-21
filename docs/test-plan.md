@@ -49,6 +49,12 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-27 | December with payments, held/absent/off classes, one new student | FR-70 | Figures match; change from November in % | Automated |
 | TC-28 | Add a 4th student after 3 from the same school | FR-68 | School, class, board filled in | |
 | TC-29 | Tap Paid on a fee reminder on Home | FR-69 | Payment sheet opens with the due amount | |
+| TC-30 | Edit a course's days, then open a past day of last week in Timetable | FR-11 | No crash; last week shows the old days only, this week the new ones | Automated (engine) |
+| TC-31 | Open an older install whose course was edited before v0.2.2 | FR-11 | Past weeks show each class once; repaired on start | Automated (engine) |
+| TC-32 | Set a student with a running monthly course to Left, owing one month | FR-03, FR-33 | Message "Their course is stopped too"; no more classes or fees; still on Dues as "(left)" | |
+| TC-33 | Leave yesterday's class unmarked; open Home | FR-71 | Shown under Not marked yet with yesterday's date; one tap marks it and it leaves the list | Automated (engine) |
+| TC-34 | Add a new student and save | S-06 | Add course opens; Back shows the student's profile | |
+| TC-35 | Android 13+, reminders on, notifications not yet allowed; open the app | FR-34 | Android asks to allow notifications | |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 
 ## 4. Database and data tests

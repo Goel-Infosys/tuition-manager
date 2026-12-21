@@ -66,6 +66,9 @@ interface SlotDao {
     @Upsert
     suspend fun upsert(s: ScheduleSlotEntity)
 
+    @Query("SELECT * FROM schedule_slot WHERE enrolmentId = :enrolmentId AND validTo IS NULL AND isDeleted = 0")
+    suspend fun openFor(enrolmentId: String): List<ScheduleSlotEntity>
+
     @Query("UPDATE schedule_slot SET validTo = :to, updatedAt = :now WHERE enrolmentId = :enrolmentId AND validTo IS NULL AND isDeleted = 0")
     suspend fun closeAll(enrolmentId: String, to: String, now: String)
 }

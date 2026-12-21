@@ -13,6 +13,7 @@
 | Version | Date | Changes | By |
 |---|---|---|---|
 | 0.1 | 19-12-2026 | First draft from the first request. Decided: v1 is single user, offline | Ankur / Claude |
+| 0.7 | 21-12-2026 | Fixes from the 20-12 app review, picked by Ankur: a course edit keeps past class days (FR-11), a student who leaves or completes ends their running courses (FR-03), money owed by students who left stays on the dues list and reminders (FR-33, FR-34), Home lists past classes not marked yet (FR-71), Home shows today's classes higher, a new student goes straight to Add course, the app asks for notification permission on Android 13+ (FR-34) | Ankur / Claude |
 | 0.6 | 20-12-2026 | Smart features Ankur picked: smart defaults (FR-68), Today screen with one-tap Paid and smart reminders (FR-69, BR-14 to BR-16), monthly summary (FR-70). Voice entry was offered and not taken | Ankur / Claude |
 | 0.5 | 20-12-2026 | FR-67: daily backup to the teacher's own Google Drive (Ankur chose "daily file in a Drive folder"). Internet is now used for this one feature only | Ankur / Claude |
 | 0.4 | 20-12-2026 | FR-11: each class day can have its own time and length (Ankur) | Ankur / Claude |
@@ -67,7 +68,7 @@ Priority: M = must have, S = should have, C = could have
 |---|---|---|
 | FR-01 | Add, edit and search students: name, photo, mobile, parent's mobile, school or college, class or year, board or university, joining date | M |
 | FR-02 | Student profile shows courses, schedule, classes taken, attendance %, fees paid and due, in one screen | M |
-| FR-03 | Mark a student as left or completed; they stay in history but leave active lists | M |
+| FR-03 | Mark a student as left or completed; they stay in history but leave active lists. Their running courses end that day too, so no more classes are planned and no more fees are charged. Money they still owe stays on the dues list | M |
 | FR-04 | Call a student or parent from the profile | S |
 
 ### 3.2 Courses and schedules
@@ -75,7 +76,7 @@ Priority: M = must have, S = should have, C = could have
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-10 | Courses with name, level (school class or college year), fee, fee type: monthly, full course (paid at once or in parts), or per class and syllabus topics | M |
-| FR-11 | Each enrolment has its own schedule: days of week, and for each day its own start time and length; mode (home visit, at teacher's place, online) | M |
+| FR-11 | Each enrolment has its own schedule: days of week, and for each day its own start time and length; mode (home visit, at teacher's place, online). A new course's days apply from its start date. A change to an existing course's days or times applies from today (or the start date, if later); past days keep the old schedule. Days set and corrected on the same day are simply replaced | M |
 | FR-12 | Warn when a new schedule clashes with another student's class | M |
 | FR-13 | Mark syllabus topics completed per student, with a short note of what was taught | S |
 | FR-14 | Weekly timetable view of all classes | M |
@@ -98,8 +99,8 @@ Priority: M = must have, S = should have, C = could have
 | FR-36 | Per class fee: amount due is worked out from classes attended (or held, if the teacher chooses), shown as a running balance | M |
 | FR-31 | Record a payment in a few taps: amount, date (today by default, any past date for old payments, no future dates), mode (cash default, UPI, bank), note | M |
 | FR-32 | Each payment gets a running receipt number for Ankur's record; nothing is sent to the student | M |
-| FR-33 | Dues list: who owes what, how many days late | M |
-| FR-34 | Fee reminders as a daily notification on the teacher's phone at a chosen hour: fees due today, overdue fees, and per class prepaid advances running low. Nothing is sent to students or parents | M |
+| FR-33 | Dues list: who owes what, how many days late. Students who left or completed stay on it while they owe money, marked "(left)" or "(completed)" | M |
+| FR-34 | Fee reminders as a daily notification on the teacher's phone at a chosen hour: fees due today, overdue fees, and per class prepaid advances running low. Nothing is sent to students or parents. On Android 13 and newer the app asks for notification permission when it opens, and Settings shows a warning with an "Allow notifications" button if notifications are blocked | M |
 | FR-37 | Each enrolment is prepaid or postpaid, for every fee type (BR-08) | M |
 | FR-38 | "Count fees from" date for a student who was already studying before the app was used (BR-13) | M |
 | FR-35 | Edit or cancel a receipt with a reason; cancelled receipts stay visible | M |
@@ -131,6 +132,7 @@ Priority: M = must have, S = should have, C = could have
 | FR-65 | Automatic daily backup to phone storage, last 7 kept | S |
 | FR-68 | Smart defaults: a new student starts with the school, class and board used most among active students; a new course starts with the fee type, prepaid/postpaid, fee, place and class length used most. When a day is ticked (new course) or clashes, free start times on that day are offered, nearest the hours the teacher usually teaches | M |
 | FR-69 | Home works as a Today screen: today's classes with one-tap Held/Absent/Off, fee reminders with one-tap Paid (amount filled in), and a "Needs attention" list: dues building up (BR-16), late payers (BR-14), often absent (BR-15). The daily reminder notification adds dues building up every day, and late payers and frequent absence on Mondays only. Teacher only | M |
+| FR-71 | Home lists "Not marked yet": planned classes from the last 14 days (not today) that nobody marked, oldest first, three shown with "Show all". Classes before the course was added to the app are not listed. Each can be marked in one tap | M |
 | FR-70 | Monthly summary: collected, pending, classes taken, hours taught, absent/off, new students, each compared with the month before; collected per student; move back through past months | M |
 | FR-67 | Daily backup to Google Drive: teacher signs in once in Settings; each day a backup file goes to a "Tuition Manager backups" folder in their Drive, last 7 kept; Back up now and Restore from Drive buttons; a notification if Google asks to sign in again | M |
 

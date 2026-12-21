@@ -47,7 +47,8 @@ object ScheduleEngine {
      */
     fun classesOn(day: LocalDate, slots: List<Slot>, sessions: List<MarkedSession>): List<DayClass> {
         val marked = sessions.filter { it.on == day }
-        val planned = slots.filter { slotActiveOn(it, day) }.map { s ->
+        // One planned class per enrolment and start time, even if two slots overlap by mistake.
+        val planned = slots.filter { slotActiveOn(it, day) }.distinctBy { it.enrolmentId to it.start }.map { s ->
             val m = marked.firstOrNull { it.enrolmentId == s.enrolmentId && it.start == s.start && !it.isExtra }
             DayClass(s.enrolmentId, day, s.start, s.end, m?.id, m?.status, false)
         }
@@ -66,4 +67,50 @@ object ScheduleEngine {
                 it.start < candidate.end && candidate.start < it.end &&
                 (it.validTo == null || !it.validTo.isBefore(candidate.validFrom))
         }
+
+    /**
+     * First day of a new set of class days. A new course uses its start date, so past classes of a
+     * student already studying can be marked. An edited course uses today (or the start date, if later),
+     * so classes already past keep the old days and times.
+     */
+    fun newSlotsFrom(isNewCourse: Boolean, startOn: LocalDate, today: LocalDate): LocalDate =
+        if (isNewCourse) startOn else maxOf(today, startOn)
+
+    /** A stored slot with what is needed to repair its dates. createdAt is UTC ISO 8601. */
+    data class SlotDates(val id: String, val enrolmentId: String, val validFrom: LocalDate, val validTo: LocalDate?, val createdAt: String)
+
+    /**
+     * Repair for slots saved before v0.2.2: an edit closed the old slots at yesterday but started the new
+     * ones at the course start, so both ran on past days. A slot made after an older slot of the same
+     * course was closed starts the day after that close. Returns slot id to corrected valid-from date.
+     */
+    fun repairSlotDates(slots: List<SlotDates>): Map<String, LocalDate> {
+        val out = mutableMapOf<String, LocalDate>()
+        slots.groupBy { it.enrolmentId }.values.forEach { list ->
+            list.forEach { s ->
+                val from = list.filter { o -> o.id != s.id && o.validTo != null && o.createdAt < s.createdAt && !o.validTo.isBefore(s.validFrom) }
+                    .maxOfOrNull { it.validTo!!.plusDays(1) }
+                if (from != null && from.isAfter(s.validFrom)) out[s.id] = from
+            }
+        }
+        return out
+    }
+
+    /**
+     * Planned classes from [from] to [to] that nobody marked, oldest first. A class before the day the
+     * course was added to the app ([addedOn]) is not asked for: it was settled before the app was used.
+     */
+    fun unmarked(
+        from: LocalDate, to: LocalDate, slots: List<Slot>, sessions: List<MarkedSession>, addedOn: Map<String, LocalDate>,
+    ): List<DayClass> {
+        val out = mutableListOf<DayClass>()
+        var d = from
+        while (!d.isAfter(to)) {
+            out += classesOn(d, slots, sessions).filter { c ->
+                c.status == null && !c.isExtra && addedOn[c.enrolmentId]?.let { !d.isBefore(it) } ?: true
+            }
+            d = d.plusDays(1)
+        }
+        return out
+    }
 }

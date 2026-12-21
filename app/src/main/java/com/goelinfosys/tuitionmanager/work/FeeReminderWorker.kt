@@ -15,15 +15,21 @@ import java.time.LocalDate
 
 data class Reminder(val studentId: String, val name: String, val text: String, val duePaise: Long, val daysLate: Long)
 
-/** FR-34 / BR-09: fees due today or overdue, and per class prepaid advances running low. */
+/**
+ * FR-34 / BR-09: fees due today or overdue, and per class prepaid advances running low.
+ * A student who left or completed still shows while they owe money.
+ */
 fun remindersFor(s: Snapshot, today: LocalDate): List<Reminder> =
-    s.students.filter { it.status == "active" }.mapNotNull { st ->
+    s.students.mapNotNull { st ->
         val ledger = s.ledgerFor(st.id, today)
+        val active = st.status == "active"
         if (ledger.duePaise > 0) {
             val late = ledger.daysLate(today)
             val whenText = if (late == 0L) "due today" else "$late days late"
-            Reminder(st.id, st.name, "${st.name}: ${Money.rupees(ledger.duePaise)} $whenText", ledger.duePaise, late)
-        } else {
+            val who = if (active) st.name else "${st.name} (${if (st.status == "left") "left" else "completed"})"
+            Reminder(st.id, st.name, "$who: ${Money.rupees(ledger.duePaise)} $whenText", ledger.duePaise, late)
+        } else if (!active) null
+        else {
             val low = s.enrolments.filter { it.studentId == st.id && it.status == "active" }
                 .any { FeeEngine.needsTopUp(s.planOf(it), ledger) }
             if (low) Reminder(st.id, st.name, "${st.name}: advance running low (${Money.rupees(ledger.advancePaise)} left)", 0, 0)

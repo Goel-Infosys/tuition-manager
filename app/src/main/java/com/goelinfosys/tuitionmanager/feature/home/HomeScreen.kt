@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -30,7 +29,6 @@ import com.goelinfosys.tuitionmanager.data.repo.Snapshot
 import com.goelinfosys.tuitionmanager.data.settings.Settings
 import com.goelinfosys.tuitionmanager.feature.classes.ClassRow
 import com.goelinfosys.tuitionmanager.ui.AppViewModel
-import com.goelinfosys.tuitionmanager.ui.components.AnimatedCount
 import com.goelinfosys.tuitionmanager.ui.components.AnimatedMoney
 import com.goelinfosys.tuitionmanager.ui.components.EmptyState
 import com.goelinfosys.tuitionmanager.ui.components.SectionTitle
@@ -71,6 +69,8 @@ fun HomeScreen(
     val insights = snap.insights(Dates.today())
     val today = Dates.today()
     val classes = snap.classesOn(today)
+    val unmarked = snap.unmarkedBefore(today)
+    var showAllUnmarked by remember { mutableStateOf(false) }
     val monthStart = today.withDayOfMonth(1)
     val collected = snap.activePayments.filter { !LocalDate.parse(it.paidOn).isBefore(monthStart) }.sumOf { it.amountPaise }
     val reminders = remindersFor(snap, today)
@@ -101,14 +101,44 @@ fun HomeScreen(
                 }
             }
         }
+        // Today's classes come right after the two figures, so they are on screen without scrolling.
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard("Classes today", Icons.Default.EventAvailable, MaterialTheme.colorScheme.primary, Modifier.weight(1f)) {
-                    AnimatedCount(classes.size)
+            val marked = classes.count { it.status != null }
+            SectionTitle(
+                if (classes.isEmpty()) "Today's classes"
+                else "Today's classes · $marked of ${classes.size} marked",
+            )
+        }
+        if (classes.isEmpty()) {
+            item { EmptyState(Icons.Default.EventAvailable, "No classes today", "Classes appear here from each student's schedule.") }
+        }
+        items(classes, key = { it.enrolmentId + it.start + (it.sessionId ?: "") }) { dc ->
+            ClassRow(
+                dc, snap,
+                onMark = { vm.mark(dc, it) },
+                onUndo = { vm.unmark(dc) },
+                onOpen = { snap.studentFor(dc.enrolmentId)?.let { openStudent(it.id) } },
+                modifier = Modifier.animateItem(),
+            )
+        }
+        if (unmarked.isNotEmpty()) {
+            // FR-71: earlier classes nobody marked, so none is missed (or left uncharged).
+            item {
+                SectionTitle("Not marked yet · ${unmarked.size}") {
+                    if (unmarked.size > 3) TextButton(onClick = { showAllUnmarked = !showAllUnmarked }) {
+                        Text(if (showAllUnmarked) "Show less" else "Show all")
+                    }
                 }
-                StatCard("Marked", Icons.Default.WbSunny, MaterialTheme.colorScheme.tertiary, Modifier.weight(1f)) {
-                    AnimatedCount(classes.count { it.status != null })
-                }
+            }
+            items(if (showAllUnmarked) unmarked else unmarked.take(3), key = { "u" + it.enrolmentId + it.on + it.start }) { dc ->
+                ClassRow(
+                    dc, snap,
+                    onMark = { vm.mark(dc, it) },
+                    onUndo = {},
+                    onOpen = { snap.studentFor(dc.enrolmentId)?.let { openStudent(it.id) } },
+                    showDate = true,
+                    modifier = Modifier.animateItem(),
+                )
             }
         }
         item {
@@ -116,7 +146,7 @@ fun HomeScreen(
             Card(
                 onClick = openSummary,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
             ) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Insights, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -129,19 +159,6 @@ fun HomeScreen(
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
             }
-        }
-        item { SectionTitle("Today's classes") }
-        if (classes.isEmpty()) {
-            item { EmptyState(Icons.Default.EventAvailable, "No classes today", "Classes appear here from each student's schedule.") }
-        }
-        items(classes, key = { it.enrolmentId + it.start + (it.sessionId ?: "") }) { dc ->
-            ClassRow(
-                dc, snap,
-                onMark = { vm.mark(dc, it) },
-                onUndo = { vm.unmark(dc) },
-                onOpen = { snap.studentFor(dc.enrolmentId)?.let { openStudent(it.id) } },
-                modifier = Modifier.animateItem(),
-            )
         }
         if (insights.isNotEmpty()) {
             // FR-69: patterns worth a look. Teacher only.

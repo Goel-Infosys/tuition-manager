@@ -81,7 +81,8 @@ fun Snapshot.monthStats(month: YearMonth): MonthStats = Summary.of(
 /** Fees due and unpaid at the end of [month] (or today, for the running month). */
 fun Snapshot.pendingAt(month: YearMonth, today: LocalDate): Long {
     val at = minOf(month.atEndOfMonth(), today)
-    return students.filter { it.status == "active" }.sumOf { ledgerFor(it.id, at).duePaise }
+    // Students who left still count while they owe money.
+    return students.sumOf { ledgerFor(it.id, at).duePaise }
 }
 
 /** Collected per student in [month], largest first. */

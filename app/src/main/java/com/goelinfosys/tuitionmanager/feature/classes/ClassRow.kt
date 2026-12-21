@@ -52,6 +52,8 @@ fun ClassRow(
     onUndo: () -> Unit,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Show the day as well as the time, for classes from other days. */
+    showDate: Boolean = false,
 ) {
     val e = snap.enrolmentById[dc.enrolmentId]
     val st = snap.studentFor(dc.enrolmentId)
@@ -83,6 +85,8 @@ fun ClassRow(
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
+                    if (showDate) Text(Dates.showWeekdayShort(dc.on), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(Dates.showTime(dc.start), style = MaterialTheme.typography.labelLarge, color = accent)
                     Text(Dates.showTime(dc.end), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

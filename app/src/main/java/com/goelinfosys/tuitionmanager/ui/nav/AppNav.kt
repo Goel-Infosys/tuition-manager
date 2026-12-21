@@ -76,6 +76,17 @@ fun AppNav(vm: AppViewModel, snap: Snapshot, settings: Settings, startRoute: Str
     val isTab = tabs.any { it.route == route }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
+    // F11: reminders are on from the start, so ask for notification permission (Android 13+) when the app opens.
+    // Android itself stops asking after the teacher says no twice.
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val notifPerm = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { }
+    LaunchedEffect(Unit) {
+        if (settings.remindersOn && android.os.Build.VERSION.SDK_INT >= 33 && !com.goelinfosys.tuitionmanager.work.Notifier.canPost(ctx)) {
+            notifPerm.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     LaunchedEffect(startRoute) { if (startRoute != null && startRoute != "home") nav.navigate(startRoute) }
 
     fun go(r: String) = nav.navigate(r) {
@@ -135,7 +146,8 @@ fun AppNav(vm: AppViewModel, snap: Snapshot, settings: Settings, startRoute: Str
                 val id = e.arguments?.getString("id")
                 StudentEditScreen(vm, snap, id, padding) { savedId ->
                     nav.popBackStack()
-                    if (id == null) nav.navigate("student/$savedId")
+                    // A new student goes straight on to their first course; Back lands on their profile.
+                    if (id == null) { nav.navigate("student/$savedId"); nav.navigate("enrol/$savedId") }
                 }
             }
             composable("enrol/{sid}?eid={eid}") { e ->
