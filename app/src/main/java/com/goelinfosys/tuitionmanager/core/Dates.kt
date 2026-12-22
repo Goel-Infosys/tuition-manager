@@ -12,6 +12,7 @@ object Dates {
     var clock: Clock = Clock.systemDefaultZone()
 
     fun today(): LocalDate = LocalDate.now(clock)
+    fun timeNow(): LocalTime = LocalTime.now(clock)
     fun nowUtc(): String = Instant.now(clock).toString()
 
     private val display = DateTimeFormatter.ofPattern("dd-MM-yyyy", Locale.ENGLISH)

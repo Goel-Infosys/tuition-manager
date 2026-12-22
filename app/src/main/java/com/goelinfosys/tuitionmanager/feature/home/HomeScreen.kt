@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -30,10 +29,8 @@ import com.goelinfosys.tuitionmanager.data.repo.Snapshot
 import com.goelinfosys.tuitionmanager.data.settings.Settings
 import com.goelinfosys.tuitionmanager.feature.classes.ClassRow
 import com.goelinfosys.tuitionmanager.ui.AppViewModel
-import com.goelinfosys.tuitionmanager.ui.components.AnimatedMoney
 import com.goelinfosys.tuitionmanager.ui.components.EmptyState
 import com.goelinfosys.tuitionmanager.ui.components.SectionTitle
-import com.goelinfosys.tuitionmanager.ui.components.StatCard
 import com.goelinfosys.tuitionmanager.ui.theme.StatusColors
 import com.goelinfosys.tuitionmanager.work.remindersFor
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -49,12 +46,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import com.goelinfosys.tuitionmanager.data.repo.insights
 import com.goelinfosys.tuitionmanager.data.repo.monthStats
+import com.goelinfosys.tuitionmanager.domain.schedule.ScheduleEngine
 import com.goelinfosys.tuitionmanager.domain.smart.InsightKind
 import com.goelinfosys.tuitionmanager.feature.fees.PaymentSheet
 import com.goelinfosys.tuitionmanager.work.Reminder
 import java.time.YearMonth
 import java.time.LocalDate
-import java.time.LocalTime
 
 @Composable
 fun HomeScreen(
@@ -67,16 +64,21 @@ fun HomeScreen(
     openSummary: () -> Unit,
 ) {
     var collectFor by remember { mutableStateOf<Reminder?>(null) }
-    val insights = snap.insights(Dates.today())
-    val today = Dates.today()
+    val now by rememberNow()
+    val today = now.toLocalDate()
+    val insights = snap.insights(today)
     val classes = snap.classesOn(today)
     val unmarked = snap.unmarkedBefore(today)
     var showAllUnmarked by remember { mutableStateOf(false) }
-    val monthStart = today.withDayOfMonth(1)
-    val collected = snap.activePayments.filter { !LocalDate.parse(it.paidOn).isBefore(monthStart) }.sumOf { it.amountPaise }
     val reminders = remindersFor(snap, today)
     val totalDue = reminders.sumOf { it.duePaise }
-    val hour = LocalTime.now().hour
+    // FR-72 / BR-23: fee reminders of the students whose class is on now, one card per student.
+    val atClass = ScheduleEngine.feeReminderClasses(now.toLocalTime(), classes).mapNotNull { dc ->
+        val id = snap.studentFor(dc.enrolmentId)?.id
+        reminders.firstOrNull { it.studentId == id }?.let { dc to it }
+    }.distinctBy { it.second.studentId }
+    val otherReminders = reminders.filter { r -> atClass.none { it.second.studentId == r.studentId } }
+    val hour = now.hour
     val greet = when { hour < 12 -> "Good morning"; hour < 17 -> "Good afternoon"; else -> "Good evening" }
 
     LazyColumn(
@@ -92,16 +94,10 @@ fun HomeScreen(
                 )
             }
         }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard("Collected this month", Icons.Default.Savings, StatusColors.held, Modifier.weight(1f)) {
-                    AnimatedMoney(collected)
-                }
-                StatCard("Due now", Icons.Default.AccountBalanceWallet, if (totalDue > 0) StatusColors.overdue else MaterialTheme.colorScheme.primary, Modifier.weight(1f)) {
-                    AnimatedMoney(totalDue, color = if (totalDue > 0) StatusColors.overdue else MaterialTheme.colorScheme.onSurface)
-                }
-            }
+        items(atClass, key = { "f" + it.second.studentId }) { (dc, r) ->
+            ClassTimeFeeCard(dc, r, onCollect = { collectFor = r }, onOpen = { openStudent(r.studentId) }, modifier = Modifier.animateItem())
         }
+        item { DueNowCard(totalDue, reminders.count { it.duePaise > 0 }, openFees) }
         // FR-60: birthdays today, among students still studying.
         val birthdays = snap.students.filter { st ->
             st.status == "active" && st.birthday?.let { LocalDate.parse(it) }?.let { it.month == today.month && it.dayOfMonth == today.dayOfMonth } == true
@@ -123,7 +119,7 @@ fun HomeScreen(
                 }
             }
         }
-        // Today's classes come right after the two figures, so they are on screen without scrolling.
+        // Today's classes come right after the amount due, so they are on screen without scrolling.
         item {
             val marked = classes.count { it.status != null }
             SectionTitle(
@@ -204,7 +200,7 @@ fun HomeScreen(
                 }
             }
         }
-        if (reminders.isNotEmpty()) {
+        if (otherReminders.isNotEmpty()) {
             item { SectionTitle("Fee reminders") { TextButton(onClick = openFees) { Text("See all") } } }
             item {
                 Card(
@@ -212,7 +208,7 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth().animateContentSize(),
                 ) {
                     Column(Modifier.padding(16.dp)) {
-                        reminders.take(5).forEach {
+                        otherReminders.take(5).forEach {
                             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                                 androidx.compose.material3.Icon(
                                     Icons.Default.NotificationsActive, null,

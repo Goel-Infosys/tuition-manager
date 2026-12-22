@@ -53,7 +53,9 @@ If the student comes back later, open the stopped course, set it to **Active** a
 
 ## 3. Today and the monthly summary
 
-The Home screen shows today. Right under the two money figures are today's classes, with how many you have marked. Mark each class with one tap.
+The Home screen shows today. **Due now** is everything due up to today and not paid yet. Tap it to see how much each student owes. Right under the amount due are today's classes, with how many you have marked. Mark each class with one tap.
+
+**Fee at class time.** When a student's class starts and their fee is due, a reminder for that student appears by itself at the top of Home. Tap **Collect** to record the payment. It stays until 30 minutes after the class ends, or until the fee is paid. You also see it when a per class advance is running low. How much you collected this month is in **Monthly summary**.
 
 **Not marked yet** lists classes from the last two weeks that you forgot to mark, with their date. Mark them here so per class fees are counted. Tap **Show all** if there are more than three. Under **Fee reminders**, tap **Collect** next to a student and the payment sheet opens with the amount already filled in.
 

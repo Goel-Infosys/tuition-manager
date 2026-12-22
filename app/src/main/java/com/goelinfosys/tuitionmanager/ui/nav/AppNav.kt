@@ -101,6 +101,12 @@ fun AppNav(vm: AppViewModel, snap: Snapshot, settings: Settings) {
         launchSingleTop = true; restoreState = true
     }
 
+    // From Home, Fees always opens on the Dues tab, even if Payments was open last (no restoreState).
+    fun openDues() = nav.navigate("fees") {
+        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+    }
+
     Scaffold(
         topBar = {
             if (!isTab) TopAppBar(
@@ -137,7 +143,7 @@ fun AppNav(vm: AppViewModel, snap: Snapshot, settings: Settings) {
             popEnterTransition = { fadeIn(tween(220)) },
             popExitTransition = { fadeOut(tween(180)) + slideOutHorizontally(tween(260)) { it / 8 } },
         ) {
-            composable("home") { HomeScreen(vm, snap, settings, padding, openStudent = { nav.navigate("student/$it") }, openFees = { go("fees") }, openSummary = { nav.navigate("summary") }) }
+            composable("home") { HomeScreen(vm, snap, settings, padding, openStudent = { nav.navigate("student/$it") }, openFees = { openDues() }, openSummary = { nav.navigate("summary") }) }
             composable("students") { StudentsScreen(snap, padding) { nav.navigate("student/$it") } }
             composable("timetable") { TimetableScreen(vm, snap, padding) { nav.navigate("student/$it") } }
             composable("fees") { FeesScreen(vm, snap, padding) { nav.navigate("student/$it") } }
