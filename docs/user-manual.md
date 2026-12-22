@@ -114,7 +114,7 @@ Open **Fees > Payments**. Type a name or receipt number in the search box, or ta
 Tap **Cancel** on the payment and give a reason. It stays in the list, crossed out, and the number is not used again.
 
 ### Correcting a receipt
-On the student's page, tap the three dots on a payment and choose **Correct amount or date**. Change what is wrong and tap **Save**; no reason is needed. The receipt number stays the same; the date of the change and the old values are kept on the receipt. The date must stay in the same financial year (April to March); for another year, cancel the receipt and record the payment again.
+On the student's page, tap the three dots on a payment and choose **Correct amount or date**. Change what is wrong and tap **Save**; no reason is needed. The receipt number stays the same; only the new details are kept, so check them before saving. The date must stay in the same financial year (April to March); for another year, cancel the receipt and record the payment again.
 
 ### Reports
 Open **Monthly summary > Reports** or **Settings > Reports**. Pick Fees collected (choose dates and mode), Dues, Classes (choose month) or Students. The report shows on screen. Tap **PDF** or **Excel** to save it, then share or print it from Files. Your logo and details from Settings are printed at the top of the PDF.

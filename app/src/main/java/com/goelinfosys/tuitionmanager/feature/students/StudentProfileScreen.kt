@@ -367,7 +367,8 @@ fun StudentProfileScreen(
                         if (p.cancelledOn == null && ledger.covers[p.id] == null) {
                             Text("Kept as advance", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        if (p.note.isNotBlank()) Text(p.note, style = MaterialTheme.typography.bodySmall,
+                        val note = com.goelinfosys.tuitionmanager.data.repo.withoutEditLog(p.note)
+                        if (note.isNotBlank()) Text(note, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (p.cancelledOn != null) Text("Cancelled: ${p.cancelReason}", style = MaterialTheme.typography.bodySmall, color = StatusColors.overdue)
                     }
@@ -399,8 +400,8 @@ fun StudentProfileScreen(
     }
     editId?.let { id ->
         payments.firstOrNull { it.id == id }?.let { p ->
-            com.goelinfosys.tuitionmanager.feature.fees.EditPaymentDialog(p, onDismiss = { editId = null }) { amt, mode, on, note ->
-                vm.editPayment(id, amt, mode, on, note); editId = null
+            com.goelinfosys.tuitionmanager.feature.fees.EditPaymentDialog(p, onDismiss = { editId = null }) { amt, mode, on ->
+                vm.editPayment(id, amt, mode, on); editId = null
             }
         }
     }

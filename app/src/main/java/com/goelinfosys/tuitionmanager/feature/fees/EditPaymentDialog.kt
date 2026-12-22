@@ -27,7 +27,7 @@ import java.time.LocalDate
 
 /** FR-35: correct a receipt, no reason asked (BR-22). The number stays, so the date stays in the same financial year. */
 @Composable
-fun EditPaymentDialog(p: PaymentEntity, onDismiss: () -> Unit, onSave: (Long, String, LocalDate, String) -> Unit) {
+fun EditPaymentDialog(p: PaymentEntity, onDismiss: () -> Unit, onSave: (Long, String, LocalDate) -> Unit) {
     var amount by remember { mutableStateOf(Money.plain(p.amountPaise)) }
     var mode by remember { mutableStateOf(p.mode) }
     var on by remember { mutableStateOf(LocalDate.parse(p.paidOn)) }
@@ -48,13 +48,11 @@ fun EditPaymentDialog(p: PaymentEntity, onDismiss: () -> Unit, onSave: (Long, St
                 DateButton("Paid on", on, { on = it }, Modifier.fillMaxWidth(), latest = Dates.today())
                 if (!sameYear) Text("The date must stay in financial year ${p.fy}. For another year, cancel this receipt and record the payment again.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                Text("The old values are kept on the receipt.", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { onSave(paise!!, mode, on, p.note.lines().filterNot { it.startsWith("Edited ") }.joinToString("\n")) },
+                onClick = { onSave(paise!!, mode, on) },
                 enabled = paise != null && paise > 0 && sameYear && changed,
             ) { Text("Save") }
         },
