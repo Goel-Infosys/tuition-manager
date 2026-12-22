@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -68,6 +69,13 @@ import com.goelinfosys.tuitionmanager.data.repo.freeStarts
 import com.goelinfosys.tuitionmanager.data.repo.TuitionRepository
 import com.goelinfosys.tuitionmanager.domain.schedule.ScheduleEngine
 import com.goelinfosys.tuitionmanager.domain.schedule.Slot
+import com.goelinfosys.tuitionmanager.domain.fee.Billing
+import com.goelinfosys.tuitionmanager.domain.fee.CourseBreak
+import com.goelinfosys.tuitionmanager.domain.fee.DateChanges
+import com.goelinfosys.tuitionmanager.domain.fee.FeeEngine
+import com.goelinfosys.tuitionmanager.domain.fee.FeePlan
+import com.goelinfosys.tuitionmanager.domain.fee.FeeType
+import com.goelinfosys.tuitionmanager.domain.fee.PartMonth
 import com.goelinfosys.tuitionmanager.ui.AppViewModel
 import com.goelinfosys.tuitionmanager.ui.theme.StatusColors
 import java.time.DayOfWeek
@@ -112,6 +120,10 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
     var status by remember { mutableStateOf(existing?.status ?: "active") }
     var feesFrom by remember { mutableStateOf(existing?.feesFrom?.let(LocalDate::parse)) }
     var feeFrom by remember { mutableStateOf<LocalDate?>(null) }
+    var shifts by remember { mutableStateOf(existing?.let { snap.shiftsOf(it.id) } ?: emptyList()) } // BR-24
+    var breaks by remember { mutableStateOf(existing?.let { snap.breaksOf(it.id) } ?: emptyList()) } // BR-25
+    var askShift by remember { mutableStateOf(false) }
+    var editBreak by remember { mutableStateOf<Pair<CourseBreak?, CourseBreak>?>(null) } // the saved one (if any), what the dialog starts with
     var saving by remember { mutableStateOf(false) }
     val failures by vm.failures.collectAsState()
     LaunchedEffect(failures) { saving = false }
@@ -124,6 +136,31 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
     val clashes = times.flatMap { (d, t) -> ScheduleEngine.clashes(Slot("new", "new", d, t.start, t.end, today, null), others) }
     val amountPaise = Money.toPaise(amount)
     val amountLabel = when (feeType) { "MONTHLY" -> "Fee per month (\u20B9)"; "PER_CLASS" -> "Fee per class (\u20B9)"; else -> "Total course fee (\u20B9)" }
+
+    // BR-18: a new fee (or how it is charged) applies from a date; earlier months keep the old one.
+    val feeChanged = existing != null && existing.status == "active" && status == "active" && existing.feeType != "FULL_COURSE" && (
+        existing.amountPaise != amountPaise || existing.feeType != feeType || existing.billing != billing ||
+            existing.dueDay != dueDay.toIntOrNull()?.coerceIn(1, 31) || existing.chargeAbsent != chargeAbsent
+        )
+    // BR-24, BR-25: shifts and breaks that still count, and the left-over days before one with their fee.
+    // A stopped course that starts again (BR-17) is a new one: what was set before it stopped does not count.
+    val restarting = existing != null && existing.status != "active" && status == "active"
+    val starts = if (restarting) FeeEngine.restartOn(existing?.endOn?.let(LocalDate::parse), startOn, today) else startOn
+    val liveBreaks = breaks.filter { if (restarting) it.from.isAfter(starts) else it.backOn == null || it.backOn.isAfter(starts) }.sortedBy { it.from }
+    val liveShifts = FeeEngine.usedShifts(shifts.filter { it.on.isAfter(starts) }, liveBreaks).sortedBy { it.on }
+    val openBreak = liveBreaks.lastOrNull()?.takeIf { it.backOn == null }
+    val formPlan = FeePlan("form", course, FeeType.MONTHLY, amountPaise ?: 0, starts, null, dueDay.toIntOrNull()?.coerceIn(1, 31), 1, false,
+        Billing.valueOf(billing), shifts = liveShifts, breaks = liveBreaks)
+    // Days that began before a fee change are charged at the old fee.
+    fun atItsFee(work: (FeePlan) -> PartMonth?): PartMonth? {
+        val part = work(formPlan)
+        return if (part != null && feeChanged && existing != null && existing.feeType == "MONTHLY" && part.from.isBefore(feeFrom ?: today)) {
+            work(formPlan.copy(amountPaise = existing.amountPaise))
+        } else part
+    }
+    fun partOf(on: LocalDate) = atItsFee { FeeEngine.partMonth(it, on) }
+    fun partBefore(from: LocalDate) = atItsFee { FeeEngine.partBeforeBreak(it, from) }
+    val lastChange = listOfNotNull(liveShifts.lastOrNull()?.on, liveBreaks.lastOrNull { it.backOn != null }?.backOn).maxOrNull()
 
     Column(
         Modifier.fillMaxSize().consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState())
@@ -159,7 +196,9 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
             (feeType == "PER_CLASS" && billing == "POSTPAID")
         AnimatedVisibility(feeType == "MONTHLY" && !showDuePicker) {
             Text(
-                "Fee due on the start date each month (the ${ordinal(startOn.dayOfMonth)}). Classes before the start date, such as trial classes, are not charged.",
+                (lastChange?.let { "Fee due on the ${ordinal(it.dayOfMonth)} of each month from ${Dates.show(it)}. " }
+                    ?: "Fee due on the start date each month (the ${ordinal(startOn.dayOfMonth)}). ") +
+                    "Classes before the start date, such as trial classes, are not charged.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -203,6 +242,57 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
                 }
                 Text(
                     "Already studying with you? Pick the first month not yet paid. Fees before that date are treated as settled.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+
+        // BR-24: the parent wants to pay on another date, e.g. started on the 16th but pays on the 1st.
+        AnimatedVisibility(feeType == "MONTHLY" && status == "active") {
+            Column(Modifier.animateContentSize()) {
+                liveShifts.forEach { s ->
+                    val part = partOf(s.on)
+                    ChangeRow("Pays on the ${ordinal(s.on.dayOfMonth)} from ${Dates.show(s.on)}",
+                        part?.let { "${FeeEngine.daysText(it)}: ${Money.rupees(s.partPaise ?: it.amountPaise)}, due ${Dates.show(s.on)}" },
+                    ) { shifts = shifts - s }
+                }
+                OutlinedButton(onClick = { askShift = true }, enabled = amountPaise != null && amountPaise > 0 && openBreak == null, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.Event, null); Text("  Shift payment date")
+                }
+                if (liveShifts.isEmpty()) Text(
+                    "Parent wants to pay on another date, like the 1st? The days before it are charged separately.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+        // BR-25: a break, e.g. for final exams.
+        AnimatedVisibility(existing != null && status == "active") {
+            Column(Modifier.animateContentSize()) {
+                liveBreaks.forEach { b ->
+                    val part = if (feeType == "MONTHLY") partBefore(b.from) else null
+                    ChangeRow(
+                        "Break from ${Dates.show(b.from)}" + (b.backOn?.let { ", starts again ${Dates.show(it)}" } ?: ", restart date not set"),
+                        part?.let { "${FeeEngine.daysText(it)}: ${Money.rupees(b.partPaise ?: it.amountPaise)}" },
+                    ) { breaks = breaks - b }
+                }
+                OutlinedButton(
+                    onClick = {
+                        editBreak = if (openBreak != null) openBreak to openBreak.copy(backOn = maxOf(today, openBreak.from.plusDays(1)))
+                        else {
+                            // Starts with the next payment date, so whole months are skipped.
+                            val base = maxOf(today.minusDays(1), lastChange ?: starts)
+                            val from = FeeEngine.nextOnDay(base, FeeEngine.payDay(formPlan, base))
+                            null to CourseBreak(from, from.plusMonths(1))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Default.PauseCircle, null); Text(if (openBreak != null) "  Set restart date" else "  Add a break")
+                }
+                if (liveBreaks.isEmpty()) Text(
+                    "Not studying for some time, like during final exams? No classes and no monthly fee until they start again. The restart date can be set later.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp),
                 )
@@ -256,11 +346,6 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
                 }
             }
         }
-        // BR-18: a new fee (or how it is charged) applies from a date; earlier months keep the old one.
-        val feeChanged = existing != null && existing.status == "active" && status == "active" && existing.feeType != "FULL_COURSE" && (
-            existing.amountPaise != amountPaise || existing.feeType != feeType || existing.billing != billing ||
-                existing.dueDay != dueDay.toIntOrNull()?.coerceIn(1, 31) || existing.chargeAbsent != chargeAbsent
-            )
         AnimatedVisibility(feeChanged) {
             Column {
                 OutlinedButton(onClick = { pickDate = "feeFrom" }, modifier = Modifier.fillMaxWidth()) {
@@ -298,7 +383,7 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
                     endOn = if (status != "active") (existing?.endOn ?: today.toString()) else null,
                 )
                 vm.saveEnrolment(e, course.trim(), times.toSortedMap().map { (d, t) -> TuitionRepository.SlotInput(d, t.start, t.end) },
-                    feeFrom.takeIf { feeChanged }, done)
+                    feeFrom.takeIf { feeChanged }, DateChanges(liveShifts, liveBreaks), done)
             },
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(16.dp),
@@ -311,6 +396,25 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
         }
     }
 
+    if (askShift) {
+        val after = lastChange ?: starts
+        ShiftPaymentDialog(
+            after = after, start = maxOf(after, today).withDayOfMonth(1).plusMonths(1), monthlyPaise = amountPaise ?: 0,
+            postpaid = billing == "POSTPAID", partOf = ::partOf, onDismiss = { askShift = false },
+        ) { shifts = liveShifts + it; askShift = false }
+    }
+    editBreak?.let { (saved, start) ->
+        val others = liveBreaks - setOfNotNull(saved)
+        BreakDialog(
+            initial = start, after = others.lastOrNull()?.backOn?.minusDays(1) ?: starts, monthly = feeType == "MONTHLY",
+            payDay = { FeeEngine.payDay(formPlan.copy(breaks = others), it) }, partOf = ::partBefore, onDismiss = { editBreak = null },
+        ) { b, shift ->
+            breaks = others + b
+            // A shift planned for after the break start would no longer fit; the choice in the dialog replaces it.
+            shifts = liveShifts.filter { b.backOn == null || it.on <= b.from || it.on > b.backOn } + listOfNotNull(shift)
+            editBreak = null
+        }
+    }
     if (confirmDelete && existing != null) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -380,7 +484,19 @@ data class DayTime(val start: LocalTime, val minutes: Int) {
     val end: LocalTime get() = start.plusMinutes(minutes.toLong())
 }
 
-private fun ordinal(n: Int) = n.toString() + when {
+/** One saved shift or break in the course form, with a way to take it off. */
+@Composable
+private fun ChangeRow(title: String, detail: String?, onRemove: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        TextButton(onClick = onRemove) { Text("Remove") }
+    }
+}
+
+internal fun ordinal(n: Int) = n.toString() + when {
     n % 100 in 11..13 -> "th"
     n % 10 == 1 -> "st"
     n % 10 == 2 -> "nd"

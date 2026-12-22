@@ -8,6 +8,29 @@ enum class FeeType { MONTHLY, FULL_COURSE, PER_CLASS }
 /** BR-08: prepaid = due at the start of the period; postpaid = due after the period. */
 enum class Billing { PREPAID, POSTPAID }
 
+/**
+ * BR-24: from [on], a monthly fee is paid on that day of the month. The days between the last full month and
+ * [on] become one part-month fee, due on [on]: [partPaise], or worked out by days when null.
+ */
+data class DueShift(val on: LocalDate, val partPaise: Long? = null)
+
+/**
+ * BR-25: no classes and no monthly fee from [from] until the day before [backOn] (null = restart date not
+ * known yet). A month already running at [from] is charged for its days before the break: [partPaise], or
+ * worked out by days when null. The full fee starts again on [backOn].
+ */
+data class CourseBreak(val from: LocalDate, val backOn: LocalDate? = null, val partPaise: Long? = null) {
+    fun covers(day: LocalDate): Boolean = !day.isBefore(from) && (backOn == null || day.isBefore(backOn))
+}
+
+/** Everything that moves the payment dates of one course. */
+data class DateChanges(val shifts: List<DueShift> = emptyList(), val breaks: List<CourseBreak> = emptyList())
+
+/** BR-24, BR-25: the days left over before a shift or a break, first and last day included. */
+data class PartMonth(val from: LocalDate, val to: LocalDate, val amountPaise: Long) {
+    val days: Long get() = ChronoUnit.DAYS.between(from, to) + 1
+}
+
 /** What the engine needs to know about one enrolment. Pure data, no Android. */
 data class FeePlan(
     val enrolmentId: String,
@@ -22,6 +45,10 @@ data class FeePlan(
     val billing: Billing = Billing.PREPAID,
     /** BR-13: periods before this date were settled before the app was used and are not charged. */
     val feesFrom: LocalDate? = null,
+    /** BR-24: payment date shifts of a monthly fee. */
+    val shifts: List<DueShift> = emptyList(),
+    /** BR-25: breaks, e.g. for final exams. */
+    val breaks: List<CourseBreak> = emptyList(),
 )
 
 /** A class that can be charged under a per class plan. */
@@ -81,6 +108,8 @@ object FeeEngine {
     /**
      * Charges for one plan up to and including [upTo].
      * BR-06: monthly fee falls due on the start date each month (or on dueDay, for courses that have one).
+     * BR-24: a shifted payment date gives one part-month fee, then the full fee on the new day each month.
+     * BR-25: a break charges nothing until the course starts again.
      * BR-07: per class fee = rate x classes held (and absent, if chargeAbsent). Cancelled are free.
      * Full course: amount split in equal parts, one per month from the start date; the last part takes the rounding.
      * BR-08: postpaid moves each due date one period later. Per class postpaid is billed on the due day
@@ -108,24 +137,116 @@ object FeeEngine {
         return plan.feesFrom?.let { from -> all.filter { !it.periodOn.isBefore(from) } } ?: all
     }
 
-    private fun monthly(plan: FeePlan, end: LocalDate): List<Charge> {
-        val day = (plan.dueDay ?: plan.startOn.dayOfMonth).coerceIn(1, 31)
-        val out = mutableListOf<Charge>()
-        var month = plan.startOn.withDayOfMonth(1)
+    /** One fee period of a monthly plan, paid on [payOn]. [part] is set for left-over days (BR-24, BR-25). */
+    private data class Period(val from: LocalDate, val payOn: LocalDate, val part: PartMonth? = null)
+
+    private fun onDay(month: LocalDate, day: Int): LocalDate = month.withDayOfMonth(minOf(day, month.lengthOfMonth()))
+
+    private fun nextDue(due: LocalDate, day: Int): LocalDate = onDay(due.withDayOfMonth(1).plusMonths(1), day)
+
+    /** Fee periods that start on or before [end], and the day of the month in force after the last change. */
+    private fun periods(plan: FeePlan, end: LocalDate): Pair<List<Period>, Int> {
+        var day = (plan.dueDay ?: plan.startOn.dayOfMonth).coerceIn(1, 31)
+        val out = mutableListOf<Period>()
+        fun payOn(from: LocalDate) = if (plan.billing == Billing.POSTPAID) from.plusMonths(1) else from
         // First due is in the start month if the due day has not passed, else the next month.
-        var due = month.withDayOfMonth(minOf(day, month.lengthOfMonth()))
-        if (due.isBefore(plan.startOn)) {
-            month = month.plusMonths(1)
-            due = month.withDayOfMonth(minOf(day, month.lengthOfMonth()))
+        var due = onDay(plan.startOn.withDayOfMonth(1), day)
+        if (due.isBefore(plan.startOn)) due = nextDue(due, day)
+        // Full months that fit before a date stay as they are.
+        fun fullMonthsBefore(date: LocalDate) {
+            while (!nextDue(due, day).isAfter(date)) { out += Period(due, payOn(due)); due = nextDue(due, day) }
         }
-        while (!due.isAfter(end)) {
-            val name = due.month.name.lowercase().replaceFirstChar { it.uppercase() }.take(3)
-            val payOn = if (plan.billing == Billing.POSTPAID) due.plusMonths(1) else due
-            out += Charge(plan.enrolmentId, "${plan.label} $name ${due.year}", payOn, plan.amountPaise, due)
-            month = month.plusMonths(1)
-            due = month.withDayOfMonth(minOf(day, month.lengthOfMonth()))
+        fun part(from: LocalDate, until: LocalDate, agreed: Long?): PartMonth {
+            val whole = ChronoUnit.DAYS.between(from, if (from == due) nextDue(due, day) else from.plusMonths(1))
+            val days = minOf(ChronoUnit.DAYS.between(from, until), whole)
+            return PartMonth(from, until.minusDays(1), agreed ?: (Math.round(plan.amountPaise * days / (whole * 100.0)) * 100))
         }
-        return out
+        val breaks = plan.breaks.filter { it.backOn == null || it.backOn.isAfter(plan.startOn) }.sortedBy { it.from }
+        val shifts = usedShifts(plan.shifts, breaks).filter { it.on.isAfter(plan.startOn) }.sortedBy { it.on }.toMutableList()
+
+        fun shift(s: DueShift) {
+            fullMonthsBefore(s.on)
+            // With an old picked due day the first fee can be later than the shift: count from the start date.
+            if (due != s.on) {
+                val from = if (due.isBefore(s.on)) due else plan.startOn
+                out += Period(from, s.on, part(from, s.on, s.partPaise))
+            }
+            due = s.on
+            day = s.on.dayOfMonth
+        }
+        for (b in breaks) {
+            while (shifts.isNotEmpty() && !shifts.first().on.isAfter(b.from)) shift(shifts.removeAt(0))
+            fullMonthsBefore(b.from)
+            if (due.isBefore(b.from)) out += Period(due, payOn(due), part(due, b.from, b.partPaise))
+            // Restart date not known yet: nothing more is charged until it is set.
+            if (b.backOn == null) return out.filter { !it.from.isAfter(end) } to day
+            due = b.backOn
+            day = b.backOn.dayOfMonth
+        }
+        shifts.forEach(::shift)
+        while (!due.isAfter(end)) { out += Period(due, payOn(due)); due = nextDue(due, day) }
+        return out.filter { !it.from.isAfter(end) } to day
+    }
+
+    /** BR-25: a shift that falls inside a break has no effect; the restart date sets the day. */
+    fun usedShifts(shifts: List<DueShift>, breaks: List<CourseBreak>): List<DueShift> =
+        shifts.filter { s -> breaks.none { it.from.isBefore(s.on) && (it.covers(s.on) || it.backOn == s.on) } }
+
+    private fun monthly(plan: FeePlan, end: LocalDate): List<Charge> = periods(plan, end).first
+        // Left-over days the teacher set to nothing are not a fee.
+        .filter { it.part == null || it.part.amountPaise > 0 }
+        .map { p ->
+            val name = p.part?.let(::daysText) ?: "${monthName(p.from)} ${p.from.year}"
+            Charge(plan.enrolmentId, "${plan.label} $name", p.payOn, p.part?.amountPaise ?: plan.amountPaise, p.from)
+        }
+
+    private fun monthName(d: LocalDate) = d.month.name.lowercase().replaceFirstChar { it.uppercase() }.take(3)
+
+    /** e.g. "16 to 31 Dec 2026" or "20 Dec to 4 Jan 2027". */
+    fun daysText(p: PartMonth): String = when {
+        p.from == p.to -> "${p.to.dayOfMonth} ${monthName(p.to)} ${p.to.year}"
+        p.from.month == p.to.month -> "${p.from.dayOfMonth} to ${p.to.dayOfMonth} ${monthName(p.to)} ${p.to.year}"
+        else -> "${p.from.dayOfMonth} ${monthName(p.from)} to ${p.to.dayOfMonth} ${monthName(p.to)} ${p.to.year}"
+    }
+
+    /** BR-24: the days a shift to [on] leaves over, with their fee; null when a full month ends just before it. */
+    fun partMonth(plan: FeePlan, on: LocalDate): PartMonth? = leftOver(
+        plan.copy(shifts = plan.shifts.filter { it.on.isBefore(on) } + DueShift(on), breaks = plan.breaks.filter { it.from.isBefore(on) }), on,
+    )
+
+    /** BR-25: the days of the running month before a break from [from], with their fee; null when there are none. */
+    fun partBeforeBreak(plan: FeePlan, from: LocalDate): PartMonth? = leftOver(
+        plan.copy(shifts = plan.shifts.filter { !it.on.isAfter(from) }, breaks = plan.breaks.filter { it.from.isBefore(from) } + CourseBreak(from)), from,
+    )?.takeIf { plan.shifts.none { it.on == from } } // a shift on that very day already closed the month
+
+    private fun leftOver(plan: FeePlan, before: LocalDate): PartMonth? =
+        periods(plan, before).first.lastOrNull { it.part?.to == before.minusDays(1) }?.part
+
+    /** The day of the month the fee is paid on after every change up to [on] (BR-06, BR-24, BR-25). */
+    fun payDay(plan: FeePlan, on: LocalDate): Int = periods(
+        plan.copy(shifts = plan.shifts.filter { !it.on.isAfter(on) }, breaks = plan.breaks.filter { it.backOn != null && !it.backOn.isAfter(on) }),
+        plan.startOn,
+    ).second
+
+    /** The first payment date after [date] on day [day] of the month. */
+    fun nextOnDay(date: LocalDate, day: Int): LocalDate =
+        onDay(date.withDayOfMonth(1), day).let { if (it.isAfter(date)) it else nextDue(it, day) }
+
+    /**
+     * BR-18 with BR-24 and BR-25: a fee change from [from] splits the course in two. The first set of changes
+     * stays with the old fee, the second goes to the new one, and the number is the day the new one is paid on.
+     * Left-over days that began before [from] stay with the old fee, so they keep the amount agreed. A break
+     * running on [from] is in both, so neither charges it.
+     */
+    fun splitChanges(old: FeePlan, all: DateChanges, from: LocalDate): Triple<DateChanges, DateChanges, Int> {
+        val plan = old.copy(shifts = all.shifts.sortedBy { it.on }, breaks = all.breaks.sortedBy { it.from })
+        val (stay, go) = plan.shifts.partition { s ->
+            !s.on.isAfter(from) || partMonth(plan, s.on)?.from?.isBefore(from) == true
+        }
+        val stayBreaks = plan.breaks.filter { it.from.isBefore(from) || partBeforeBreak(plan, it.from)?.from?.isBefore(from) == true }
+        val goBreaks = plan.breaks.filter { it.backOn == null || it.backOn.isAfter(from) }
+        val day = payDay(plan.copy(shifts = stay, breaks = plan.breaks.filter { !it.from.isAfter(from) }), maxOf(from, stay.lastOrNull()?.on ?: from))
+        return Triple(DateChanges(stay, stayBreaks), DateChanges(go, goBreaks), day)
     }
 
     private fun fullCourse(plan: FeePlan): List<Charge> {
@@ -160,10 +281,14 @@ object FeeEngine {
         for (p in byDate) {
             var rest = p.amountPaise
             if (p.forEnrolmentId != null && p.forPeriod != null) {
+                val own = sorted.filter { it.enrolmentId == p.forEnrolmentId }.map { it.periodOn }
+                // BR-24: when a shift moved the periods, the payment stays with the one its date now falls in.
+                val start = if (p.forPeriod in own || own.none { it.isAfter(p.forPeriod) }) p.forPeriod
+                else own.filter { it.isBefore(p.forPeriod) }.maxOrNull() ?: p.forPeriod
                 for (i in sorted.indices) {
                     val c = sorted[i]
                     if (rest == 0L) break
-                    if (c.enrolmentId == p.forEnrolmentId && !c.periodOn.isBefore(p.forPeriod)) rest = put(i, p, rest)
+                    if (c.enrolmentId == p.forEnrolmentId && !c.periodOn.isBefore(start)) rest = put(i, p, rest)
                 }
             }
             if (rest > 0) leftover += p to rest

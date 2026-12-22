@@ -4,8 +4,8 @@
 |---|---|
 | Project | Tuition Manager (Android) |
 | Database | Room over SQLite, file tuition.db |
-| Version | 0.5 (schema version 4) |
-| Last updated | 21-12-2026 |
+| Version | 0.6 (schema version 5) |
+| Last updated | 22-12-2026 |
 
 Common columns on every table: `id` TEXT UUID primary key, `created_at` and `updated_at` TEXT (UTC ISO 8601), `is_deleted` INTEGER 0/1. Money is INTEGER paise. Dates are TEXT YYYY-MM-DD, times TEXT HH:MM (local).
 
@@ -17,6 +17,8 @@ erDiagram
     course ||--o{ enrolment : "taught in"
     enrolment ||--o{ schedule_slot : "meets on"
     enrolment ||--o{ class_session : has
+    enrolment ||--o{ fee_shift : "payment date moved"
+    enrolment ||--o{ course_break : "on break"
     enrolment ||--o{ fee_due : "charged by"
     student ||--o{ payment : pays
     course ||--o{ syllabus_topic : has
@@ -66,6 +68,25 @@ erDiagram
 | place_saved_at | TEXT | When the place was saved (UTC), shown on the student page. Schema 2 |
 | fees_from | TEXT | Date; periods before it are not charged (BR-13). Null = from start_on. Schema 2 |
 
+### fee_shift
+Payment date shifts of a monthly course (BR-24). Schema 5.
+
+| Column | Type | Notes |
+|---|---|---|
+| enrolment_id | TEXT | FK |
+| on_date | TEXT | New payment date; its day of the month is used from then on |
+| part_paise | INTEGER | Fee agreed for the days left over. Null = worked out by days |
+
+### course_break
+Breaks in a course (BR-25). Schema 5.
+
+| Column | Type | Notes |
+|---|---|---|
+| enrolment_id | TEXT | FK |
+| from_date | TEXT | First day of the break |
+| back_on | TEXT | Restart date. Null = not known yet |
+| part_paise | INTEGER | Fee agreed for the days of the running month before the break. Null = worked out by days |
+
 ### schedule_slot
 | Column | Type | Notes |
 |---|---|---|
@@ -87,7 +108,7 @@ erDiagram
 Only marked classes, extra classes and moved classes are stored. Unmarked scheduled classes are worked out by ScheduleEngine.
 
 ### Fee charges (not a table)
-Charges are worked out by FeeEngine from the enrolment (fee type, billing, amount, due day, parts) and the class marks. Nothing is stored, so changing prepaid/postpaid or a due day needs no data change. A later waiver table can be added if discounts after enrolment are needed.
+Charges are worked out by FeeEngine from the enrolment (fee type, billing, amount, due day, parts), its fee_shift and course_break rows, and the class marks. Nothing is stored, so changing prepaid/postpaid or a due day needs no data change. A later waiver table can be added if discounts after enrolment are needed.
 
 ### payment
 | Column | Type | Notes |
@@ -114,6 +135,7 @@ syllabus_topic, topic_progress, enquiry, test_mark: added with a migration when 
 | 2 | enrolment.place_saved_at, enrolment.fees_from | Room AutoMigration (new nullable columns) |
 | 3 | payment.for_period (BR-20) | Room AutoMigration (new nullable column). Old payments keep the oldest-first rule |
 | 4 | student.birthday, student.photo | Room AutoMigration (new nullable columns) |
+| 5 | New tables fee_shift (BR-24) and course_break (BR-25) | Room AutoMigration (new tables, no change to old ones) |
 
 ## 3. Deletion rules
 
@@ -122,6 +144,7 @@ syllabus_topic, topic_progress, enquiry, test_mark: added with a migration when 
 | payment | Never deleted; cancelled only |
 | student | Soft delete (Delete this student, FR-05): personal fields are cleared, the name is kept for receipts, all their enrolments are soft deleted. Snapshot.names keeps the names of deleted students for the payments list |
 | enrolment | Soft delete (Delete this course, FR-15) with its schedule_slot and class_session rows. Status "changed" = ended by a fee change (BR-18); its slots still show up to end_on |
+| fee_shift, course_break | Soft delete when removed in the course form or changed (a new row is added). At a fee change (BR-18) each row goes to the old or new enrolment; a break running on that date is kept on both |
 | others | Soft delete (is_deleted = 1); RESTRICT on all foreign keys |
 
 ## 4. Accounting and audit

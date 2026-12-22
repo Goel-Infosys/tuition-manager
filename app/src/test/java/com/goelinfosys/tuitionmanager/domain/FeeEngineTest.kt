@@ -2,6 +2,9 @@ package com.goelinfosys.tuitionmanager.domain
 
 import com.goelinfosys.tuitionmanager.domain.fee.Billing
 import com.goelinfosys.tuitionmanager.domain.fee.ClassMark
+import com.goelinfosys.tuitionmanager.domain.fee.CourseBreak
+import com.goelinfosys.tuitionmanager.domain.fee.DateChanges
+import com.goelinfosys.tuitionmanager.domain.fee.DueShift
 import com.goelinfosys.tuitionmanager.domain.fee.FeeEngine
 import com.goelinfosys.tuitionmanager.domain.fee.FeePlan
 import com.goelinfosys.tuitionmanager.domain.fee.FeeType
@@ -147,5 +150,129 @@ class FeeEngineTest {
         val l2 = FeeEngine.ledger(ahead, listOf(PaymentIn("p3", d("2027-03-24"), 1000000, "e1", d("2027-03-12"))), d("2027-03-25"))
         assertEquals(listOf(d("2027-03-12"), d("2027-04-12")), l2.covers.getValue("p3").map { it.periodOn })
         assertEquals(1000000, l2.duePaise)
+    }
+
+    // BR-24: started 16-12, the parent pays on the 1st of every month.
+    private fun shifted(billing: Billing = Billing.PREPAID, vararg s: DueShift = arrayOf(DueShift(d("2027-01-01")))) =
+        plan(FeeType.MONTHLY, 310000, billing).copy(startOn = d("2026-12-16"), shifts = s.toList())
+    private fun rows(p: FeePlan, upTo: String) = FeeEngine.charges(p, emptyList(), d(upTo)).map { Triple(it.label, it.dueOn.toString(), it.amountPaise) }
+
+    @Test fun shiftedPostpaidPaysTheDaysFirstThenEachMonthAfterIt() {
+        assertEquals(
+            listOf(Triple("Python 16 to 31 Dec 2026", "2027-01-01", 160000L), Triple("Python Jan 2027", "2027-02-01", 310000L), Triple("Python Feb 2027", "2027-03-01", 310000L)),
+            rows(shifted(Billing.POSTPAID), "2027-02-10"),
+        )
+    }
+
+    @Test fun shiftedPrepaidPaysTheDaysAndTheFirstMonthTogether() {
+        assertEquals(
+            listOf(Triple("Python 16 to 31 Dec 2026", "2027-01-01", 160000L), Triple("Python Jan 2027", "2027-01-01", 310000L), Triple("Python Feb 2027", "2027-02-01", 310000L)),
+            rows(shifted(), "2027-02-10"),
+        )
+        assertEquals(0, FeeEngine.ledger(FeeEngine.charges(shifted(), emptyList(), d("2027-01-20")), emptyList(), d("2026-12-31")).duePaise)
+    }
+
+    @Test fun shiftOfARunningCourseKeepsEarlierMonthsAndTheAgreedAmount() {
+        val p = shifted(s = arrayOf(DueShift(d("2027-03-10"), 250000)))
+        assertEquals(
+            listOf("2026-12-16" to 310000L, "2027-01-16" to 310000L, "2027-03-10" to 250000L, "2027-03-10" to 310000L, "2027-04-10" to 310000L),
+            FeeEngine.charges(p, emptyList(), d("2027-04-10")).map { it.dueOn.toString() to it.amountPaise },
+        )
+        assertEquals("16 Feb to 9 Mar 2027", FeeEngine.daysText(FeeEngine.partMonth(p, d("2027-03-10"))!!))
+        // On a day a full month ends, nothing is left over; and a second shift counts from the first.
+        assertEquals(null, FeeEngine.partMonth(shifted(s = emptyArray()), d("2027-02-16")))
+        val twice = shifted(s = arrayOf(DueShift(d("2027-01-01")), DueShift(d("2027-02-15"))))
+        assertEquals(listOf("2026-12-16", "2027-01-01", "2027-02-01", "2027-02-15", "2027-03-15"),
+            FeeEngine.charges(twice, emptyList(), d("2027-03-20")).map { it.periodOn.toString() })
+        assertEquals(155000, FeeEngine.partMonth(twice, d("2027-02-15"))!!.amountPaise)
+        // Shift to the 31st: short months use their last day.
+        assertEquals(listOf("2027-01-31", "2027-02-28", "2027-03-31"),
+            FeeEngine.charges(shifted(s = arrayOf(DueShift(d("2027-01-31")))), emptyList(), d("2027-04-01")).map { it.periodOn.toString() }.takeLast(3))
+    }
+
+    @Test fun moneyAlreadyPaidCarriesOverAShift() {
+        // The full December fee was paid on the 16th, then the parent moved to the 1st: the rest counts for January.
+        val c = FeeEngine.charges(shifted(), emptyList(), d("2027-01-05"))
+        val l = FeeEngine.ledger(c, listOf(PaymentIn("p", d("2026-12-16"), 310000, "e1", d("2026-12-16"))), d("2027-01-05"))
+        assertEquals(160000, l.duePaise)
+        // A payment marked for the month from 16-01 stays with January when the shift makes that month start on 01-01.
+        val m = FeeEngine.ledger(FeeEngine.charges(shifted(), emptyList(), d("2027-02-05")),
+            listOf(PaymentIn("p", d("2027-01-16"), 310000, "e1", d("2027-01-16"))), d("2027-01-20"))
+        assertEquals(listOf("Python Jan 2027"), m.covers.getValue("p").map { it.label })
+    }
+
+    @Test fun feeChangeAroundAShiftNeverChargesDaysTwice() {
+        val old = shifted()
+        fun both(from: String): List<Triple<String, String, Long>> {
+            val (stay, go, day) = FeeEngine.splitChanges(old, DateChanges(old.shifts), d(from))
+            val a = old.copy(endOn = d(from).minusDays(1), shifts = stay.shifts)
+            val b = old.copy(startOn = d(from), dueDay = day, amountPaise = 400000, shifts = go.shifts)
+            return rows(a, "2027-02-10") + rows(b, "2027-02-10")
+        }
+        val part = Triple("Python 16 to 31 Dec 2026", "2027-01-01", 160000L)
+        val full = listOf(Triple("Python Jan 2027", "2027-01-01", 400000L), Triple("Python Feb 2027", "2027-02-01", 400000L))
+        assertEquals(listOf(part) + full, both("2026-12-25"))
+        assertEquals(listOf(part) + full, both("2027-01-01"))
+        assertEquals(listOf(part, Triple("Python Jan 2027", "2027-01-01", 310000L), full[1]), both("2027-01-20"))
+        // The shift is later than the month the change falls in: it moves to the new fee.
+        val late = old.copy(shifts = listOf(DueShift(d("2027-03-01"))))
+        val (stay, go, day) = FeeEngine.splitChanges(late, DateChanges(late.shifts), d("2027-01-16"))
+        assertEquals(Triple(0, 1, 16), Triple(stay.shifts.size, go.shifts.size, day))
+    }
+
+    // BR-25: started 16-12, off for final exams.
+    private fun onBreak(vararg b: CourseBreak, shifts: List<DueShift> = emptyList(), billing: Billing = Billing.PREPAID) =
+        shifted(billing, *shifts.toTypedArray()).copy(breaks = b.toList())
+    private fun dues(p: FeePlan, upTo: String) = FeeEngine.charges(p, emptyList(), d(upTo)).map { it.dueOn.toString() to it.amountPaise }
+
+    @Test fun skippedMonthRestartsOnTheSameDate() {
+        val p = onBreak(CourseBreak(d("2027-02-16"), d("2027-03-16")))
+        assertEquals(listOf("2026-12-16", "2027-01-16", "2027-03-16", "2027-04-16"), dues(p, "2027-04-20").map { it.first })
+        assertEquals(null, FeeEngine.partBeforeBreak(p.copy(breaks = emptyList()), d("2027-02-16")))
+    }
+
+    @Test fun breakInsideAMonthChargesItsDaysAndRestartsOnAnotherDate() {
+        // 16-01 to 31-01 is 16 of 31 days; classes start again on 10-03, so the fee is on the 10th from then.
+        val p = onBreak(CourseBreak(d("2027-02-01"), d("2027-03-10")))
+        assertEquals(listOf("2026-12-16" to 310000L, "2027-01-16" to 160000L, "2027-03-10" to 310000L, "2027-04-10" to 310000L), dues(p, "2027-04-12"))
+        assertEquals(10, FeeEngine.payDay(p, d("2027-04-01")))
+        // Postpaid: the same months, each due one month later.
+        assertEquals(listOf("2027-01-16", "2027-02-16", "2027-04-10"),
+            dues(onBreak(CourseBreak(d("2027-02-01"), d("2027-03-10")), billing = Billing.POSTPAID), "2027-04-01").map { it.first })
+        // An agreed amount for the days, or nothing at all.
+        assertEquals(100000, dues(onBreak(CourseBreak(d("2027-02-01"), d("2027-03-10"), 100000)), "2027-02-01").last().second)
+        assertEquals(1, dues(onBreak(CourseBreak(d("2027-02-01"), d("2027-03-10"), 0)), "2027-02-01").size)
+    }
+
+    @Test fun openBreakChargesNothingUntilTheRestartDateIsSet() {
+        assertEquals(listOf("2026-12-16", "2027-01-16"), dues(onBreak(CourseBreak(d("2027-02-16"))), "2028-01-01").map { it.first })
+        // Never came back: stopped in June, what was unpaid before the break stays due and nothing is added.
+        val left = onBreak(CourseBreak(d("2027-02-16"))).copy(endOn = d("2027-06-05"))
+        assertEquals(620000, FeeEngine.ledger(FeeEngine.charges(left, emptyList(), d("2027-12-01")), emptyList(), d("2027-12-01")).duePaise)
+    }
+
+    @Test fun breakAndShiftWorkTogether() {
+        // Pays on the 1st since January, off for March, back on 10-04 and still wants to pay on the 1st.
+        val p = onBreak(CourseBreak(d("2027-03-01"), d("2027-04-10")), shifts = listOf(DueShift(d("2027-01-01")), DueShift(d("2027-05-01"))))
+        assertEquals(listOf("2027-01-01" to 160000L, "2027-01-01" to 310000L, "2027-02-01" to 310000L, "2027-05-01" to 217000L, "2027-05-01" to 310000L), dues(p, "2027-05-02"))
+        assertEquals(d("2027-05-01"), FeeEngine.nextOnDay(d("2027-04-10"), 1))
+        // A shift inside a break does nothing.
+        val inside = onBreak(CourseBreak(d("2027-02-16"), d("2027-04-16")), shifts = listOf(DueShift(d("2027-03-01"))))
+        assertEquals(listOf("2026-12-16", "2027-01-16", "2027-04-16"), dues(inside, "2027-04-20").map { it.first })
+    }
+
+    @Test fun feeChangeAroundABreakNeverChargesTheBreak() {
+        val old = onBreak(CourseBreak(d("2027-02-01"), d("2027-03-10")))
+        fun both(from: String): List<Pair<String, Long>> {
+            val (stay, go, day) = FeeEngine.splitChanges(old, DateChanges(old.shifts, old.breaks), d(from))
+            return dues(old.copy(endOn = d(from).minusDays(1), shifts = stay.shifts, breaks = stay.breaks), "2027-04-12") +
+                dues(old.copy(startOn = d(from), dueDay = day, amountPaise = 400000, shifts = go.shifts, breaks = go.breaks), "2027-04-12")
+        }
+        val before = listOf("2026-12-16" to 310000L, "2027-01-16" to 160000L)
+        // Before the break in the same month, during it, and on the restart date: always the same fees.
+        listOf("2027-01-20", "2027-02-15", "2027-03-10").forEach {
+            assertEquals(it, before + listOf("2027-03-10" to 400000L, "2027-04-10" to 400000L), both(it))
+        }
+        assertEquals(before + listOf("2027-03-10" to 310000L, "2027-04-10" to 400000L), both("2027-03-20"))
     }
 }

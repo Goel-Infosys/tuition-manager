@@ -102,6 +102,7 @@ fun StudentProfileScreen(
     var placeFor by remember { mutableStateOf<String?>(null) }
     var cancelId by remember { mutableStateOf<String?>(null) }
     var moveId by remember { mutableStateOf<String?>(null) }
+    var endId by remember { mutableStateOf<String?>(null) }
     var editId by remember { mutableStateOf<String?>(null) }
     var allFees by remember { mutableStateOf(false) }
     var allClasses by remember { mutableStateOf(false) }
@@ -209,6 +210,22 @@ fun StudentProfileScreen(
                     }
                     Text("${Money.rupees(e.amountPaise)}${if (e.feeType == "PER_CLASS") " per class" else if (e.feeType == "MONTHLY") " a month" else ""} · $held classes held",
                         style = MaterialTheme.typography.bodyMedium)
+                    // BR-24, BR-25: the payment day once it was changed, and a break that is on or coming.
+                    val br = snap.breaksOf(e.id).lastOrNull { it.backOn == null || it.backOn.isAfter(today) }?.takeIf { e.status == "active" }
+                    if (br != null) Text(
+                        (if (br.covers(today)) "On a break since " else "Break from ") + Dates.show(br.from) +
+                            (br.backOn?.let { ", starts again ${Dates.show(it)}" } ?: ", restart date not set"),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
+                    )
+                    if (br != null && br.covers(today)) Row {
+                        TextButton(onClick = { enrol(e.id) }) { Text(if (br.backOn == null) "Set restart date" else "Change restart date") }
+                        TextButton(onClick = { endId = e.id }) { Text("Not coming back") }
+                    }
+                    val moved = (snap.shiftsOf(e.id).map { it.on } + snap.breaksOf(e.id).mapNotNull { it.backOn }).maxOrNull()
+                    if (e.feeType == "MONTHLY" && br == null && moved != null) {
+                        Text("Pays on the ${ordinal(moved.dayOfMonth)} of each month" + (if (moved.isAfter(today)) " from ${Dates.show(moved)}" else ""),
+                            style = MaterialTheme.typography.bodyMedium)
+                    }
                     Text(scheduleText(snap, e), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (e.mode == "home" && e.status == "active") {
                         val savePlace: () -> Unit = {
@@ -396,6 +413,20 @@ fun StudentProfileScreen(
         PaidForDialog("Receipt ${p?.receiptNo ?: ""} is for", options, current, onDismiss = { moveId = null }) {
             vm.setPaymentFor(id, it?.enrolmentId, it?.period); moveId = null
         }
+    }
+    endId?.let { id ->
+        val only = enrolments.none { it.id != id && it.status == "active" }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { endId = null },
+            title = { Text("Stop this course?") },
+            text = {
+                Text((if (only) "${st.name} moves to Left. " else "") + "No more classes or fees are added. " +
+                    (if (ledger.duePaise > 0) "The ${Money.rupees(ledger.duePaise)} due now stays on the Dues list. " else "") +
+                    "You can start the course again later.")
+            },
+            confirmButton = { TextButton(onClick = { endId = null; vm.endAfterBreak(id) }) { Text("Stop course") } },
+            dismissButton = { TextButton(onClick = { endId = null }) { Text("Keep on break") } },
+        )
     }
     editId?.let { id ->
         payments.firstOrNull { it.id == id }?.let { p ->

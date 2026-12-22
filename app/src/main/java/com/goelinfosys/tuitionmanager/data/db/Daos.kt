@@ -62,6 +62,30 @@ interface EnrolmentDao {
 }
 
 @Dao
+interface FeeShiftDao {
+    @Query("SELECT * FROM fee_shift WHERE isDeleted = 0 ORDER BY onDate")
+    fun all(): Flow<List<FeeShiftEntity>>
+
+    @Query("SELECT * FROM fee_shift WHERE isDeleted = 0 ORDER BY onDate")
+    suspend fun allNow(): List<FeeShiftEntity>
+
+    @Upsert
+    suspend fun upsert(s: FeeShiftEntity)
+}
+
+@Dao
+interface CourseBreakDao {
+    @Query("SELECT * FROM course_break WHERE isDeleted = 0 ORDER BY fromDate")
+    fun all(): Flow<List<CourseBreakEntity>>
+
+    @Query("SELECT * FROM course_break WHERE isDeleted = 0 ORDER BY fromDate")
+    suspend fun allNow(): List<CourseBreakEntity>
+
+    @Upsert
+    suspend fun upsert(b: CourseBreakEntity)
+}
+
+@Dao
 interface SlotDao {
     @Query("SELECT * FROM schedule_slot WHERE isDeleted = 0")
     fun all(): Flow<List<ScheduleSlotEntity>>

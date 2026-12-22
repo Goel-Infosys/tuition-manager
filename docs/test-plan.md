@@ -79,6 +79,12 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-58 | During the class mark it Held, Absent, No class or move it; collect the fee | FR-72, BR-23 | Stays for Held; goes for the others and once paid | Automated (engine) + manual |
 | TC-59 | Open Fees on the Payments tab, go Home, tap Due now | FR-60, FR-33 | Fees opens on Dues, one line per student; the total there matches Home | Automated (Home screenshot test, opening) + manual |
 | TC-60 | Students with different start dates, one with a later fee change, one with no course, two on the same date | FR-73 | Newest start first; the fee change does not move the student; no course uses the joining date; same date by name | Automated |
+| TC-61 | Monthly Rs. 3,100 from 16-12, payment date shifted to 01-01, prepaid and postpaid | FR-74, BR-24 | Rs. 1,600 for 16 to 31 Dec due 01-01 in both; January due 01-01 prepaid, 01-02 postpaid; then the 1st of every month | Automated |
+| TC-62 | Full December fee paid on 16-12, then shift to 01-01 | BR-24 | The rest of the payment counts for January | Automated |
+| TC-63 | Shift with a typed amount; a second shift; shift to the 31st; fee change before, on and after the shift | BR-18, BR-24 | Typed amount kept; second counts from the first; short months use the last day; no days charged twice | Automated |
+| TC-64 | Break from a payment date for one month, back on the same date; break inside a month, back on another date, and staying on the old day | FR-75, BR-25 | Month skipped; days before the break charged; fee follows the new day, or a part fee and then the old day | Automated |
+| TC-65 | Break without a restart date, then Not coming back, then the course started again | FR-75, BR-17, BR-25 | No fees or classes added in the break; old dues stay; student moves to Left; the new start is charged from its date | Automated (database test in CI) |
+| TC-66 | Update a phone from version 0.3.2 to 0.3.3 | DB-01 | All data kept, app opens | |
 | TC-46 | Full course in 3 parts from 12-01, stopped 20-02 | BR-19 | Parts 1 and 2 charged, part 3 not | Automated (engine) |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 

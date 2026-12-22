@@ -5,14 +5,19 @@ import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.core.Ids
 import com.goelinfosys.tuitionmanager.data.db.AppDatabase
 import com.goelinfosys.tuitionmanager.data.db.ClassSessionEntity
+import com.goelinfosys.tuitionmanager.data.db.CourseBreakEntity
 import com.goelinfosys.tuitionmanager.data.db.CourseEntity
 import com.goelinfosys.tuitionmanager.data.db.EnrolmentEntity
+import com.goelinfosys.tuitionmanager.data.db.FeeShiftEntity
 import com.goelinfosys.tuitionmanager.data.db.PaymentEntity
 import com.goelinfosys.tuitionmanager.data.db.ScheduleSlotEntity
 import com.goelinfosys.tuitionmanager.data.db.StudentEntity
 import com.goelinfosys.tuitionmanager.domain.fee.Billing
 import com.goelinfosys.tuitionmanager.domain.fee.Charge
 import com.goelinfosys.tuitionmanager.domain.fee.ClassMark
+import com.goelinfosys.tuitionmanager.domain.fee.CourseBreak
+import com.goelinfosys.tuitionmanager.domain.fee.DateChanges
+import com.goelinfosys.tuitionmanager.domain.fee.DueShift
 import com.goelinfosys.tuitionmanager.domain.fee.FeeEngine
 import com.goelinfosys.tuitionmanager.domain.fee.FeePlan
 import com.goelinfosys.tuitionmanager.domain.fee.FeeType
@@ -27,6 +32,9 @@ import kotlinx.coroutines.flow.combine
 import java.time.LocalDate
 import java.time.LocalTime
 
+private fun FeeShiftEntity.toDomain() = DueShift(LocalDate.parse(onDate), partPaise)
+private fun CourseBreakEntity.toDomain() = CourseBreak(LocalDate.parse(fromDate), backOn?.let(LocalDate::parse), partPaise)
+
 /** Everything the screens need, recomputed whenever any table changes. */
 data class Snapshot(
     val students: List<StudentEntity> = emptyList(),
@@ -37,6 +45,8 @@ data class Snapshot(
     val payments: List<PaymentEntity> = emptyList(),
     /** Every student's name, deleted ones too, for receipts (BR-02). */
     val names: Map<String, String> = emptyMap(),
+    val feeShifts: List<FeeShiftEntity> = emptyList(),
+    val courseBreaks: List<CourseBreakEntity> = emptyList(),
 ) {
     fun nameOf(studentId: String): String = studentById[studentId]?.name ?: names[studentId] ?: ""
 
@@ -59,6 +69,17 @@ data class Snapshot(
         students.sortedWith(compareByDescending<StudentEntity> { startedOn.getValue(it.id) }.thenBy { it.name.lowercase() })
     }
 
+    private val shiftsByEnrolment by lazy {
+        feeShifts.groupBy({ it.enrolmentId }, { it.toDomain() })
+    }
+    private val breaksByEnrolment by lazy { courseBreaks.groupBy({ it.enrolmentId }, { it.toDomain() }) }
+
+    /** BR-24: payment date shifts of a course, earliest first. */
+    fun shiftsOf(enrolmentId: String): List<DueShift> = shiftsByEnrolment[enrolmentId].orEmpty().sortedBy { it.on }
+
+    /** BR-25: breaks of a course, earliest first. */
+    fun breaksOf(enrolmentId: String): List<CourseBreak> = breaksByEnrolment[enrolmentId].orEmpty().sortedBy { it.from }
+
     fun enrolmentLabel(e: EnrolmentEntity): String = courseById[e.courseId]?.name ?: "Course"
 
     fun studentFor(enrolmentId: String): StudentEntity? =
@@ -76,6 +97,8 @@ data class Snapshot(
         chargeAbsent = e.chargeAbsent,
         billing = Billing.valueOf(e.billing),
         feesFrom = e.feesFrom?.let(LocalDate::parse),
+        shifts = shiftsOf(e.id),
+        breaks = breaksOf(e.id),
     )
 
     private val classMarks by lazy {
@@ -126,7 +149,7 @@ data class Snapshot(
             val to = listOfNotNull(it.validTo?.let(LocalDate::parse), end).minOrNull()
             Slot(it.id, it.enrolmentId, it.weekday, LocalTime.parse(it.startTime), LocalTime.parse(it.endTime),
                 LocalDate.parse(it.validFrom), to)
-        }
+        }.flatMap { ScheduleEngine.outsideBreaks(it, breaksOf(it.enrolmentId)) }
     }
 
     private val marked by lazy {
@@ -162,11 +185,14 @@ class TuitionRepository(private val db: AppDatabase) {
     ) { st, co, en, sl, se -> Snapshot(st, co, en, sl, se) }
         .combine(db.payments().all()) { s, p -> s.copy(payments = p) }
         .combine(db.students().names()) { s, n -> s.copy(names = n.associate { it.id to it.name }) }
+        .combine(db.feeShifts().all()) { s, f -> s.copy(feeShifts = f) }
+        .combine(db.courseBreaks().all()) { s, b -> s.copy(courseBreaks = b) }
 
     suspend fun snapshotNow(): Snapshot = Snapshot(
         students = db.students().allNow(), courses = db.courses().allNow(),
         enrolments = db.enrolments().allNow(), slots = db.slots().allNow(),
         sessions = db.sessions().allNow(), payments = db.payments().allNow(),
+        feeShifts = db.feeShifts().allNow(), courseBreaks = db.courseBreaks().allNow(),
     )
 
     fun student(id: String) = db.students().byId(id)
@@ -189,12 +215,18 @@ class TuitionRepository(private val db: AppDatabase) {
     /**
      * Saves an enrolment. When its class days or times change, the old ones stay for days already past
      * and the new ones start today (or on the start date); see ScheduleEngine.newSlotsFrom.
+     * [changes] replaces the course's payment date shifts and breaks (BR-24, BR-25).
      */
-    suspend fun saveEnrolment(e: EnrolmentEntity, slots: List<SlotInput>) = db.withTransaction {
+    suspend fun saveEnrolment(e: EnrolmentEntity, slots: List<SlotInput>, changes: DateChanges = DateChanges()) = db.withTransaction {
         val now = Dates.nowUtc()
         val before = db.enrolments().get(e.id)
         val isNew = before == null
         db.enrolments().upsert(e.copy(updatedAt = now))
+        val starts = LocalDate.parse(e.startOn)
+        saveChanges(e.id, DateChanges(
+            if (e.feeType == "MONTHLY") changes.shifts.filter { it.on.isAfter(starts) } else emptyList(),
+            changes.breaks.filter { it.backOn == null || it.backOn.isAfter(starts) },
+        ), now)
         // D14: a corrected start date moves the class days with it, so no classes show before the start
         // (moved later) and the first weeks are not missing (moved earlier).
         if (before != null && before.startOn != e.startOn) {
@@ -228,12 +260,26 @@ class TuitionRepository(private val db: AppDatabase) {
         }
     }
 
+    /** Keeps the rows that did not change, removes the ones taken away and adds the new ones. */
+    private suspend fun saveChanges(enrolmentId: String, c: DateChanges, now: String) {
+        val oldShifts = db.feeShifts().allNow().filter { it.enrolmentId == enrolmentId }.associateBy { it.toDomain() }
+        (oldShifts - c.shifts.toSet()).values.forEach { db.feeShifts().upsert(it.copy(isDeleted = true, updatedAt = now)) }
+        (c.shifts.toSet() - oldShifts.keys).forEach {
+            db.feeShifts().upsert(FeeShiftEntity(Ids.new(), enrolmentId, it.on.toString(), it.partPaise, createdAt = now, updatedAt = now))
+        }
+        val oldBreaks = db.courseBreaks().allNow().filter { it.enrolmentId == enrolmentId }.associateBy { it.toDomain() }
+        (oldBreaks - c.breaks.toSet()).values.forEach { db.courseBreaks().upsert(it.copy(isDeleted = true, updatedAt = now)) }
+        (c.breaks.toSet() - oldBreaks.keys).forEach {
+            db.courseBreaks().upsert(CourseBreakEntity(Ids.new(), enrolmentId, it.from.toString(), it.backOn?.toString(), it.partPaise, createdAt = now, updatedAt = now))
+        }
+    }
+
     /**
      * BR-17: restarts a stopped course as a new enrolment from [FeeEngine.restartOn], with the edited fee and
      * days. The stopped one is left untouched. A student who had left or completed becomes active again.
      * Returns the new start date.
      */
-    suspend fun restartEnrolment(old: EnrolmentEntity, edited: EnrolmentEntity, slots: List<SlotInput>): LocalDate =
+    suspend fun restartEnrolment(old: EnrolmentEntity, edited: EnrolmentEntity, slots: List<SlotInput>, changes: DateChanges = DateChanges()): LocalDate =
         db.withTransaction {
             val now = Dates.nowUtc()
             val start = FeeEngine.restartOn(old.endOn?.let(LocalDate::parse), LocalDate.parse(edited.startOn), Dates.today())
@@ -241,7 +287,8 @@ class TuitionRepository(private val db: AppDatabase) {
                 id = Ids.new(), status = "active", startOn = start.toString(), endOn = null, feesFrom = null,
                 createdAt = now, updatedAt = now,
             )
-            saveEnrolment(fresh, slots)
+            // Shifts and breaks from before it stopped belong to the old course.
+            saveEnrolment(fresh, slots, DateChanges(changes.shifts.filter { it.on.isAfter(start) }, changes.breaks.filter { it.from.isAfter(start) }))
             db.students().get(old.studentId)?.takeIf { it.status != "active" }?.let {
                 db.students().upsert(it.copy(status = "active", updatedAt = now))
             }
@@ -254,20 +301,41 @@ class TuitionRepository(private val db: AppDatabase) {
      * place and settings. Classes already marked on or after [from] move to the new one.
      * If [from] is on or before the start date, the change applies to the whole course.
      */
-    suspend fun changeFee(old: EnrolmentEntity, edited: EnrolmentEntity, slots: List<SlotInput>, from: LocalDate) = db.withTransaction {
-        if (!from.isAfter(LocalDate.parse(old.startOn))) { saveEnrolment(edited, slots); return@withTransaction }
+    suspend fun changeFee(
+        old: EnrolmentEntity, edited: EnrolmentEntity, slots: List<SlotInput>, from: LocalDate, changes: DateChanges = DateChanges(),
+    ) = db.withTransaction {
+        if (!from.isAfter(LocalDate.parse(old.startOn))) { saveEnrolment(edited, slots, changes); return@withTransaction }
         val now = Dates.nowUtc()
         val newId = Ids.new()
         db.enrolments().upsert(old.copy(status = "changed", endOn = from.minusDays(1).toString(), updatedAt = now))
         db.slots().closeAll(old.id, from.minusDays(1).toString(), now)
-        val keepDay = edited.dueDay ?: if (edited.feeType == "MONTHLY") LocalDate.parse(old.startOn).dayOfMonth else null
+        // BR-24, BR-25: earlier shifts and breaks stay with the old fee; the new one goes on with the day they set.
+        val (stay, go, payDay) = FeeEngine.splitChanges(snapshotNow().planOf(old), changes, from)
+        saveChanges(old.id, stay, now)
+        val keepDay = when {
+            edited.feeType != "MONTHLY" -> edited.dueDay
+            old.feeType == "MONTHLY" && edited.dueDay == old.dueDay -> payDay
+            else -> edited.dueDay ?: LocalDate.parse(old.startOn).dayOfMonth
+        }
         val fresh = edited.copy(
             id = newId, status = "active", startOn = from.toString(), endOn = null, dueDay = keepDay,
             feesFrom = old.feesFrom?.takeIf { LocalDate.parse(it).isAfter(from) },
             createdAt = now, updatedAt = now,
         )
-        saveEnrolment(fresh, slots)
+        saveEnrolment(fresh, slots, go)
         db.sessions().move(old.id, newId, from.toString(), now)
+    }
+
+    /**
+     * BR-25: a student on a break who is not coming back. The course stops today and fees from before the break
+     * stay due. When it was their only running course the student is marked as left too.
+     */
+    suspend fun endAfterBreak(id: String) = db.withTransaction {
+        val e = db.enrolments().get(id) ?: return@withTransaction
+        val others = db.enrolments().allNow().any { it.studentId == e.studentId && it.id != id && it.status == "active" }
+        val student = db.students().get(e.studentId)
+        if (!others && student != null) saveStudent(student.copy(status = "left"))
+        else db.enrolments().upsert(e.copy(status = "left", endOn = Dates.today().toString(), updatedAt = Dates.nowUtc()))
     }
 
     /** D3: removes a course added by mistake: its class days, marked classes and charges go. Payments stay. */
@@ -276,6 +344,7 @@ class TuitionRepository(private val db: AppDatabase) {
         val e = db.enrolments().get(id) ?: return@withTransaction
         db.sessions().removeAll(id, now)
         db.slots().removeAll(id, now)
+        saveChanges(id, DateChanges(), now)
         db.enrolments().upsert(e.copy(isDeleted = true, updatedAt = now))
     }
 

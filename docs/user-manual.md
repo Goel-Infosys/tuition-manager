@@ -42,6 +42,24 @@ If the new time clashes with another student's class, a red warning shows the na
 
 Changing the fee later (or monthly/per class, prepaid/postpaid, due day): a button **New fee applies from** appears. Pick the first day the new fee is for. Earlier months keep the old fee, and the student page shows it as "earlier fee ... until ...".
 
+### Shifting the payment date
+Class started on 16 December but the parent wants to pay on the 1st? Open the course, tap **Shift payment date** and pick 1 January. The app shows the fee for 16 to 31 December, worked out by days. Change it if you agreed on another amount, tap **OK**, then **Save**. That amount is due on 1 January, and the full fee follows on the 1st of every month.
+
+If the course is Prepaid, January's fee is also due on 1 January. If it is Postpaid, January's fee is due on 1 February.
+
+You can do this when adding the course or any time later. If the parent has already paid for the full month, the extra counts for the next one. Tap **Remove** next to a shift to go back to the old date.
+
+### A break, such as final exams
+Open the course and tap **Add a break**. Pick the first day of the break and the day classes start again, then **OK** and **Save**. In between there are no classes and no monthly fee.
+
+- Break starts in the middle of a paid month: the app shows the fee for the days before it. You can change it.
+- Starts again on another date: choose whether the fee moves to that date or stays on the old one.
+- Restart date not known: turn off **Restart date is known**. Nothing is added until you set it with **Set restart date** on the student's page.
+- Not coming back: tap **Not coming back** on the student's page. The course stops. Any fee from before the break stays on the Fees list until it is paid.
+
+A full course paid in parts keeps its payment dates during a break.
+
+### Changing or deleting a course
 Added a course by mistake? Open it and tap **Delete this course** at the bottom. Its classes and fees go; any payment stays with the student as advance.
 
 Changing the days or times of a course later changes them from today on. Past weeks keep the old days, so classes already marked stay as they were.

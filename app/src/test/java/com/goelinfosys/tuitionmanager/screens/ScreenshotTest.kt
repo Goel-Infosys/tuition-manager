@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -93,6 +95,16 @@ class ScreenshotTest {
         compose.onAllNodesWithText("Python - Class 11").onFirst().performClick()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_7_enrol.png")
+        // FR-74, FR-75: the two dialogs that move the payment date.
+        listOf("  Shift payment date" to "8_shift", "  Add a break" to "9_break").forEach { (button, name) ->
+            compose.onNodeWithText(button).performScrollTo().performClick()
+            compose.waitForIdle()
+            compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/${prefix}_$name.png")
+            compose.onNodeWithText("OK").performClick()
+            compose.waitForIdle()
+        }
+        compose.onNodeWithText("  Add a break").performScrollTo()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_9b_changes.png")
     }
 
     @Test fun indigoLight() = shoot(Palette.INDIGO, DarkMode.LIGHT, "indigo_light")

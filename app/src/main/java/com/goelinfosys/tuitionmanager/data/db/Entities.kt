@@ -76,6 +76,39 @@ data class EnrolmentEntity(
     val isDeleted: Boolean = false,
 )
 
+/** BR-24: the parent pays on another day from [onDate]. [partPaise] is the fee for the days left over; null = by days. */
+@Entity(
+    tableName = "fee_shift",
+    foreignKeys = [ForeignKey(EnrolmentEntity::class, ["id"], ["enrolmentId"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index("enrolmentId")],
+)
+data class FeeShiftEntity(
+    @PrimaryKey val id: String,
+    val enrolmentId: String,
+    val onDate: String,
+    val partPaise: Long? = null,
+    val createdAt: String,
+    val updatedAt: String,
+    val isDeleted: Boolean = false,
+)
+
+/** BR-25: no classes and no monthly fee from [fromDate] until the day before [backOn] (null = not known yet). */
+@Entity(
+    tableName = "course_break",
+    foreignKeys = [ForeignKey(EnrolmentEntity::class, ["id"], ["enrolmentId"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index("enrolmentId")],
+)
+data class CourseBreakEntity(
+    @PrimaryKey val id: String,
+    val enrolmentId: String,
+    val fromDate: String,
+    val backOn: String? = null,
+    val partPaise: Long? = null,
+    val createdAt: String,
+    val updatedAt: String,
+    val isDeleted: Boolean = false,
+)
+
 @Entity(
     tableName = "schedule_slot",
     foreignKeys = [ForeignKey(EnrolmentEntity::class, ["id"], ["enrolmentId"], onDelete = ForeignKey.RESTRICT)],
