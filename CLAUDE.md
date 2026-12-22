@@ -25,7 +25,7 @@ This repository follows the Goel Infosys project standard (skill: gi-project-doc
 - Offline first. INTERNET is used only for the Google Drive backup (FR-67, backup/DriveBackup.kt); no other network code. No analytics, ads, Firebase or crash SDKs. The only Play Services library is play-services-auth for Drive sign-in. Location comes from Android's own LocationManager.
 - One-to-one tuition only in v1 (no batches). Nothing is ever sent to students or parents (no WhatsApp, no SMS).
 - Money is stored as INTEGER paise. Shown as whole rupees (BR rounding rule).
-- Receipts are never deleted, only cancelled with a reason (BR-02). Receipt numbers run without gaps per financial year (BR-01).
+- Receipts are never deleted, only cancelled with a reason (BR-02). The receipt number (BR-01) is internal: never show it.
 - Every table has a UUID text id, created_at, updated_at (UTC ISO 8601) and is_deleted, so sync can be added later without a rewrite.
 - Every schema change: raise the Room version, add a Migration, keep the exported schema. Never edit a released schema.
 - Fee rules live in domain/fee/FeeEngine.kt and schedule/location rules in domain/schedule/ (pure Kotlin, unit tested). Change rules there, with a test, never in screens.
