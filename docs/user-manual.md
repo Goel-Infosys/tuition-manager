@@ -103,18 +103,18 @@ During that student's class time, if your phone is at that place, the class is m
 On a student's page you see what is due now, or their advance, and a list of every fee with Paid, Due or Upcoming.
 
 ### Recording a payment
-Tap **Collect**. The amount due is filled in (in rupees, ₹). Change it if needed, choose Cash, UPI or Bank. For an old payment, tap **Paid today** and pick the real date. The **Pays** line shows which month(s) the payment will pay. It starts on the oldest unpaid fee; tap it to choose another month. Tap **Save payment**. A receipt number like 2026-27/0001 is given.
+Tap **Collect**. The amount due is filled in (in rupees, ₹). Change it if needed, choose Cash, UPI or Bank. For an old payment, tap **Paid today** and pick the real date. The **Pays** line shows which month(s) the payment will pay. It starts on the oldest unpaid fee; tap it to choose another month. Tap **Save payment**.
 
-Under **Fee details**, each month shows the date and receipt that paid it. Under **Payments**, each receipt shows the months it paid. If a payment went to the wrong month, tap **Paid for** on it and pick the right one. The amount, date and receipt number stay the same.
+Under **Fee details**, each month shows the date it was paid. Under **Payments**, each receipt shows the months it paid. If a payment went to the wrong month, tap **Paid for** on it and pick the right one. The amount and date stay the same.
 
 ### Finding a payment
-Open **Fees > Payments**. Type a name or receipt number in the search box, or tap a month to see only that month's payments with their total. Each payment shows the months it paid.
+Open **Fees > Payments**. Type a name in the search box, or tap a month to see only that month's payments with their total. Each payment shows the months it paid.
 
 ### Cancelling a receipt
-Tap **Cancel** on the payment and give a reason. It stays in the list, crossed out, and the number is not used again.
+Tap **Cancel** on the payment and give a reason. It stays in the list, crossed out.
 
 ### Correcting a receipt
-On the student's page, tap the three dots on a payment and choose **Correct amount or date**. Change what is wrong and tap **Save**; no reason is needed. The receipt number stays the same; only the new details are kept, so check them before saving. The date must stay in the same financial year (April to March); for another year, cancel the receipt and record the payment again.
+On the student's page, tap the three dots on a payment and choose **Correct amount or date**. Change what is wrong and tap **Save**; no reason is needed. Only the new details are kept, so check them before saving.
 
 ### Reports
 Open **Monthly summary > Reports** or **Settings > Reports**. Pick Fees collected (choose dates and mode), Dues, Classes (choose month) or Students. The report shows on screen. Tap **PDF** or **Excel** to save it, then share or print it from Files. Your logo and details from Settings are printed at the top of the PDF.

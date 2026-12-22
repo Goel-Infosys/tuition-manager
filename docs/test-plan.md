@@ -25,8 +25,8 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-02 | Per class fee, 12 held, 2 absent, 1 cancelled, rate Rs. 300 | BR-07 | Rs. 3,600 due (absent not charged by default) | |
 | TC-03 | Full course fee in 3 parts | FR-30 | Three dues on agreed dates | |
 | TC-04 | Payment Rs. 1,500 against dues of 1,000 and 1,000 | BR-03 | First cleared, Rs. 500 against second | |
-| TC-05 | Cancel a receipt | BR-02 | Shows as cancelled, due comes back, number not reused | |
-| TC-06 | First receipt after 1 April | BR-01 | Number restarts with new year prefix | |
+| TC-05 | Cancel a receipt | BR-02 | Shows as cancelled, due comes back | |
+| TC-06 | Record a payment, then look at the student page, Fees > Payments, a payment's dialogs and the Fees collected report (screen, PDF, Excel) | BR-01, FR-32 | No receipt number anywhere | |
 | TC-07 | Schedule clash | FR-12 | Warning shown | |
 | TC-08 | Backup, uninstall, reinstall, restore | FR-64 | All data and settings back | |
 | TC-09 | Every screen in every theme | FR-62 | Readable, no hard-coded colours (screenshot test in CI) | |
@@ -72,7 +72,7 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-51 | Course start date moved from 01-12 to 15-12 | FR-10 | No classes listed before 15-12 | Manual |
 | TC-52 | Move Monday 17:00 class to Tuesday 18:00, then Undo on Monday | FR-20, BR-21 | Monday shows Moved, Tuesday shows the class to mark; Undo removes Tuesday's class | Automated (engine) + manual |
 | TC-53 | Add extra class for a course on a past day | FR-21 | Shows on that day unmarked and under Not marked yet; Held charges it under per class fee | Manual |
-| TC-54 | Correct a receipt amount; open the dialog without changing anything; try a date in another financial year | FR-35, BR-22 | Amount changes, no reason asked, number stays, nothing on the receipt mentions the edit or the old amount, the teacher's own note stays; Save stays off until something changes; other year refused | Automated (note text) + manual |
+| TC-54 | Correct a receipt amount; open the dialog without changing anything; try a date in another financial year | FR-35, BR-22 | Amount changes, no reason asked, nothing on the receipt mentions the edit or the old amount, the teacher's own note stays; Save stays off until something changes; the date is accepted | Automated (note text) + manual |
 | TC-55 | Save each report as PDF and Excel | RP-01 to RP-04 | Files open in a PDF viewer and in Excel / Google Sheets, totals match the screen | Manual (Excel writer checked with openpyxl) |
 | TC-56 | Student with birthday today, photo set; back up and restore | FR-01, FR-60 | Home shows the birthday; photo comes back after restore | Manual |
 | TC-57 | Class 17:00 to 18:00, fee due: look at Home at 16:59, 17:00, 18:29 and 18:30 | FR-72, BR-23 | Reminder on top of Home from 17:00 to 18:29 only; appears without reopening the app | Automated (engine, Home screenshot) + manual |
@@ -87,7 +87,7 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | ID | Test | Expected | Result |
 |---|---|---|---|
 | DB-01 | Migration from every released schema | No data lost | |
-| DB-02 | Two payments saved at the same moment | Receipt numbers unique, no gap | |
+| DB-02 | Two payments saved at the same moment | Internal numbers unique, no gap | |
 
 ## 4a. Automated tests
 

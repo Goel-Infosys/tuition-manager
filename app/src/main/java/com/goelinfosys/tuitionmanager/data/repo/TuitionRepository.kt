@@ -404,7 +404,7 @@ class TuitionRepository(private val db: AppDatabase) {
         )
     }
 
-    /** BR-01: gapless receipt number per financial year, taken in the same transaction as the payment. */
+    /** BR-01: the number is internal and never shown. Gapless per financial year, taken in the same transaction as the payment. */
     suspend fun recordPayment(
         studentId: String, amountPaise: Long, mode: String, paidOn: LocalDate, note: String,
         forEnrolmentId: String? = null, forPeriod: LocalDate? = null,
@@ -423,14 +423,13 @@ class TuitionRepository(private val db: AppDatabase) {
         }
 
     /**
-     * FR-35: corrects a receipt (amount, date, mode), no reason asked. The receipt number stays, so the date
-     * must stay in the same financial year (BR-01). The old values are not kept.
+     * FR-35: corrects a receipt (amount, date, mode), no reason asked (BR-22). The old values are
+     * not kept. The internal number (BR-01) stays as it was, even if the date moves to another financial year.
      */
     suspend fun editPayment(id: String, amountPaise: Long, mode: String, paidOn: LocalDate) =
         db.withTransaction {
             val p = db.payments().byId(id) ?: return@withTransaction
             require(amountPaise > 0)
-            require(Dates.financialYear(paidOn) == p.fy) { "The date must stay in financial year ${p.fy}" }
             db.payments().upsert(p.copy(amountPaise = amountPaise, mode = mode, paidOn = paidOn.toString(),
                 note = withoutEditLog(p.note), updatedAt = Dates.nowUtc()))
         }

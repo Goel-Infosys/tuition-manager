@@ -126,8 +126,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         forEnrolmentId: String?, forPeriod: LocalDate?, done: () -> Unit,
     ) =
         viewModelScope.launch(errors) {
-            val receipt = repo.recordPayment(studentId, amount, mode, on, note, forEnrolmentId, forPeriod)
-            toast("Saved. Receipt $receipt")
+            repo.recordPayment(studentId, amount, mode, on, note, forEnrolmentId, forPeriod)
+            toast("Payment saved")
             done()
         }
 

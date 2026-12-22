@@ -23,12 +23,12 @@ fun Snapshot.feeCollection(from: LocalDate, to: LocalDate, mode: String?, today:
     }.sortedWith(compareBy({ it.paidOn }, { it.seq }))
     val rows = list.map { p ->
         val forText = if (p.studentId in studentById) ledgerFor(p.studentId, today).covers[p.id]?.joinToString(", ") { it.label } ?: "Advance" else ""
-        listOf(t(Dates.show(LocalDate.parse(p.paidOn))), t(p.receiptNo), t(nameOf(p.studentId)), t(modeName[p.mode] ?: p.mode), t(forText), m(p.amountPaise))
+        listOf(t(Dates.show(LocalDate.parse(p.paidOn))), t(nameOf(p.studentId)), t(modeName[p.mode] ?: p.mode), t(forText), m(p.amountPaise))
     }
     return Report(
-        "Fee collection", "${Dates.show(from)} to ${Dates.show(to)}" + (mode?.let { " · ${modeName[it]}" } ?: "") + " · ${rows.size} receipts",
-        listOf("Date", "Receipt", "Student", "Mode", "For", "Amount"), listOf(1.1f, 1.3f, 1.6f, 0.7f, 2.2f, 1f),
-        rows, listOf(t("Total"), t(""), t(""), t(""), t(""), m(list.sumOf { it.amountPaise })),
+        "Fee collection", "${Dates.show(from)} to ${Dates.show(to)}" + (mode?.let { " · ${modeName[it]}" } ?: "") + " · ${rows.size} payments",
+        listOf("Date", "Student", "Mode", "For", "Amount"), listOf(1.1f, 1.9f, 0.7f, 2.6f, 1f),
+        rows, listOf(t("Total"), t(""), t(""), t(""), m(list.sumOf { it.amountPaise })),
     )
 }
 

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,18 +24,17 @@ import com.goelinfosys.tuitionmanager.data.db.PaymentEntity
 import com.goelinfosys.tuitionmanager.ui.components.DateButton
 import java.time.LocalDate
 
-/** FR-35: correct a receipt, no reason asked (BR-22). The number stays, so the date stays in the same financial year. */
+/** FR-35: correct a receipt, no reason asked (BR-22). */
 @Composable
 fun EditPaymentDialog(p: PaymentEntity, onDismiss: () -> Unit, onSave: (Long, String, LocalDate) -> Unit) {
     var amount by remember { mutableStateOf(Money.plain(p.amountPaise)) }
     var mode by remember { mutableStateOf(p.mode) }
     var on by remember { mutableStateOf(LocalDate.parse(p.paidOn)) }
     val paise = Money.toPaise(amount)
-    val sameYear = Dates.financialYear(on) == p.fy
     val changed = paise != p.amountPaise || mode != p.mode || on.toString() != p.paidOn
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Correct receipt ${p.receiptNo}") },
+        title = { Text("Correct receipt") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("Amount (\u20B9)") },
@@ -46,14 +44,12 @@ fun EditPaymentDialog(p: PaymentEntity, onDismiss: () -> Unit, onSave: (Long, St
                     listOf("cash" to "Cash", "upi" to "UPI", "bank" to "Bank").forEach { (k, v) -> FilterChip(mode == k, { mode = k }, label = { Text(v) }) }
                 }
                 DateButton("Paid on", on, { on = it }, Modifier.fillMaxWidth(), latest = Dates.today())
-                if (!sameYear) Text("The date must stay in financial year ${p.fy}. For another year, cancel this receipt and record the payment again.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
             TextButton(
                 onClick = { onSave(paise!!, mode, on) },
-                enabled = paise != null && paise > 0 && sameYear && changed,
+                enabled = paise != null && paise > 0 && changed,
             ) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
