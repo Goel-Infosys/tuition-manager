@@ -135,8 +135,8 @@ Charges are worked out by FeeEngine from the enrolment (fee type, billing, amoun
 ### payment
 | Column | Type | Notes |
 |---|---|---|
-| receipt_no | TEXT | Unique, e.g. 2026-27/0001 (BR-01) |
-| fy, seq | TEXT, INTEGER | Financial year and number inside it; next number = max(seq) + 1 in the same transaction |
+| receipt_no | TEXT | Unique, e.g. 2026-27/0001 (BR-01). Internal, never shown; kept so older backups restore |
+| fy, seq | TEXT, INTEGER | Financial year at the time of recording and number inside it, not changed when the date is corrected; next number = max(seq) + 1 in the same transaction |
 | student_id | TEXT | FK |
 | enrolment_id | TEXT | Optional. With for_period: the course the payment is for (BR-20). If empty, applied oldest due first across enrolments (BR-03) |
 | for_period | TEXT | Optional. Start of the fee period (month, part or class date) the payment is for (BR-20). Can be changed later; nothing else on a receipt changes |
@@ -173,7 +173,7 @@ syllabus_topic, topic_progress, enquiry, test_mark: added with a migration when 
 
 ## 4. Accounting and audit
 
-Receipt numbering is gapless per financial year (April-March), taken inside the same transaction that saves the payment. No GST. Rounding: whole rupees on screen.
+The internal payment number is gapless per financial year (April-March), taken inside the same transaction that saves the payment. No GST. Rounding: whole rupees on screen.
 
 ## 5. Access control
 

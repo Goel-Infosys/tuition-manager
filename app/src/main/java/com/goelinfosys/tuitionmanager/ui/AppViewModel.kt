@@ -133,13 +133,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         forEnrolmentId: String?, forPeriod: LocalDate?, done: () -> Unit,
     ) =
         viewModelScope.launch(errors) {
-            val receipt = repo.recordPayment(studentId, amount, mode, on, note, forEnrolmentId, forPeriod)
-            toast("Saved. Receipt $receipt")
+            repo.recordPayment(studentId, amount, mode, on, note, forEnrolmentId, forPeriod)
+            toast("Payment saved")
             done()
         }
 
-    fun editPayment(id: String, amount: Long, mode: String, on: LocalDate, note: String) = viewModelScope.launch(errors) {
-        repo.editPayment(id, amount, mode, on, note); toast("Receipt corrected")
+    fun editPayment(id: String, amount: Long, mode: String, on: LocalDate) = viewModelScope.launch(errors) {
+        repo.editPayment(id, amount, mode, on); toast("Receipt corrected")
     }
 
     fun payCommission(tutorialId: String, amount: Long, mode: String, on: LocalDate) = viewModelScope.launch(errors) {

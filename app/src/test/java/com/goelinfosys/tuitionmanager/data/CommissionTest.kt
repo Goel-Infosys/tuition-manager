@@ -59,7 +59,7 @@ class CommissionTest {
         val e = course("Test Student") { it.copy(tutorialId = t.id, commissionShare = 2000) }
         course("Direct Student") { it }.also { repo.recordPayment(it.studentId, 250000, "cash", today, "") }
         repo.recordPayment(e.studentId, 250000, "cash", LocalDate.parse("2026-11-02"), "")
-        val second = repo.recordPayment(e.studentId, 250000, "cash", LocalDate.parse("2026-12-02"), "")
+        repo.recordPayment(e.studentId, 250000, "cash", LocalDate.parse("2026-12-02"), "")
         repo.payCommission(t.id, 30000, "upi", today)
 
         var snap = repo.snapshotNow()
@@ -70,7 +70,6 @@ class CommissionTest {
         snap = repo.snapshotNow()
         assertEquals(70000, snap.tutorialAccounts(today).single().balancePaise)
         assertEquals(50000, snap.commissionIn(YearMonth.of(2026, 12), today))
-        assertEquals("2026-27/0003", second)
 
         repo.removeCommissionPayment(snap.commissionPayments.single { it.kind == "paid" }.id)
         assertEquals(100000, repo.snapshotNow().tutorialAccounts(today).single().balancePaise)

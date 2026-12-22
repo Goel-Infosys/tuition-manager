@@ -107,7 +107,6 @@ fun StudentProfileScreen(
     var editId by remember { mutableStateOf<String?>(null) }
     var allFees by remember { mutableStateOf(false) }
     var allClasses by remember { mutableStateOf(false) }
-    val receiptOf = payments.associate { it.id to it.receiptNo.substringAfterLast('/') }
 
     // Save place: every tap ends in something the teacher can see on the card itself (spinner, message
     // with a button, or the saved tick), not only a short message at the bottom of the screen.
@@ -346,7 +345,7 @@ fun StudentProfileScreen(
                                 // BR-20: which payment(s) paid this fee, so it is clear when each month was paid.
                                 if (c.paidBy.isNotEmpty()) {
                                     Text(
-                                        c.paidBy.joinToString(", ") { "Paid ${Dates.show(it.paidOn)} (receipt ${receiptOf[it.paymentId] ?: "-"})" } +
+                                        c.paidBy.joinToString(", ") { "Paid ${Dates.show(it.paidOn)}" } +
                                             if (c.outstandingPaise > 0) " · ${Money.rupees(c.outstandingPaise)} left" else "",
                                         style = MaterialTheme.typography.bodySmall, color = StatusColors.held,
                                     )
@@ -377,7 +376,7 @@ fun StudentProfileScreen(
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("${Money.rupees(p.amountPaise)} · ${p.mode.uppercase()}", style = MaterialTheme.typography.titleSmall)
-                        Text("Receipt ${p.receiptNo} · ${Dates.show(LocalDate.parse(p.paidOn))}", style = MaterialTheme.typography.bodySmall,
+                        Text("Paid ${Dates.show(LocalDate.parse(p.paidOn))}", style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         ledger.covers[p.id]?.takeIf { p.cancelledOn == null }?.let { list ->
                             val parts = list.map { c -> c to (ledger.charges.first { it.charge == c }.paidBy.filter { it.paymentId == p.id }.sumOf { it.amountPaise }) }
@@ -386,7 +385,8 @@ fun StudentProfileScreen(
                         if (p.cancelledOn == null && ledger.covers[p.id] == null) {
                             Text("Kept as advance", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        if (p.note.isNotBlank()) Text(p.note, style = MaterialTheme.typography.bodySmall,
+                        val note = com.goelinfosys.tuitionmanager.data.repo.withoutEditLog(p.note)
+                        if (note.isNotBlank()) Text(note, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (p.cancelledOn != null) Text("Cancelled: ${p.cancelReason}", style = MaterialTheme.typography.bodySmall, color = StatusColors.overdue)
                     }
@@ -412,7 +412,7 @@ fun StudentProfileScreen(
         val p = payments.firstOrNull { it.id == id }
         val current = p?.forPeriod?.let { per -> p.enrolmentId?.let { PaidFor(it, LocalDate.parse(per)) } }
         val options = ledger.charges.filter { !it.charge.dueOn.isAfter(today.plusDays(62)) }
-        PaidForDialog("Receipt ${p?.receiptNo ?: ""} is for", options, current, onDismiss = { moveId = null }) {
+        PaidForDialog(p?.let { "${Money.rupees(it.amountPaise)} paid ${Dates.show(LocalDate.parse(it.paidOn))} is for" } ?: "Payment is for", options, current, onDismiss = { moveId = null }) {
             vm.setPaymentFor(id, it?.enrolmentId, it?.period); moveId = null
         }
     }
@@ -432,8 +432,8 @@ fun StudentProfileScreen(
     }
     editId?.let { id ->
         payments.firstOrNull { it.id == id }?.let { p ->
-            com.goelinfosys.tuitionmanager.feature.fees.EditPaymentDialog(p, onDismiss = { editId = null }) { amt, mode, on, note ->
-                vm.editPayment(id, amt, mode, on, note); editId = null
+            com.goelinfosys.tuitionmanager.feature.fees.EditPaymentDialog(p, onDismiss = { editId = null }) { amt, mode, on ->
+                vm.editPayment(id, amt, mode, on); editId = null
             }
         }
     }
@@ -448,7 +448,7 @@ fun CancelReceiptDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
         title = { Text("Cancel this receipt?") },
         text = {
             Column {
-                Text("The receipt stays in the list as cancelled and its number is not used again.")
+                Text("The receipt stays in the list as cancelled.")
                 androidx.compose.material3.OutlinedTextField(reason, { reason = it }, label = { Text("Reason *") }, modifier = Modifier.padding(top = 8.dp))
             }
         },
