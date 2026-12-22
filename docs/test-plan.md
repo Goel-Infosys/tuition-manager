@@ -70,7 +70,7 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-49 | Mobile pasted as "+91 98765 43210" or "098765-43210" | FR-01 | Saved as 9876543210 | Automated |
 | TC-50 | Restore a damaged file, a backup from a newer app, then a good backup, then Undo last restore | FR-64 | First two refused with a clear message and nothing changed; good one replaces data; Undo puts back the data from before | Manual |
 | TC-51 | Course start date moved from 01-12 to 15-12 | FR-10 | No classes listed before 15-12 | Manual |
-| TC-52 | Move Monday 17:00 class to Tuesday 18:00, then Undo on Monday | FR-20, BR-21 | Monday shows Moved, Tuesday shows the class to mark; Undo removes Tuesday's class | Automated (engine) + manual |
+| TC-52 | Move Monday 17:00 class to Tuesday 18:00, then Undo move | FR-20, BR-21 | Nothing on Monday; Tuesday shows the class to mark with "Moved from" Monday; Undo move puts it back on Monday | Automated |
 | TC-53 | Add extra class for a course on a past day | FR-21 | Shows on that day unmarked and under Not marked yet; Held charges it under per class fee | Manual |
 | TC-54 | Correct a receipt amount; open the dialog without changing anything; try a date in another financial year | FR-35, BR-22 | Amount changes, no reason asked, nothing on the receipt mentions the edit or the old amount, the teacher's own note stays; Save stays off until something changes; the date is accepted | Automated (note text) + manual |
 | TC-55 | Save each report as PDF and Excel | RP-01 to RP-04 | Files open in a PDF viewer and in Excel / Google Sheets, totals match the screen | Manual (Excel writer checked with openpyxl) |
@@ -92,6 +92,10 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-71 | Update a phone from version 0.3.3 to 0.3.6 | DB-01 | All data kept, every course direct | Automated (schema 5 to 6, in CI) + manual |
 | TC-72 | Monthly course from 15-11; look at the student page, Collect, Change fee it paid, Fees > Payments, commission and the Fees collected report (screen, PDF, Excel) | BR-28 | Course name and "From 15 Nov 2026 to 14 Dec 2026" everywhere, no month name; nothing cut off in the PDF | Automated (engine) + manual |
 | TC-73 | Student page with a part payment, one payment for two fees, an advance and a cancelled receipt | BR-29 | One section "Fees and payments"; each payment under the fee it paid, advance on top, cancelled ones after tapping Show cancelled; the menu works from each payment | Automated (list) + manual |
+| TC-74 | Move a 20:00 class to 18:05 on the same day, then mark it Held | FR-20, BR-21 | One box at 6:05 PM with "Moved from 8:00 PM", on Home and Timetable; nothing at 8:00 PM; Held stays on that box | Automated |
+| TC-75 | Move a class twice, including one moved twice before v0.3.7, then Undo move | FR-20, BR-21 | One box naming the first time; Undo move puts it back there | Automated |
+| TC-76 | Undo a move after the class was marked | BR-21 | The mark is undone first, then Undo move shows, so the class is never there twice | Automated |
+| TC-77 | Open a student with classes held in several months | FR-22 | Every held date shows under its month; a tap on the month lists times, absent and no class | Automated + manual |
 | TC-46 | Full course in 3 parts from 12-01, stopped 20-02 | BR-19 | Parts 1 and 2 charged, part 3 not | Automated (engine) |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 

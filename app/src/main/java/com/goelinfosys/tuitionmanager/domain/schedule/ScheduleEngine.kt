@@ -1,5 +1,6 @@
 package com.goelinfosys.tuitionmanager.domain.schedule
 
+import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.domain.fee.CourseBreak
 import java.time.LocalDate
 import java.time.LocalTime
@@ -14,6 +15,9 @@ data class Slot(
     val validTo: LocalDate?,
 )
 
+/** BR-21: the day and time a moved class had before. */
+data class MovedClass(val on: LocalDate, val start: LocalTime)
+
 /** A class on a day: either planned from a slot or already marked (stored session). */
 data class DayClass(
     val enrolmentId: String,
@@ -23,6 +27,8 @@ data class DayClass(
     val sessionId: String?,
     val status: String?, // null = not marked yet (a stored "planned" extra class also shows as null)
     val isExtra: Boolean,
+    /** BR-21: where a moved class was before, for its box at the new time. */
+    val movedFrom: MovedClass? = null,
 )
 
 data class MarkedSession(
@@ -33,11 +39,83 @@ data class MarkedSession(
     val end: LocalTime,
     val status: String,
     val isExtra: Boolean,
+    val note: String = "",
+    // Filled in by ScheduleEngine.linkMoves.
+    val movedFrom: MovedClass? = null,
+    /** BR-21: the class shows at its new time only, so this one has no box of its own. */
+    val hidden: Boolean = false,
 )
 
 object ScheduleEngine {
     /** D15/D16: a stored extra or moved class that has not happened yet. */
     const val PLANNED = "planned"
+
+    /** BR-21: a class that was moved away. */
+    const val MOVED = "rescheduled"
+
+    private const val MOVED_FROM = "moved:"
+
+    /** The note of the class at the new time: it points back to the class that was moved. */
+    fun movedFromNote(id: String) = MOVED_FROM + id
+
+    fun hasMovedFromNote(note: String) = note.startsWith(MOVED_FROM)
+
+    /** The note left on a class that was moved away. */
+    fun movedToNote(on: LocalDate, start: LocalTime) = "moved to ${Dates.show(on)} ${Dates.showTime(start)}"
+
+    /** For each class that came from a move, the id of the class it was moved from. */
+    private fun movesBack(sessions: List<MarkedSession>): Map<String, String> {
+        val moved = sessions.filter { it.status == MOVED }
+        if (moved.isEmpty()) return emptyMap()
+        val movedIds = moved.map { it.id }.toSet()
+        val back = sessions.filter { hasMovedFromNote(it.note) }
+            .associate { it.id to it.note.removePrefix(MOVED_FROM) }.filterValues { it in movedIds }.toMutableMap()
+        // Up to v0.3.6 a second move wrote over the link to the first one. The date and time in the
+        // first class's own note still say which class it became.
+        moved.filter { it.isExtra && it.id !in back }.forEach { s ->
+            val taken = back.values.toSet()
+            moved.firstOrNull {
+                it.id != s.id && it.id !in taken && it.enrolmentId == s.enrolmentId && it.note == movedToNote(s.on, s.start)
+            }?.let { back[s.id] = it.id }
+        }
+        return back
+    }
+
+    private fun follow(id: String, step: Map<String, String>): List<String> {
+        val path = mutableListOf(id)
+        while (true) {
+            val next = step[path.last()] ?: return path
+            if (next in path) return path
+            path += next
+        }
+    }
+
+    /** BR-21: every stop of a class that was moved, from its own time to where it is now. */
+    fun moveChain(id: String, sessions: List<MarkedSession>): List<String> {
+        val back = movesBack(sessions)
+        val forward = back.entries.associate { (to, from) -> from to to }
+        return follow(id, back).reversed() + follow(id, forward).drop(1)
+    }
+
+    /**
+     * BR-21: a moved class has one box, at its new day and time, which says where it was first. Its old
+     * day, and any stop in between when it was moved more than once, shows nothing.
+     */
+    fun linkMoves(sessions: List<MarkedSession>): List<MarkedSession> {
+        val back = movesBack(sessions)
+        if (back.isEmpty()) return sessions
+        val byId = sessions.associateBy { it.id }
+        val forward = back.entries.associate { (to, from) -> from to to }
+        return sessions.map { s ->
+            val now = follow(s.id, forward).last()
+            val first = byId.getValue(follow(s.id, back).last())
+            when {
+                s.id != now -> s.copy(hidden = true)
+                s.id != first.id -> s.copy(movedFrom = MovedClass(first.on, first.start))
+                else -> s
+            }
+        }
+    }
 
     fun slotActiveOn(slot: Slot, day: LocalDate): Boolean =
         slot.weekday == day.dayOfWeek.value &&
@@ -60,18 +138,20 @@ object ScheduleEngine {
 
     /**
      * Classes for [day] in time order. A marked session replaces the planned class of the same
-     * enrolment at the same start time. Extra classes are added as they are.
+     * enrolment at the same start time. Extra classes are added as they are. [sessions] come from
+     * [linkMoves], so a moved class shows once (BR-21).
      */
     fun classesOn(day: LocalDate, slots: List<Slot>, sessions: List<MarkedSession>): List<DayClass> {
         val marked = sessions.filter { it.on == day }
         // One planned class per enrolment and start time, even if two slots overlap by mistake.
-        val planned = slots.filter { slotActiveOn(it, day) }.distinctBy { it.enrolmentId to it.start }.map { s ->
+        val planned = slots.filter { slotActiveOn(it, day) }.distinctBy { it.enrolmentId to it.start }.mapNotNull { s ->
             val m = marked.firstOrNull { it.enrolmentId == s.enrolmentId && it.start == s.start && !it.isExtra }
-            DayClass(s.enrolmentId, day, s.start, s.end, m?.id, m?.status, false)
+            if (m?.hidden == true) null
+            else DayClass(s.enrolmentId, day, s.start, s.end, m?.id, m?.status, false, m?.movedFrom)
         }
         val usedIds = planned.mapNotNull { it.sessionId }.toSet()
-        val others = marked.filter { it.id !in usedIds }.map {
-            DayClass(it.enrolmentId, day, it.start, it.end, it.id, it.status.takeIf { s -> s != PLANNED }, it.isExtra)
+        val others = marked.filter { it.id !in usedIds && !it.hidden }.map {
+            DayClass(it.enrolmentId, day, it.start, it.end, it.id, it.status.takeIf { s -> s != PLANNED }, it.isExtra, it.movedFrom)
         }
         return (planned + others).sortedBy { it.start }
     }

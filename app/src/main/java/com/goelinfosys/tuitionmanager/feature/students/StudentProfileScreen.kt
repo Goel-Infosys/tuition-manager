@@ -56,6 +56,7 @@ import com.goelinfosys.tuitionmanager.core.Money
 import com.goelinfosys.tuitionmanager.data.db.EnrolmentEntity
 import com.goelinfosys.tuitionmanager.data.repo.Snapshot
 import com.goelinfosys.tuitionmanager.data.repo.commissionText
+import com.goelinfosys.tuitionmanager.data.repo.classHistory
 import com.goelinfosys.tuitionmanager.data.repo.feeHistory
 import com.goelinfosys.tuitionmanager.feature.fees.PaymentSheet
 import com.goelinfosys.tuitionmanager.feature.fees.PaidFor
@@ -98,13 +99,13 @@ fun StudentProfileScreen(
     val ledger = snap.ledgerFor(studentId, today)
     val enrolments = snap.enrolments.filter { it.studentId == studentId }
     val payments = snap.payments.filter { it.studentId == studentId }
+    val classes = remember(snap, studentId) { snap.classHistory(studentId) }
     var showPay by remember { mutableStateOf(false) }
     var placeFor by remember { mutableStateOf<String?>(null) }
     var cancelId by remember { mutableStateOf<String?>(null) }
     var moveId by remember { mutableStateOf<String?>(null) }
     var endId by remember { mutableStateOf<String?>(null) }
     var editId by remember { mutableStateOf<String?>(null) }
-    var allClasses by remember { mutableStateOf(false) }
 
     // Save place: every tap ends in something the teacher can see on the card itself (spinner, message
     // with a button, or the saved tick), not only a short message at the bottom of the screen.
@@ -291,41 +292,10 @@ fun StudentProfileScreen(
                 }
             }
         }
-        // D18: class history, month by month, with attendance.
-        val ids = enrolments.map { it.id }.toSet()
-        val past = snap.sessions.filter { it.enrolmentId in ids && it.status in setOf("held", "absent", "cancelled") }
-        if (past.isNotEmpty()) {
-            item { SectionTitle("Class history") }
-            item {
-                val byMonth = past.groupBy { java.time.YearMonth.from(LocalDate.parse(it.onDate)) }.toSortedMap(reverseOrder())
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-                    Column(Modifier.padding(vertical = 8.dp)) {
-                        val months = if (allClasses) byMonth.entries.toList() else byMonth.entries.take(6)
-                        months.forEachIndexed { i, (m, list) ->
-                            if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                            val held = list.count { it.status == "held" }
-                            val absent = list.count { it.status == "absent" }
-                            val off = list.count { it.status == "cancelled" }
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(Dates.showMonth(m), style = MaterialTheme.typography.bodyMedium)
-                                    Text(listOfNotNull("$held held", absent.takeIf { it > 0 }?.let { "$it absent" }, off.takeIf { it > 0 }?.let { "$it no class" })
-                                        .joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                if (held + absent > 0) {
-                                    val pct = held * 100 / (held + absent)
-                                    Pill("$pct% present", if (pct >= 80) StatusColors.held else StatusColors.overdue)
-                                }
-                            }
-                        }
-                        if (byMonth.size > 6) {
-                            TextButton(onClick = { allClasses = !allClasses }, modifier = Modifier.padding(horizontal = 8.dp)) {
-                                Text(if (allClasses) "Show fewer" else "Show all ${byMonth.size} months")
-                            }
-                        }
-                    }
-                }
-            }
+        // FR-22: every class held, month by month, with attendance.
+        if (classes.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.class_history)) }
+            item { ClassHistory(classes) }
         }
         item { SectionTitle(stringResource(R.string.fees_and_payments)) }
         item {

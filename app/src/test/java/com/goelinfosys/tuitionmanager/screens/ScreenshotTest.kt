@@ -105,6 +105,11 @@ class ScreenshotTest {
         compose.onAllNodesWithText("Aarav Mehta").onFirst().performClick()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_6_profile.png")
+        // FR-22: the dates of all classes held, then one month with its times.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Show class times"))
+        compose.onAllNodes(hasContentDescription("Show class times")).onFirst().performClick()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_6a_classes.png")
         // BR-29: fees and payments in one list.
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Payment options"))
         compose.waitForIdle()
@@ -130,6 +135,29 @@ class ScreenshotTest {
         compose.waitForIdle()
         compose.onNodeWithText("Added each time the student pays.").performScrollTo().assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_9c_tutorial.png")
+    }
+
+    // BR-21: a class moved within the day has one box, at the new time, on Home and Timetable.
+    @Test fun movedClass() {
+        val today = Dates.today()
+        runBlocking {
+            val dc = app.repo.snapshotNow().classesOn(today).last()
+            app.repo.reschedule(dc, today, dc.start.plusMinutes(35))
+        }
+        val vm = AppViewModel(app)
+        val snap = runBlocking { app.repo.snapshot.first() }
+        val settings = runBlocking { app.settings.current() }.copy(palette = Palette.INDIGO, darkMode = DarkMode.LIGHT)
+        compose.setContent { TuitionTheme(Palette.INDIGO, DarkMode.LIGHT) { AppNav(vm, snap, settings) } }
+        compose.waitForIdle()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Undo move"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/moved_1_home.png")
+        compose.onAllNodesWithText("Timetable").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Undo move"))
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Moved").assertCountEquals(0)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/moved_2_timetable.png")
     }
 
     @Test fun indigoLight() = shoot(Palette.INDIGO, DarkMode.LIGHT, "indigo_light")

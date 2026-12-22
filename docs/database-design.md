@@ -125,7 +125,7 @@ Breaks in a course (BR-25). Schema 5.
 | status | TEXT | held / absent / cancelled / rescheduled (moved, BR-21) / planned (an extra or moved class not marked yet; shown as unmarked) |
 | is_extra | INTEGER | Added outside the schedule (FR-21) |
 | marked_by | TEXT | teacher / auto (BR-12) |
-| note | TEXT | What was taught. A moved class's old day says "moved to <date> <time>"; its new class has "moved:<old session id>" so Undo can find it |
+| note | TEXT | What was taught. A class moved away says "moved to <date> <time>"; the class at the new time has "moved:<old session id>", which it keeps if it is moved again. ScheduleEngine.linkMoves follows these links so a moved class shows once |
 
 Only marked classes, extra classes and moved classes are stored. Unmarked scheduled classes are worked out by ScheduleEngine.
 

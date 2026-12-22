@@ -115,6 +115,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun unmark(dc: DayClass) = viewModelScope.launch(errors) { dc.sessionId?.let { repo.unmark(it) } }
 
+    fun undoMove(dc: DayClass) = viewModelScope.launch(errors) { dc.sessionId?.let { repo.undoMove(it) } }
+
     fun reschedule(dc: DayClass, on: LocalDate, start: LocalTime) = viewModelScope.launch(errors) {
         repo.reschedule(dc, on, start)
         toast("Class moved to ${com.goelinfosys.tuitionmanager.core.Dates.show(on)}, ${com.goelinfosys.tuitionmanager.core.Dates.showTime(start)}")

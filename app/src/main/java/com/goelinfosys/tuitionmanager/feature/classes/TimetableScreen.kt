@@ -116,7 +116,7 @@ fun TimetableScreen(vm: AppViewModel, snap: Snapshot, padding: PaddingValues, op
                 items(classes, key = { it.enrolmentId + it.start + (it.sessionId ?: "") }) { dc ->
                     ClassRow(dc, snap, onMark = { vm.mark(dc, it) }, onUndo = { vm.unmark(dc) },
                         onOpen = { snap.studentFor(dc.enrolmentId)?.let { openStudent(it.id) } }, modifier = Modifier.animateItem(),
-                        onMove = { on, t -> vm.reschedule(dc, on, t) })
+                        onMove = { on, t -> vm.reschedule(dc, on, t) }, onUndoMove = { vm.undoMove(dc) })
                 }
             }
         }

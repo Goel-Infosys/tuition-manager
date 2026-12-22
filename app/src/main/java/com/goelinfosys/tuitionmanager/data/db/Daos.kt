@@ -126,10 +126,6 @@ interface SessionDao {
     @Query("SELECT * FROM class_session WHERE id = :id AND isDeleted = 0")
     suspend fun byId(id: String): ClassSessionEntity?
 
-    /** D16: the class a moved class was moved to (its note is "moved:<original id>"). */
-    @Query("SELECT * FROM class_session WHERE note = :note AND isDeleted = 0")
-    suspend fun withNote(note: String): List<ClassSessionEntity>
-
     @Query("UPDATE class_session SET isDeleted = 1, updatedAt = :now WHERE id = :id")
     suspend fun remove(id: String, now: String)
 
