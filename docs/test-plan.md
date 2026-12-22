@@ -72,7 +72,7 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-51 | Course start date moved from 01-12 to 15-12 | FR-10 | No classes listed before 15-12 | Manual |
 | TC-52 | Move Monday 17:00 class to Tuesday 18:00, then Undo on Monday | FR-20, BR-21 | Monday shows Moved, Tuesday shows the class to mark; Undo removes Tuesday's class | Automated (engine) + manual |
 | TC-53 | Add extra class for a course on a past day | FR-21 | Shows on that day unmarked and under Not marked yet; Held charges it under per class fee | Manual |
-| TC-54 | Correct a receipt amount with a reason; try a date in another financial year | FR-35, BR-22 | Amount changes, number stays, note keeps the reason and old amount; other year refused | Manual |
+| TC-54 | Correct a receipt amount; open the dialog without changing anything; try a date in another financial year | FR-35, BR-22 | Amount changes, no reason asked, number stays, note keeps the old amount; Save stays off until something changes; other year refused | Automated (note text) + manual |
 | TC-55 | Save each report as PDF and Excel | RP-01 to RP-04 | Files open in a PDF viewer and in Excel / Google Sheets, totals match the screen | Manual (Excel writer checked with openpyxl) |
 | TC-56 | Student with birthday today, photo set; back up and restore | FR-01, FR-60 | Home shows the birthday; photo comes back after restore | Manual |
 | TC-57 | Class 17:00 to 18:00, fee due: look at Home at 16:59, 17:00, 18:29 and 18:30 | FR-72, BR-23 | Reminder on top of Home from 17:00 to 18:29 only; appears without reopening the app | Automated (engine, Home screenshot) + manual |

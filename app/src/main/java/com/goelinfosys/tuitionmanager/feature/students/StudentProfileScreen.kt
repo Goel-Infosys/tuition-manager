@@ -399,8 +399,8 @@ fun StudentProfileScreen(
     }
     editId?.let { id ->
         payments.firstOrNull { it.id == id }?.let { p ->
-            com.goelinfosys.tuitionmanager.feature.fees.EditPaymentDialog(p, onDismiss = { editId = null }) { amt, mode, on, note, reason ->
-                vm.editPayment(id, amt, mode, on, note, reason); editId = null
+            com.goelinfosys.tuitionmanager.feature.fees.EditPaymentDialog(p, onDismiss = { editId = null }) { amt, mode, on, note ->
+                vm.editPayment(id, amt, mode, on, note); editId = null
             }
         }
     }

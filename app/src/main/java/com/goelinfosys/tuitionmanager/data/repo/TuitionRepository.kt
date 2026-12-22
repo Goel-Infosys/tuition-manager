@@ -423,22 +423,16 @@ class TuitionRepository(private val db: AppDatabase) {
         }
 
     /**
-     * FR-35: corrects a receipt (amount, date, mode, note) with a reason. The receipt number stays, so the date
-     * must stay in the same financial year (BR-01). The reason and the old values are kept in the note.
+     * FR-35: corrects a receipt (amount, date, mode, note), no reason asked. The receipt number stays, so the date
+     * must stay in the same financial year (BR-01). The old values are kept in the note.
      */
-    suspend fun editPayment(id: String, amountPaise: Long, mode: String, paidOn: LocalDate, note: String, reason: String) =
+    suspend fun editPayment(id: String, amountPaise: Long, mode: String, paidOn: LocalDate, note: String) =
         db.withTransaction {
             val p = db.payments().byId(id) ?: return@withTransaction
             require(amountPaise > 0)
             require(Dates.financialYear(paidOn) == p.fy) { "The date must stay in financial year ${p.fy}" }
-            val was = buildList {
-                if (p.amountPaise != amountPaise) add("amount ${com.goelinfosys.tuitionmanager.core.Money.rupees(p.amountPaise)}")
-                if (p.paidOn != paidOn.toString()) add("date ${Dates.show(LocalDate.parse(p.paidOn))}")
-                if (p.mode != mode) add("mode ${p.mode.uppercase()}")
-            }
-            val log = "Edited ${Dates.show(Dates.today())}: $reason" + if (was.isEmpty()) "" else " (was ${was.joinToString(", ")})"
             db.payments().upsert(p.copy(amountPaise = amountPaise, mode = mode, paidOn = paidOn.toString(),
-                note = listOf(note.trim(), log).filter { it.isNotBlank() }.joinToString("\n"), updatedAt = Dates.nowUtc()))
+                note = correctionNote(p, amountPaise, mode, paidOn, note, Dates.today()), updatedAt = Dates.nowUtc()))
         }
 
     /** BR-20: change which fee a payment is for (null = oldest unpaid first). */
@@ -448,4 +442,15 @@ class TuitionRepository(private val db: AppDatabase) {
     /** BR-02: receipts are never deleted, only cancelled with a reason. */
     suspend fun cancelPayment(id: String, reason: String) =
         db.payments().cancel(id, Dates.today().toString(), reason, Dates.nowUtc())
+}
+
+/** BR-22: the receipt's note after a correction: the note itself, then the date of the correction and the old values. */
+internal fun correctionNote(old: PaymentEntity, amountPaise: Long, mode: String, paidOn: LocalDate, note: String, today: LocalDate): String {
+    val was = buildList {
+        if (old.amountPaise != amountPaise) add("amount ${com.goelinfosys.tuitionmanager.core.Money.rupees(old.amountPaise)}")
+        if (old.paidOn != paidOn.toString()) add("date ${Dates.show(LocalDate.parse(old.paidOn))}")
+        if (old.mode != mode) add("mode ${old.mode.uppercase()}")
+    }
+    val log = if (was.isEmpty()) "" else "Edited ${Dates.show(today)} (was ${was.joinToString(", ")})"
+    return listOf(note.trim(), log).filter { it.isNotBlank() }.joinToString("\n")
 }

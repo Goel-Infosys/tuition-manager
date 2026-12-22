@@ -25,15 +25,15 @@ import com.goelinfosys.tuitionmanager.data.db.PaymentEntity
 import com.goelinfosys.tuitionmanager.ui.components.DateButton
 import java.time.LocalDate
 
-/** FR-35: correct a receipt with a reason. The number stays, so the date stays in the same financial year. */
+/** FR-35: correct a receipt, no reason asked (BR-22). The number stays, so the date stays in the same financial year. */
 @Composable
-fun EditPaymentDialog(p: PaymentEntity, onDismiss: () -> Unit, onSave: (Long, String, LocalDate, String, String) -> Unit) {
+fun EditPaymentDialog(p: PaymentEntity, onDismiss: () -> Unit, onSave: (Long, String, LocalDate, String) -> Unit) {
     var amount by remember { mutableStateOf(Money.plain(p.amountPaise)) }
     var mode by remember { mutableStateOf(p.mode) }
     var on by remember { mutableStateOf(LocalDate.parse(p.paidOn)) }
-    var reason by remember { mutableStateOf("") }
     val paise = Money.toPaise(amount)
     val sameYear = Dates.financialYear(on) == p.fy
+    val changed = paise != p.amountPaise || mode != p.mode || on.toString() != p.paidOn
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Correct receipt ${p.receiptNo}") },
@@ -48,15 +48,14 @@ fun EditPaymentDialog(p: PaymentEntity, onDismiss: () -> Unit, onSave: (Long, St
                 DateButton("Paid on", on, { on = it }, Modifier.fillMaxWidth(), latest = Dates.today())
                 if (!sameYear) Text("The date must stay in financial year ${p.fy}. For another year, cancel this receipt and record the payment again.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                OutlinedTextField(reason, { reason = it }, label = { Text("Reason *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Text("The reason and the old values are kept on the receipt.", style = MaterialTheme.typography.bodySmall,
+                Text("The old values are kept on the receipt.", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { onSave(paise!!, mode, on, p.note.lines().filterNot { it.startsWith("Edited ") }.joinToString("\n"), reason.trim()) },
-                enabled = paise != null && paise > 0 && sameYear && reason.isNotBlank(),
+                onClick = { onSave(paise!!, mode, on, p.note.lines().filterNot { it.startsWith("Edited ") }.joinToString("\n")) },
+                enabled = paise != null && paise > 0 && sameYear && changed,
             ) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
