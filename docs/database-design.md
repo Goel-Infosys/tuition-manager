@@ -144,7 +144,7 @@ Charges are worked out by FeeEngine from the enrolment (fee type, billing, amoun
 | amount_paise | INTEGER | > 0 |
 | mode | TEXT | cash / upi / bank |
 | note | TEXT | |
-| cancelled_on, cancel_reason | TEXT | Set instead of deleting (BR-02) |
+| cancelled_on, cancel_reason | TEXT | cancelled_on is set instead of deleting (BR-02). cancel_reason is not used since 0.3.6; older rows keep theirs, not shown |
 
 ### Not built yet
 syllabus_topic, topic_progress, enquiry, test_mark: added with a migration when FR-13, FR-40 and FR-50 are built.

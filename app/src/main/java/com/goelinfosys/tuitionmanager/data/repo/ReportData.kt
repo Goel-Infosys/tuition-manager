@@ -22,7 +22,7 @@ fun Snapshot.feeCollection(from: LocalDate, to: LocalDate, mode: String?, today:
         !d.isBefore(from) && !d.isAfter(to) && (mode == null || it.mode == mode)
     }.sortedWith(compareBy({ it.paidOn }, { it.seq }))
     val rows = list.map { p ->
-        val forText = if (p.studentId in studentById) ledgerFor(p.studentId, today).covers[p.id]?.joinToString(", ") { it.label } ?: "Advance" else ""
+        val forText = if (p.studentId in studentById) ledgerFor(p.studentId, today).covers[p.id]?.joinToString("; ") { it.label } ?: "Advance" else ""
         listOf(t(Dates.show(LocalDate.parse(p.paidOn))), t(nameOf(p.studentId)), t(modeName[p.mode] ?: p.mode), t(forText), m(p.amountPaise))
     }
     return Report(

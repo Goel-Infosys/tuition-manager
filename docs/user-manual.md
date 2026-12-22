@@ -126,18 +126,18 @@ During that student's class time, if your phone is at that place, the class is m
 
 ## 4. Fees
 
-On a student's page you see what is due now, or their advance, and a list of every fee with Paid, Due or Upcoming.
+On a student's page you see what is due now, or their advance, and one list of fees and payments, each fee marked Paid, Due or Upcoming.
 
 ### Recording a payment
-Tap **Collect**. The amount due is filled in (in rupees, ₹). Change it if needed, choose Cash, UPI or Bank. For an old payment, tap **Paid today** and pick the real date. The **Pays** line shows which month(s) the payment will pay. It starts on the oldest unpaid fee; tap it to choose another month. Tap **Save payment**.
+Tap **Collect**. The amount due is filled in (in rupees, ₹). Change it if needed, choose Cash, UPI or Bank. For an old payment, tap **Paid today** and pick the real date. The **Pays** line shows the course and the days the payment will pay for, such as "From 15 Nov 2026 to 14 Dec 2026". It starts on the oldest unpaid fee; tap it to choose another. Tap **Save payment**.
 
-Under **Fee details**, each month shows the date it was paid. Under **Payments**, each receipt shows the months it paid. If a payment went to the wrong month, tap **Paid for** on it and pick the right one. The amount and date stay the same.
+**Fees and payments** on the student's page lists every fee with the days it covers, and under it the payment that paid it, with date and mode. One payment for two fees shows under both. Money paid ahead is at the top as **Advance**. If a payment went to the wrong fee, tap the three dots on it, choose **Change fee it paid** and pick the right one. The amount and date stay the same.
 
 ### Finding a payment
-Open **Fees > Payments**. Type a name in the search box, or tap a month to see only that month's payments with their total. Each payment shows the months it paid.
+Open **Fees > Payments**. Type a name in the search box, or tap a month to see only that month's payments with their total. Each payment shows the course and the days it paid for.
 
 ### Cancelling a receipt
-Tap **Cancel** on the payment and give a reason. It stays in the list, crossed out.
+In **Fees > Payments** tap **Cancel** on the payment, or on the student's page tap the three dots on it and choose **Cancel receipt**. Then confirm; no reason is needed. It stays in Fees > Payments, crossed out, and on the student's page under **Show cancelled**.
 
 ### Correcting a receipt
 On the student's page, tap the three dots on a payment and choose **Correct amount or date**. Change what is wrong and tap **Save**; no reason is needed. Only the new details are kept, so check them before saving.

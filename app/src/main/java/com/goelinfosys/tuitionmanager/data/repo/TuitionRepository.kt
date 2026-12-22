@@ -538,9 +538,9 @@ class TuitionRepository(private val db: AppDatabase) {
     suspend fun setPaymentFor(id: String, enrolmentId: String?, period: LocalDate?) =
         db.payments().setFor(id, enrolmentId, period?.toString(), Dates.nowUtc())
 
-    /** BR-02: receipts are never deleted, only cancelled with a reason. */
-    suspend fun cancelPayment(id: String, reason: String) =
-        db.payments().cancel(id, Dates.today().toString(), reason, Dates.nowUtc())
+    /** BR-02: receipts are never deleted, only cancelled. No reason is asked. */
+    suspend fun cancelPayment(id: String) =
+        db.payments().cancel(id, Dates.today().toString(), Dates.nowUtc())
 }
 
 private val editLogLine = Regex("""Edited \d{2}-\d{2}-\d{4}(:| \(was ).*""")

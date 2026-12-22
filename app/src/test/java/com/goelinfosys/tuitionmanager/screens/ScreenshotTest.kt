@@ -2,6 +2,7 @@ package com.goelinfosys.tuitionmanager.screens
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -103,6 +105,12 @@ class ScreenshotTest {
         compose.onAllNodesWithText("Aarav Mehta").onFirst().performClick()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_6_profile.png")
+        // BR-29: fees and payments in one list.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Payment options"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_6b_fees.png")
+        compose.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
+        compose.waitForIdle()
         compose.onAllNodesWithText("Python - Class 11").onFirst().performClick()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_7_enrol.png")

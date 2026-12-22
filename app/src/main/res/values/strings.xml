@@ -17,4 +17,23 @@
         <item quantity="one">Total till today, %1$d student</item>
         <item quantity="other">Total till today, %1$d students</item>
     </plurals>
+    <string name="fees_and_payments">Fees and payments</string>
+    <string name="fees_none">Nothing charged yet</string>
+    <string name="fees_advance">Advance</string>
+    <string name="fees_due">Due %1$s</string>
+    <string name="fees_left_due">%1$s left, due %2$s</string>
+    <string name="fees_paid">Paid</string>
+    <string name="fees_part_paid">Part paid</string>
+    <string name="fees_upcoming">Upcoming</string>
+    <string name="fees_due_pill">Due</string>
+    <string name="fees_paid_line">%1$s paid %2$s · %3$s</string>
+    <string name="fees_part_of">%1$s of %2$s</string>
+    <string name="fees_show_all">Show all %1$d fees</string>
+    <string name="fees_show_fewer">Show fewer</string>
+    <string name="fees_show_cancelled">Show cancelled (%1$d)</string>
+    <string name="fees_hide_cancelled">Hide cancelled (%1$d)</string>
+    <string name="payment_options">Payment options</string>
+    <string name="payment_change_fee">Change fee it paid</string>
+    <string name="payment_correct">Correct amount or date</string>
+    <string name="payment_cancel">Cancel receipt</string>
 </resources>

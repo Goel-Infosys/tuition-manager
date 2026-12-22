@@ -154,7 +154,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         repo.setPaymentFor(id, enrolmentId, period); toast("Payment moved")
     }
 
-    fun cancelPayment(id: String, reason: String) = viewModelScope.launch(errors) {
-        repo.cancelPayment(id, reason); toast("Receipt cancelled")
+    fun cancelPayment(id: String) = viewModelScope.launch(errors) {
+        repo.cancelPayment(id); toast("Receipt cancelled")
     }
 }

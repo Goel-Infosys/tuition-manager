@@ -182,7 +182,7 @@ private fun ReportTable(r: Report) {
                     Text(
                         c.text(), Modifier.width(unit * r.weights[i]).padding(horizontal = 4.dp),
                         style = MaterialTheme.typography.bodySmall, fontWeight = if (bold) FontWeight.Bold else null,
-                        textAlign = if (c is Cell.Text) TextAlign.Start else TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        textAlign = if (c is Cell.Text) TextAlign.Start else TextAlign.End, maxLines = 6, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

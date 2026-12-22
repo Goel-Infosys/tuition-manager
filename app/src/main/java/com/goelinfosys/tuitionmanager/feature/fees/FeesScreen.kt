@@ -139,8 +139,8 @@ fun FeesScreen(vm: AppViewModel, snap: Snapshot, padding: PaddingValues, openStu
                                 // BR-20: the fees this payment paid.
                                 if (!cancelled && p.studentId in snap.studentById) {
                                     snap.ledgerFor(p.studentId, today).covers[p.id]?.let { list ->
-                                        Text("For " + list.joinToString(", ") { it.label }, style = MaterialTheme.typography.bodySmall,
-                                            color = StatusColors.held, maxLines = 2)
+                                        Text("For " + coversText(list.map { it to it.amountPaise }), style = MaterialTheme.typography.bodySmall,
+                                            color = StatusColors.held)
                                     }
                                 }
                             }
@@ -154,5 +154,5 @@ fun FeesScreen(vm: AppViewModel, snap: Snapshot, padding: PaddingValues, openStu
         }
     }
     payFor?.let { (id, due) -> PaymentSheet(vm, snap, id, due) { payFor = null } }
-    cancelId?.let { id -> CancelReceiptDialog(onDismiss = { cancelId = null }, onConfirm = { vm.cancelPayment(id, it); cancelId = null }) }
+    cancelId?.let { id -> CancelReceiptDialog(onDismiss = { cancelId = null }, onConfirm = { vm.cancelPayment(id); cancelId = null }) }
 }

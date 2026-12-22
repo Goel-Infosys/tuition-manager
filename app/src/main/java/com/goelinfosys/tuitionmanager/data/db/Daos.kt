@@ -169,8 +169,8 @@ interface PaymentDao {
     @Query("UPDATE payment SET enrolmentId = :enrolmentId, forPeriod = :period, updatedAt = :now WHERE id = :id")
     suspend fun setFor(id: String, enrolmentId: String?, period: String?, now: String)
 
-    @Query("UPDATE payment SET cancelledOn = :on, cancelReason = :reason, updatedAt = :now WHERE id = :id AND cancelledOn IS NULL")
-    suspend fun cancel(id: String, on: String, reason: String, now: String)
+    @Query("UPDATE payment SET cancelledOn = :on, updatedAt = :now WHERE id = :id AND cancelledOn IS NULL")
+    suspend fun cancel(id: String, on: String, now: String)
 }
 
 @Dao

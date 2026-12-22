@@ -79,7 +79,7 @@ class CommissionTest {
         val t = repo.tutorialByNameOrNew("Bright Tutorials")
         val e = course("Test Student") { it.copy(tutorialId = t.id, commissionShare = 2000) }
         repo.recordPayment(e.studentId, 250000, "cash", today, "")
-        repo.cancelPayment(repo.snapshotNow().payments.single().id, "wrong student")
+        repo.cancelPayment(repo.snapshotNow().payments.single().id)
         assertEquals(0, repo.snapshotNow().tutorialAccounts(today).single().balancePaise)
     }
 

@@ -33,9 +33,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.foundation.layout.Box
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -51,16 +48,18 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.goelinfosys.tuitionmanager.R
 import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.core.Money
 import com.goelinfosys.tuitionmanager.data.db.EnrolmentEntity
 import com.goelinfosys.tuitionmanager.data.repo.Snapshot
 import com.goelinfosys.tuitionmanager.data.repo.commissionText
+import com.goelinfosys.tuitionmanager.data.repo.feeHistory
 import com.goelinfosys.tuitionmanager.feature.fees.PaymentSheet
 import com.goelinfosys.tuitionmanager.feature.fees.PaidFor
 import com.goelinfosys.tuitionmanager.feature.fees.PaidForDialog
-import com.goelinfosys.tuitionmanager.feature.fees.coversText
 import com.goelinfosys.tuitionmanager.ui.AppViewModel
 import com.goelinfosys.tuitionmanager.ui.components.AnimatedMoney
 import com.goelinfosys.tuitionmanager.ui.components.Avatar
@@ -105,7 +104,6 @@ fun StudentProfileScreen(
     var moveId by remember { mutableStateOf<String?>(null) }
     var endId by remember { mutableStateOf<String?>(null) }
     var editId by remember { mutableStateOf<String?>(null) }
-    var allFees by remember { mutableStateOf(false) }
     var allClasses by remember { mutableStateOf(false) }
 
     // Save place: every tap ends in something the teacher can see on the card itself (spinner, message
@@ -329,81 +327,11 @@ fun StudentProfileScreen(
                 }
             }
         }
-        item { SectionTitle("Fee details") }
+        item { SectionTitle(stringResource(R.string.fees_and_payments)) }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-                Column(Modifier.padding(vertical = 8.dp)) {
-                    val shown = ledger.charges.filter { !it.charge.dueOn.isAfter(today.plusDays(31)) }.reversed()
-                    val rows = if (allFees) shown else shown.take(12)
-                    if (rows.isEmpty()) Text("Nothing charged yet", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    rows.forEachIndexed { i, c ->
-                        if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(c.charge.label, style = MaterialTheme.typography.bodyMedium)
-                                Text("Due ${Dates.show(c.charge.dueOn)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                // BR-20: which payment(s) paid this fee, so it is clear when each month was paid.
-                                if (c.paidBy.isNotEmpty()) {
-                                    Text(
-                                        c.paidBy.joinToString(", ") { "Paid ${Dates.show(it.paidOn)}" } +
-                                            if (c.outstandingPaise > 0) " · ${Money.rupees(c.outstandingPaise)} left" else "",
-                                        style = MaterialTheme.typography.bodySmall, color = StatusColors.held,
-                                    )
-                                }
-                            }
-                            Text(Money.rupees(c.charge.amountPaise), style = MaterialTheme.typography.bodyMedium)
-                            Spacer(Modifier.width(8.dp))
-                            when {
-                                c.outstandingPaise == 0L -> Pill("Paid", StatusColors.held)
-                                c.paidPaise > 0 && c.charge.dueOn.isAfter(today) -> Pill("Part paid", MaterialTheme.colorScheme.primary)
-                                c.charge.dueOn.isAfter(today) -> Pill("Upcoming", MaterialTheme.colorScheme.primary)
-                                c.paidPaise > 0 -> Pill("Part paid", StatusColors.overdue)
-                                else -> Pill("Due", StatusColors.overdue)
-                            }
-                        }
-                    }
-                    if (shown.size > 12) {
-                        TextButton(onClick = { allFees = !allFees }, modifier = Modifier.padding(horizontal = 8.dp)) {
-                            Text(if (allFees) "Show fewer" else "Show all ${shown.size}")
-                        }
-                    }
-                }
-            }
-        }
-        item { SectionTitle("Payments") }
-        items(payments, key = { it.id }) { p ->
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("${Money.rupees(p.amountPaise)} · ${p.mode.uppercase()}", style = MaterialTheme.typography.titleSmall)
-                        Text("Paid ${Dates.show(LocalDate.parse(p.paidOn))}", style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        ledger.covers[p.id]?.takeIf { p.cancelledOn == null }?.let { list ->
-                            val parts = list.map { c -> c to (ledger.charges.first { it.charge == c }.paidBy.filter { it.paymentId == p.id }.sumOf { it.amountPaise }) }
-                            Text("For ${coversText(parts)}", style = MaterialTheme.typography.bodySmall, color = StatusColors.held)
-                        }
-                        if (p.cancelledOn == null && ledger.covers[p.id] == null) {
-                            Text("Kept as advance", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        val note = com.goelinfosys.tuitionmanager.data.repo.withoutEditLog(p.note)
-                        if (note.isNotBlank()) Text(note, style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (p.cancelledOn != null) Text("Cancelled: ${p.cancelReason}", style = MaterialTheme.typography.bodySmall, color = StatusColors.overdue)
-                    }
-                    if (p.cancelledOn == null) {
-                        // FR-35, BR-20: what can be done with a receipt, in one menu.
-                        var menu by remember { mutableStateOf(false) }
-                        Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Receipt options") }
-                            androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
-                                androidx.compose.material3.DropdownMenuItem(text = { Text("Change month it paid") }, onClick = { menu = false; moveId = p.id })
-                                androidx.compose.material3.DropdownMenuItem(text = { Text("Correct amount or date") }, onClick = { menu = false; editId = p.id })
-                                androidx.compose.material3.DropdownMenuItem(text = { Text("Cancel receipt") }, onClick = { menu = false; cancelId = p.id })
-                            }
-                        }
-                    }
-                }
-            }
+            // BR-29: each fee with the payments that paid it, in one list.
+            val history = remember(ledger, payments, today) { feeHistory(ledger, payments, today) }
+            FeesAndPayments(history, today, PaymentActions(changeFee = { moveId = it }, correct = { editId = it }, cancel = { cancelId = it }))
         }
     }
 
@@ -437,22 +365,16 @@ fun StudentProfileScreen(
             }
         }
     }
-    cancelId?.let { id -> CancelReceiptDialog(onDismiss = { cancelId = null }, onConfirm = { vm.cancelPayment(id, it); cancelId = null }) }
+    cancelId?.let { id -> CancelReceiptDialog(onDismiss = { cancelId = null }, onConfirm = { vm.cancelPayment(id); cancelId = null }) }
 }
 
 @Composable
-fun CancelReceiptDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var reason by remember { mutableStateOf("") }
+fun CancelReceiptDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Cancel this receipt?") },
-        text = {
-            Column {
-                Text("The receipt stays in the list as cancelled.")
-                androidx.compose.material3.OutlinedTextField(reason, { reason = it }, label = { Text("Reason *") }, modifier = Modifier.padding(top = 8.dp))
-            }
-        },
-        confirmButton = { TextButton(onClick = { onConfirm(reason.trim()) }, enabled = reason.isNotBlank()) { Text("Cancel receipt") } },
+        text = { Text("The receipt stays in the list as cancelled.") },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("Cancel receipt") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Keep") } },
     )
 }

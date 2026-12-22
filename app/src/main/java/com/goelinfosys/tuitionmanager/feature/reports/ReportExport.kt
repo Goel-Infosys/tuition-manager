@@ -43,20 +43,40 @@ object ReportExport {
         val total = r.weights.sum()
         val widths = r.weights.map { it / total * usable }
         val rowH = 15f
+        val lineH = 10.5f
         var page: PdfDocument.Page? = null
         var y = 0f
         var number = 0
         val logo = Photos.file(c, Photos.LOGO)?.let { BitmapFactory.decodeFile(it.path) }
 
+        fun cut(value: String, w: Float, paint: Paint): String {
+            var s = value
+            while (s.isNotEmpty() && paint.measureText(s) > w) s = s.dropLast(1)
+            return if (s.length < value.length && s.length > 1) s.dropLast(1) + "…" else s
+        }
+
+        // Long text goes on to the next line, so the dates of a fee are never cut off (BR-28).
+        fun wrap(cell: Cell, w: Float, paint: Paint): List<String> {
+            if (cell !is Cell.Text) return listOf(cut(cell.text(), w, paint))
+            val lines = mutableListOf("")
+            cell.text().split(' ').forEach { word ->
+                val longer = if (lines.last().isEmpty()) word else lines.last() + " " + word
+                if (lines.last().isEmpty() || paint.measureText(longer) <= w) lines[lines.lastIndex] = longer else lines += word
+            }
+            return lines.map { cut(it, w, paint) }
+        }
+
+        fun height(row: List<Cell>, paint: Paint): Float =
+            rowH + (row.indices.maxOf { wrap(row[it], widths[it] - 4, paint).size } - 1) * lineH
+
         fun cells(row: List<Cell>, paint: Paint) {
             var x = M
             row.forEachIndexed { i, cell ->
                 val w = widths[i]
-                var s = cell.text()
-                while (s.isNotEmpty() && paint.measureText(s) > w - 4) s = s.dropLast(1)
-                if (s.length < cell.text().length && s.length > 1) s = s.dropLast(1) + "…"
                 val right = cell !is Cell.Text
-                page!!.canvas.drawText(s, if (right) x + w - 2 - paint.measureText(s) else x + 2, y + 10.5f, paint)
+                wrap(cell, w - 4, paint).forEachIndexed { n, s ->
+                    page!!.canvas.drawText(s, if (right) x + w - 2 - paint.measureText(s) else x + 2, y + 10.5f + n * lineH, paint)
+                }
                 x += w
             }
         }
@@ -93,9 +113,10 @@ object ReportExport {
 
         header()
         r.rows.forEach { row ->
-            if (y + rowH > H - 40) { footer(); header() }
+            val h = height(row, text)
+            if (y + h > H - 40) { footer(); header() }
             cells(row, text)
-            y += rowH
+            y += h
             page!!.canvas.drawLine(M, y, W - M, y, line)
         }
         if (r.rows.isEmpty()) { page!!.canvas.drawText("Nothing to show for this choice.", M + 2, y + 12, grey); y += rowH }

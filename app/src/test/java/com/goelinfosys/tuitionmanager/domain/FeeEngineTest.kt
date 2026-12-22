@@ -159,14 +159,14 @@ class FeeEngineTest {
 
     @Test fun shiftedPostpaidPaysTheDaysFirstThenEachMonthAfterIt() {
         assertEquals(
-            listOf(Triple("Python 16 to 31 Dec 2026", "2027-01-01", 160000L), Triple("Python Jan 2027", "2027-02-01", 310000L), Triple("Python Feb 2027", "2027-03-01", 310000L)),
+            listOf(Triple("Python, from 16 Dec 2026 to 31 Dec 2026", "2027-01-01", 160000L), Triple("Python, from 1 Jan 2027 to 31 Jan 2027", "2027-02-01", 310000L), Triple("Python, from 1 Feb 2027 to 28 Feb 2027", "2027-03-01", 310000L)),
             rows(shifted(Billing.POSTPAID), "2027-02-10"),
         )
     }
 
     @Test fun shiftedPrepaidPaysTheDaysAndTheFirstMonthTogether() {
         assertEquals(
-            listOf(Triple("Python 16 to 31 Dec 2026", "2027-01-01", 160000L), Triple("Python Jan 2027", "2027-01-01", 310000L), Triple("Python Feb 2027", "2027-02-01", 310000L)),
+            listOf(Triple("Python, from 16 Dec 2026 to 31 Dec 2026", "2027-01-01", 160000L), Triple("Python, from 1 Jan 2027 to 31 Jan 2027", "2027-01-01", 310000L), Triple("Python, from 1 Feb 2027 to 28 Feb 2027", "2027-02-01", 310000L)),
             rows(shifted(), "2027-02-10"),
         )
         assertEquals(0, FeeEngine.ledger(FeeEngine.charges(shifted(), emptyList(), d("2027-01-20")), emptyList(), d("2026-12-31")).duePaise)
@@ -198,7 +198,7 @@ class FeeEngineTest {
         // A payment marked for the month from 16-01 stays with January when the shift makes that month start on 01-01.
         val m = FeeEngine.ledger(FeeEngine.charges(shifted(), emptyList(), d("2027-02-05")),
             listOf(PaymentIn("p", d("2027-01-16"), 310000, "e1", d("2027-01-16"))), d("2027-01-20"))
-        assertEquals(listOf("Python Jan 2027"), m.covers.getValue("p").map { it.label })
+        assertEquals(listOf("Python, from 1 Jan 2027 to 31 Jan 2027"), m.covers.getValue("p").map { it.label })
     }
 
     @Test fun feeChangeAroundAShiftNeverChargesDaysTwice() {
@@ -209,11 +209,11 @@ class FeeEngineTest {
             val b = old.copy(startOn = d(from), dueDay = day, amountPaise = 400000, shifts = go.shifts)
             return rows(a, "2027-02-10") + rows(b, "2027-02-10")
         }
-        val part = Triple("Python 16 to 31 Dec 2026", "2027-01-01", 160000L)
-        val full = listOf(Triple("Python Jan 2027", "2027-01-01", 400000L), Triple("Python Feb 2027", "2027-02-01", 400000L))
+        val part = Triple("Python, from 16 Dec 2026 to 31 Dec 2026", "2027-01-01", 160000L)
+        val full = listOf(Triple("Python, from 1 Jan 2027 to 31 Jan 2027", "2027-01-01", 400000L), Triple("Python, from 1 Feb 2027 to 28 Feb 2027", "2027-02-01", 400000L))
         assertEquals(listOf(part) + full, both("2026-12-25"))
         assertEquals(listOf(part) + full, both("2027-01-01"))
-        assertEquals(listOf(part, Triple("Python Jan 2027", "2027-01-01", 310000L), full[1]), both("2027-01-20"))
+        assertEquals(listOf(part, Triple("Python, from 1 Jan 2027 to 31 Jan 2027", "2027-01-01", 310000L), full[1]), both("2027-01-20"))
         // The shift is later than the month the change falls in: it moves to the new fee.
         val late = old.copy(shifts = listOf(DueShift(d("2027-03-01"))))
         val (stay, go, day) = FeeEngine.splitChanges(late, DateChanges(late.shifts), d("2027-01-16"))
@@ -274,5 +274,28 @@ class FeeEngineTest {
             assertEquals(it, before + listOf("2027-03-10" to 400000L, "2027-04-10" to 400000L), both(it))
         }
         assertEquals(before + listOf("2027-03-10" to 310000L, "2027-04-10" to 400000L), both("2027-03-20"))
+    }
+
+    // BR-28: a fee is named by the days it covers.
+    private fun details(p: FeePlan, upTo: String) = FeeEngine.charges(p, emptyList(), d(upTo)).map { it.detail }
+
+    @Test fun monthlyFeeShowsItsFirstAndLastDay() {
+        val p = plan(FeeType.MONTHLY, 250000).copy(startOn = d("2026-11-15"))
+        val c = FeeEngine.charges(p, emptyList(), d("2026-12-20"))
+        assertEquals(listOf("Python", "Python"), c.map { it.course })
+        assertEquals(listOf("From 15 Nov 2026 to 14 Dec 2026", "From 15 Dec 2026 to 14 Jan 2027"), c.map { it.detail })
+        // Started on the 31st: February ends the period early, no day is missed or shown twice.
+        assertEquals(listOf("From 31 Jan 2027 to 27 Feb 2027", "From 28 Feb 2027 to 30 Mar 2027", "From 31 Mar 2027 to 29 Apr 2027"),
+            details(p.copy(startOn = d("2027-01-31")), "2027-04-01"))
+    }
+
+    @Test fun monthCutShortByABreakShowsItsRealLastDay() {
+        val p = plan(FeeType.MONTHLY, 250000).copy(startOn = d("2026-11-15"), breaks = listOf(CourseBreak(d("2026-12-25"), d("2027-02-10"))))
+        assertEquals(listOf("From 15 Nov 2026 to 14 Dec 2026", "From 15 Dec 2026 to 24 Dec 2026", "From 10 Feb 2027 to 9 Mar 2027"), details(p, "2027-02-15"))
+    }
+
+    @Test fun partFeeIsPaidBeforeTheFullFeeDueTheSameDay() {
+        val l = FeeEngine.ledger(FeeEngine.charges(shifted(), emptyList(), d("2027-01-05")), emptyList(), d("2027-01-05"))
+        assertEquals(listOf("From 16 Dec 2026 to 31 Dec 2026", "From 1 Jan 2027 to 31 Jan 2027"), l.charges.map { it.charge.detail })
     }
 }
