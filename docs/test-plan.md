@@ -85,6 +85,11 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-64 | Break from a payment date for one month, back on the same date; break inside a month, back on another date, and staying on the old day | FR-75, BR-25 | Month skipped; days before the break charged; fee follows the new day, or a part fee and then the old day | Automated |
 | TC-65 | Break without a restart date, then Not coming back, then the course started again | FR-75, BR-17, BR-25 | No fees or classes added in the break; old dues stay; student moves to Left; the new start is charged from its date | Automated (database test in CI) |
 | TC-66 | Update a phone from version 0.3.2 to 0.3.3 | DB-01 | All data kept, app opens | |
+| TC-67 | 20% share: one fee paid, one unpaid; a fee paid in three parts; a direct course of the same student | BR-26 | Only paid fees count; parts add up to the share of the whole fee; the direct course adds nothing | Automated |
+| TC-68 | One-time commission, then a fee change, a stop and a restart | BR-27 | Owed once, from the first payment | Automated (engine, and database test in CI) |
+| TC-69 | Pay a tutorial part of what is owed, delete the student, remove the payment; cancel a receipt | FR-77 | Remaining amount right each time; deleted student's commission stays; cancelled receipt takes its commission back | Automated (database test in CI) |
+| TC-70 | Only direct students in the app | FR-76, FR-77 | No Commission tab, nothing on the summary | Manual |
+| TC-71 | Update a phone from version 0.3.3 to 0.3.4 | DB-01 | All data kept, every course direct | Automated (schema 5 to 6, in CI) + manual |
 | TC-46 | Full course in 3 parts from 12-01, stopped 20-02 | BR-19 | Parts 1 and 2 charged, part 3 not | Automated (engine) |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 

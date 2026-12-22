@@ -16,11 +16,11 @@
 | S-04 | Students list with search and status filter, newest starting date first | FR-01, FR-03, FR-73 |
 | S-05 | Student profile: photo, courses, save place (every outcome shown on the card with a fix button), break with Set restart date and Not coming back, class history by month with attendance %, fee details (each month shows the receipt and date that paid it; Show all), payments with a menu: change month it paid, correct amount or date, cancel | FR-02, FR-04, FR-22, FR-35, FR-75 |
 | S-06 | Add / edit student: photo (system photo picker), joined on, birthday; school, class and board are type-or-pick boxes listing earlier values. Saving a new student opens Add course (S-07); Back goes to their profile | FR-01, FR-68 |
-| S-07 | Enrol in course: fee type, prepaid/postpaid, amount, place, auto attendance, schedule with a time and length per day, clash warning, free time chips, usual fee pre-filled, due day picked from a grid (no typing), Shift payment date (new date, fee for the days in between), Add a break (first day, restart date or not known, payment day after it) | FR-10, FR-11, FR-12, FR-30, FR-37, FR-68, FR-74, FR-75 |
+| S-07 | Enrol in course: fee type, prepaid/postpaid, amount, place, auto attendance, schedule with a time and length per day, clash warning, free time chips, usual fee pre-filled, due day picked from a grid (no typing), Shift payment date (new date, fee for the days in between), Add a break (first day, restart date or not known, payment day after it), Came through a tutorial (off by default; name, share or one time, amount) | FR-10, FR-11, FR-12, FR-30, FR-37, FR-68, FR-74, FR-75, FR-76 |
 | S-08 | Weekly timetable: red dot on past days with unmarked classes, Add extra class at the top of each day | FR-14, FR-21 |
 | S-09 | Mark class (held / absent / no class, undo; future classes can only be called off), move icon opens Move this class (day and time), shown on Home and Timetable | FR-20, FR-24 |
 | S-10 | Record payment: amount, mode, date, "Pays" line with Paid for picker | FR-31, FR-32, BR-20 |
-| S-11 | Fees: Dues list, and Payments with search (name or receipt), month filter and months each paid | FR-33 |
+| S-11 | Fees: Dues list, and Payments with search (name or receipt), month filter and months each paid; Commission tab only when a tutorial is in use: to pay per tutorial, Pay, tap for students and payments | FR-33, FR-77 |
 | S-12 | Courses and syllabus | FR-10, FR-13 |
 | S-13 | Enquiries | FR-40, FR-41 |
 | S-14 | Reports: Fees collected (date range, mode), Dues (days late), Classes (month), Students (status); table on screen, PDF and Excel buttons. Opened from Monthly summary and Settings | RP-01 to RP-04 |

@@ -74,8 +74,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun saveEnrolment(
         e: EnrolmentEntity, courseName: String, slots: List<TuitionRepository.SlotInput>, feeFrom: LocalDate?,
-        changes: com.goelinfosys.tuitionmanager.domain.fee.DateChanges, done: () -> Unit,
+        changes: com.goelinfosys.tuitionmanager.domain.fee.DateChanges, tutorialName: String?, done: () -> Unit,
     ) = viewModelScope.launch(errors) {
+        @Suppress("NAME_SHADOWING")
+        val e = e.copy(tutorialId = tutorialName?.let { repo.tutorialByNameOrNew(it).id })
         val course = repo.courseByNameOrNew(courseName, e.feeType, e.amountPaise)
         val snap = snapshot.value
         val before = snap?.enrolmentById?.get(e.id)
@@ -138,6 +140,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun editPayment(id: String, amount: Long, mode: String, on: LocalDate, note: String) = viewModelScope.launch(errors) {
         repo.editPayment(id, amount, mode, on, note); toast("Receipt corrected")
+    }
+
+    fun payCommission(tutorialId: String, amount: Long, mode: String, on: LocalDate) = viewModelScope.launch(errors) {
+        repo.payCommission(tutorialId, amount, mode, on); toast("Commission payment saved")
+    }
+
+    fun removeCommissionPayment(id: String) = viewModelScope.launch(errors) {
+        repo.removeCommissionPayment(id); toast("Commission payment removed")
     }
 
     fun setPaymentFor(id: String, enrolmentId: String?, period: LocalDate?) = viewModelScope.launch(errors) {

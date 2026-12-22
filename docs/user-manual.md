@@ -59,6 +59,14 @@ Open the course and tap **Add a break**. Pick the first day of the break and the
 
 A full course paid in parts keeps its payment dates during a break.
 
+### A student who came through a tutorial
+If a tutorial or agency sent you the student and takes a commission, open the course and turn on **Came through a tutorial**. Type the tutorial's name, or tap one you used before, and choose:
+
+- **Share of each fee**: enter the percentage, such as 20. It is added each time the student pays.
+- **One time**: enter the amount. It is added once, with the first fee the student pays.
+
+Leave it off for students who came to you directly. If you change the percentage later, all fees of that course are worked out again with the new one.
+
 ### Changing or deleting a course
 Added a course by mistake? Open it and tap **Delete this course** at the bottom. Its classes and fees go; any payment stays with the student as advance.
 
@@ -133,6 +141,13 @@ Tap **Cancel** on the payment and give a reason. It stays in the list, crossed o
 
 ### Correcting a receipt
 On the student's page, tap the three dots on a payment and choose **Correct amount or date**. Change what is wrong and tap **Save**; no reason is needed. The receipt number stays the same; the date of the change and the old values are kept on the receipt. The date must stay in the same financial year (April to March); for another year, cancel the receipt and record the payment again.
+
+### Paying a tutorial its commission
+When a student came through a tutorial, **Fees** has a third tab, **Commission**. It shows how much you have to pay each tutorial. Tap **Pay** when you pay them, check the amount and date, and tap **Save**. Tap the tutorial to see the amount for each student and the payments you made. **Remove** takes off a payment entered by mistake.
+
+Commission is counted only on fees you have received. If the tutorial takes its part before passing the fee to you, record the full fee as paid by the student, then record the commission as paid.
+
+**Monthly summary** shows the commission on that month's fees and what you keep.
 
 ### Reports
 Open **Monthly summary > Reports** or **Settings > Reports**. Pick Fees collected (choose dates and mode), Dues, Classes (choose month) or Students. The report shows on screen. Tap **PDF** or **Excel** to save it, then share or print it from Files. Your logo and details from Settings are printed at the top of the PDF.

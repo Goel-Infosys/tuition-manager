@@ -4,7 +4,7 @@
 |---|---|
 | Project | Tuition Manager (Android) |
 | Database | Room over SQLite, file tuition.db |
-| Version | 0.6 (schema version 5) |
+| Version | 0.7 (schema version 6) |
 | Last updated | 22-12-2026 |
 
 Common columns on every table: `id` TEXT UUID primary key, `created_at` and `updated_at` TEXT (UTC ISO 8601), `is_deleted` INTEGER 0/1. Money is INTEGER paise. Dates are TEXT YYYY-MM-DD, times TEXT HH:MM (local).
@@ -20,6 +20,8 @@ erDiagram
     enrolment ||--o{ fee_shift : "payment date moved"
     enrolment ||--o{ course_break : "on break"
     enrolment ||--o{ fee_due : "charged by"
+    tutorial |o--o{ enrolment : "sent by"
+    tutorial ||--o{ commission_payment : "is paid"
     student ||--o{ payment : pays
     course ||--o{ syllabus_topic : has
     enrolment ||--o{ topic_progress : tracks
@@ -67,6 +69,26 @@ erDiagram
 | auto_attendance | INTEGER | Per enrolment on/off (FR-23) |
 | place_saved_at | TEXT | When the place was saved (UTC), shown on the student page. Schema 2 |
 | fees_from | TEXT | Date; periods before it are not charged (BR-13). Null = from start_on. Schema 2 |
+
+| tutorial_id | TEXT | Tutorial the course came through (FR-76). Null = direct. No foreign key in SQLite, so adding it did not rebuild the table. Schema 6 |
+| commission_share | INTEGER | Share of each fee in hundredths of a percent, 2000 = 20% (BR-26). Schema 6 |
+| commission_once_paise | INTEGER | One-time commission (BR-27). Only one of the two is set. Schema 6 |
+| commission_key | TEXT | Copied to the new enrolment at a fee change or restart, so a one-time commission counts once. Schema 6 |
+
+### tutorial
+Tutorials that send students (FR-76). Schema 6. Column: name TEXT.
+
+### commission_payment
+Money paid to a tutorial (FR-77). Schema 6. Commission owed is not stored; CommissionEngine works it out from the paid fees.
+
+| Column | Type | Notes |
+|---|---|---|
+| tutorial_id | TEXT | FK |
+| kind | TEXT | paid = the teacher paid the tutorial. kept = commission that had come up for a student who was then deleted (one row per month, still owed; note holds the name) |
+| on_date | TEXT | Date |
+| amount_paise | INTEGER | > 0 |
+| mode | TEXT | cash / upi / bank |
+| note | TEXT | |
 
 ### fee_shift
 Payment date shifts of a monthly course (BR-24). Schema 5.
@@ -136,6 +158,7 @@ syllabus_topic, topic_progress, enquiry, test_mark: added with a migration when 
 | 3 | payment.for_period (BR-20) | Room AutoMigration (new nullable column). Old payments keep the oldest-first rule |
 | 4 | student.birthday, student.photo | Room AutoMigration (new nullable columns) |
 | 5 | New tables fee_shift (BR-24) and course_break (BR-25) | Room AutoMigration (new tables, no change to old ones) |
+| 6 | New tables tutorial and commission_payment; enrolment.tutorial_id, commission_share, commission_once_paise, commission_key (BR-26, BR-27) | Room AutoMigration (new tables and nullable columns) |
 
 ## 3. Deletion rules
 
@@ -145,6 +168,7 @@ syllabus_topic, topic_progress, enquiry, test_mark: added with a migration when 
 | student | Soft delete (Delete this student, FR-05): personal fields are cleared, the name is kept for receipts, all their enrolments are soft deleted. Snapshot.names keeps the names of deleted students for the payments list |
 | enrolment | Soft delete (Delete this course, FR-15) with its schedule_slot and class_session rows. Status "changed" = ended by a fee change (BR-18); its slots still show up to end_on |
 | fee_shift, course_break | Soft delete when removed in the course form or changed (a new row is added). At a fee change (BR-18) each row goes to the old or new enrolment; a break running on that date is kept on both |
+| commission_payment | Soft delete when the teacher removes a payment. Deleting a student adds "kept" rows for commission already come up |
 | others | Soft delete (is_deleted = 1); RESTRICT on all foreign keys |
 
 ## 4. Accounting and audit
