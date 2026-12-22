@@ -91,6 +91,17 @@ class ScreenshotTest {
             compose.waitForIdle()
             compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_$name.png")
         }
+        // FR-78: the regular week, all seven days.
+        compose.onAllNodesWithText("Timetable").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Every week").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Monday").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_3b_week.png")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Sunday"))
+        compose.waitForIdle()
+        compose.onNodeWithText("Sunday").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_3c_week_end.png")
         // FR-77: commission to pay, with the students behind it.
         compose.onAllNodesWithText("Fees").onFirst().performClick()
         compose.waitForIdle()

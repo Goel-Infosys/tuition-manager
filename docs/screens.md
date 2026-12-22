@@ -17,7 +17,7 @@
 | S-05 | Student profile: photo, courses, save place (every outcome shown on the card with a fix button), break with Set restart date and Not coming back, class history by month (date of every class held, attendance %, tap a month for times; last 6 months, then Show all), Fees and payments in one list (each fee with its days and the payments that paid it, advance on top, Show all, Show cancelled); menu on each payment: change fee it paid, correct amount or date, cancel | FR-02, FR-04, FR-22, FR-35, FR-75 |
 | S-06 | Add / edit student: photo (system photo picker), joined on, birthday; school, class and board are type-or-pick boxes listing earlier values. Saving a new student opens Add course (S-07); Back goes to their profile | FR-01, FR-68 |
 | S-07 | Enrol in course: fee type, prepaid/postpaid, amount, place, auto attendance, schedule with a time and length per day, clash warning, free time chips, usual fee pre-filled, due day picked from a grid (no typing), Shift payment date (new date, fee for the days in between), Add a break (first day, restart date or not known, payment day after it), Came through a tutorial (off by default; name, share or one time, amount) | FR-10, FR-11, FR-12, FR-30, FR-37, FR-68, FR-74, FR-75, FR-76 |
-| S-08 | Weekly timetable: red dot on past days with unmarked classes, Add extra class at the top of each day | FR-14, FR-21 |
+| S-08 | Weekly timetable, two views switched at the top. By date: red dot on past days with unmarked classes, Add extra class at the top of each day. Every week: one card per day, Monday to Sunday, with the regular classes; today outlined, notes for break, start and last day | FR-14, FR-21, FR-78 |
 | S-09 | Mark class (held / absent / no class, undo; future classes can only be called off), move icon opens Move this class (day and time), shown on Home and Timetable. A moved class has one box at its new time with "Moved from ..." and Undo move; nothing stays on the old day | FR-20, FR-24 |
 | S-10 | Record payment: amount, mode, date, "Pays" line with Paid for picker | FR-31, FR-32, BR-20 |
 | S-11 | Fees: Dues list, and Payments with search by name, month filter and the days each payment covers; Commission tab only when a tutorial is in use: to pay per tutorial, Pay, tap for students and payments | FR-33, FR-77 |
@@ -37,7 +37,7 @@ Material 3. Themes: Light, Dark, Auto (follow system), and colour themes Indigo,
 
 ## 4. Motion
 
-Screens fade and slide in (220-260 ms). Amounts count up, counts slide. Class rows change colour when marked and the mark buttons turn into a status pill with Undo. Timetable days slide left or right. Bottom bar and button slide or scale in and out. Splash stays until data is read, so there is no blank frame. Android's "remove animations" setting turns these off.
+Screens fade and slide in (220-260 ms). Amounts count up, counts slide. Class rows change colour when marked and the mark buttons turn into a status pill with Undo. Timetable days slide left or right; By date and Every week fade into each other. Bottom bar and button slide or scale in and out. Splash stays until data is read, so there is no blank frame. Android's "remove animations" setting turns these off.
 
 ## 5. Layout sizes
 
