@@ -1,0 +1,166 @@
+package com.goelinfosys.tuitionmanager.screens
+
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
+import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.goelinfosys.tuitionmanager.TuitionApp
+import com.goelinfosys.tuitionmanager.core.Dates
+import com.goelinfosys.tuitionmanager.data.settings.DarkMode
+import com.goelinfosys.tuitionmanager.data.settings.Palette
+import com.goelinfosys.tuitionmanager.demo.DemoData
+import com.goelinfosys.tuitionmanager.ui.AppViewModel
+import com.goelinfosys.tuitionmanager.ui.nav.AppNav
+import com.goelinfosys.tuitionmanager.ui.theme.TuitionTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.Clock
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+/**
+ * Renders the main screens with made-up demo data in several themes.
+ * Output: app/build/outputs/roborazzi/. Used for checking the look and for store screenshots
+ * (marketing/scripts). Run: ./gradlew recordRoborazziDebug
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w411dp-h891dp-xxhdpi", application = TestTuitionApp::class)
+class ScreenshotTest {
+    @get:Rule val compose = createComposeRule()
+    private lateinit var app: TuitionApp
+
+    // Monday 21-12-2026, 4:10 PM: during Aarav's demo class, so Home shows his fee reminder (FR-72).
+    @Before fun seed() = runBlocking {
+        val zone = ZoneId.systemDefault()
+        Dates.clock = Clock.fixed(LocalDateTime.of(2026, 12, 21, 16, 10).atZone(zone).toInstant(), zone)
+        app = ApplicationProvider.getApplicationContext()
+        if (app.repo.snapshotNow().students.isEmpty()) DemoData.load(app.repo)
+        app.settings.update { it.copy(setupDone = true, teacherName = "Ankur") }
+    }
+
+    @After fun resetClock() { Dates.clock = Clock.systemDefaultZone() }
+
+    private fun shoot(palette: Palette, dark: DarkMode, prefix: String) {
+        val vm = AppViewModel(app)
+        val snap = runBlocking { app.repo.snapshot.first() }
+        val settings = runBlocking { app.settings.current() }.copy(palette = palette, darkMode = dark)
+        compose.setContent { TuitionTheme(palette, dark) { AppNav(vm, snap, settings) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Fee to collect from Aarav Mehta").assertIsDisplayed()
+        compose.onAllNodesWithText("Collected this month").assertCountEquals(0)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_1_home.png")
+        // FR-60: Due now opens the dues, student by student.
+        compose.onNodeWithText("Due now").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Total to collect").assertIsDisplayed()
+        compose.onNodeWithText("Aarav Mehta").assertIsDisplayed()
+        compose.onAllNodesWithText("Home").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Monthly summary"))
+        compose.onAllNodesWithText("Monthly summary").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_1b_summary.png")
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+        listOf("Students" to "2_students", "Timetable" to "3_timetable", "Fees" to "4_fees", "Settings" to "5_settings").forEach { (tab, name) ->
+            compose.onAllNodesWithText(tab).onFirst().performClick()
+            compose.waitForIdle()
+            compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_$name.png")
+        }
+        // FR-77: commission to pay, with the students behind it.
+        compose.onAllNodesWithText("Fees").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Commission").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Commission to pay").assertIsDisplayed()
+        compose.onNodeWithText("Bright Tutorials").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Rohan Gupta").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_4b_commission.png")
+        compose.onAllNodesWithText("Students").onFirst().performClick()
+        compose.onAllNodesWithText("Aarav Mehta").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_6_profile.png")
+        // FR-22: the dates of all classes held, then one month with its times.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Show class times"))
+        compose.onAllNodes(hasContentDescription("Show class times")).onFirst().performClick()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_6a_classes.png")
+        // BR-29: fees and payments in one list.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Payment options"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_6b_fees.png")
+        compose.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Python - Class 11").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_7_enrol.png")
+        // FR-74, FR-75: the two dialogs that move the payment date.
+        listOf("  Shift payment date" to "8_shift", "  Add a break" to "9_break").forEach { (button, name) ->
+            compose.onNodeWithText(button).performScrollTo().performClick()
+            compose.waitForIdle()
+            compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/${prefix}_$name.png")
+            compose.onNodeWithText("OK").performClick()
+            compose.waitForIdle()
+        }
+        compose.onNodeWithText("  Add a break").performScrollTo()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_9b_changes.png")
+        // FR-76: a course that came through a tutorial.
+        compose.onNodeWithText("Came through a tutorial").performScrollTo()
+        compose.onAllNodes(isToggleable()).onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Added each time the student pays.").performScrollTo().assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_9c_tutorial.png")
+    }
+
+    // BR-21: a class moved within the day has one box, at the new time, on Home and Timetable.
+    @Test fun movedClass() {
+        val today = Dates.today()
+        runBlocking {
+            val dc = app.repo.snapshotNow().classesOn(today).last()
+            app.repo.reschedule(dc, today, dc.start.plusMinutes(35))
+        }
+        val vm = AppViewModel(app)
+        val snap = runBlocking { app.repo.snapshot.first() }
+        val settings = runBlocking { app.settings.current() }.copy(palette = Palette.INDIGO, darkMode = DarkMode.LIGHT)
+        compose.setContent { TuitionTheme(Palette.INDIGO, DarkMode.LIGHT) { AppNav(vm, snap, settings) } }
+        compose.waitForIdle()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Undo move"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/moved_1_home.png")
+        compose.onAllNodesWithText("Timetable").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Undo move"))
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Moved").assertCountEquals(0)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/moved_2_timetable.png")
+    }
+
+    @Test fun indigoLight() = shoot(Palette.INDIGO, DarkMode.LIGHT, "indigo_light")
+    @Test fun tealDark() = shoot(Palette.TEAL, DarkMode.DARK, "teal_dark")
+    @Test fun saffronLight() = shoot(Palette.SAFFRON, DarkMode.LIGHT, "saffron_light")
+}

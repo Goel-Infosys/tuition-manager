@@ -25,8 +25,8 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-02 | Per class fee, 12 held, 2 absent, 1 cancelled, rate Rs. 300 | BR-07 | Rs. 3,600 due (absent not charged by default) | |
 | TC-03 | Full course fee in 3 parts | FR-30 | Three dues on agreed dates | |
 | TC-04 | Payment Rs. 1,500 against dues of 1,000 and 1,000 | BR-03 | First cleared, Rs. 500 against second | |
-| TC-05 | Cancel a receipt | BR-02 | Shows as cancelled, due comes back, number not reused | |
-| TC-06 | First receipt after 1 April | BR-01 | Number restarts with new year prefix | |
+| TC-05 | Cancel a receipt | BR-02 | No reason asked. Shows as cancelled, due comes back | |
+| TC-06 | Record a payment, then look at the student page, Fees > Payments, a payment's dialogs and the Fees collected report (screen, PDF, Excel) | BR-01, FR-32 | No receipt number anywhere | |
 | TC-07 | Schedule clash | FR-12 | Warning shown | |
 | TC-08 | Backup, uninstall, reinstall, restore | FR-64 | All data and settings back | |
 | TC-09 | Every screen in every theme | FR-62 | Readable, no hard-coded colours (screenshot test in CI) | |
@@ -36,6 +36,67 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-13 | Phone at a student's home at 8 PM with no class | BR-11 | Nothing marked | Automated |
 | TC-14 | Class already marked absent, phone at the place | BR-12 | Stays absent | Automated |
 | TC-15 | Auto attendance on a real phone with battery saver on | FR-23 | Marked within about 15 minutes, or teacher marks by hand | |
+| TC-17 | Existing student started 01-09-2025, monthly postpaid Rs. 5,000, count fees from 01-12-2026 | BR-13 | Nothing due today; first due 07-01-2027 | Automated |
+| TC-18 | Install schema 1 build, add data, install schema 2 build | DB-01 | Data kept, app opens | |
+| TC-19 | Turn on Drive backup, pick account, allow | FR-67 | Folder "Tuition Manager backups" created with one file; last backup time shown | |
+| TC-20 | Back up now 9 times | FR-67 | Only the newest 7 files left in Drive | |
+| TC-21 | Fresh install, sign in, Restore from Drive, pick newest | FR-67 | All students, classes and payments back | |
+| TC-22 | Drive backup on, phone offline at backup time | FR-67 | Backup runs when the phone is next online | |
+| TC-23 | Student details: tap Address, Notes; Course: tap fee amount; Payment: tap amount | S-forms | Field and Save stay visible above the keyboard | |
+| TC-24 | Fees due 7th, paid 13, 18 and 10 days late | BR-14 | Shown as late payer | Automated |
+| TC-25 | 3 absent of 6 classes in 15 days; 1 of 5; 5 absences 40 days ago | BR-15 | Flagged; not flagged; not flagged | Automated |
+| TC-26 | Two months unpaid; one unpaid with next due in 2 days / in 18 days | BR-16 | Flagged; flagged; not flagged | Automated |
+| TC-27 | December with payments, held/absent/off classes, one new student | FR-70 | Figures match; change from November in % | Automated |
+| TC-28 | Add a 4th student after 3 from the same school | FR-68 | School, class, board filled in | |
+| TC-29 | Tap Paid on a fee reminder on Home | FR-69 | Payment sheet opens with the due amount | |
+| TC-30 | Edit a course's days, then open a past day of last week in Timetable | FR-11 | No crash; last week shows the old days only, this week the new ones | Automated (engine) |
+| TC-31 | Open an older install whose course was edited before v0.2.2 | FR-11 | Past weeks show each class once; repaired on start | Automated (engine) |
+| TC-32 | Set a student with a running monthly course to Left, owing one month | FR-03, FR-33 | Message "Their course is stopped too"; no more classes or fees; still on Dues as "(left)" | |
+| TC-33 | Leave yesterday's class unmarked; open Home | FR-71 | Shown under Not marked yet with yesterday's date; one tap marks it and it leaves the list | Automated (engine) |
+| TC-34 | Add a new student and save | S-06 | Add course opens; Back shows the student's profile | |
+| TC-35 | Android 13+, reminders on, notifications not yet allowed; open the app | FR-34 | Android asks to allow notifications | |
+| TC-36 | Course stopped 20-03 with March unpaid; set Active again on 01-07 | BR-17 | New course from 01-07; March still due; April to June not charged; student active again | Automated (engine) |
+| TC-37 | Tap "I'm here" right after driving to a student (no fresh fix in 25 s) | FR-23 | Not saved from a fix older than 2 minutes; "Could not find your location" | |
+| TC-38 | Location allowed as Approximate only; tap "I'm here" | FR-23 | Android asks for precise; if refused, message and the app's settings page open | |
+| TC-39 | Automatic attendance on, location Approximate only; open Settings | FR-23 | Red warning with "Open app settings"; goes away on return once precise is on | |
+| TC-40 | Monthly Rs. 1,000 due 12th, paid Jan to Apr; raise to Rs. 1,200 from 20-04 | BR-18 | Jan to Apr stay paid; May due Rs. 1,200; profile shows "earlier fee Rs. 1,000 a month until 19-04" | Automated (engine) |
+| TC-41 | Tap Save payment twice quickly | D2 | One payment, one receipt | |
+| TC-42 | Tap Held twice quickly; and mark Absent while auto attendance is checking | E1, BR-12 | One class row; the teacher's mark stays | |
+| TC-43 | Delete a course with marked classes and a payment | FR-15 | Course, classes and fees gone; payment shows as advance | |
+| TC-44 | Delete a student with one receipt | FR-05 | Student gone from lists; receipt still in Payments under their name; tapping it opens nothing | |
+| TC-45 | Monthly course starting 12th; per class course with a trial class before the start date | BR-06, BR-07 | Fees due on the 12th each month; the trial class is not charged | Automated (engine) |
+| TC-47 | Monthly from 12-01. Payment of 22-02 marked for Feb, payment of 24-03 not marked | BR-20 | Feb paid by the 22-02 payment; the 24-03 payment pays Jan; Mar due. A payment marked for Mar worth two months pays Mar and Apr | Automated (engine) |
+| TC-48 | Tap "I'm here: save this place" with location off, with permission refused twice, and with only approximate location | FR-71 | Each case shows a message on the course card with a button (Turn on location / Open settings) and Try again; never nothing | Manual |
+| TC-49 | Mobile pasted as "+91 98765 43210" or "098765-43210" | FR-01 | Saved as 9876543210 | Automated |
+| TC-50 | Restore a damaged file, a backup from a newer app, then a good backup, then Undo last restore | FR-64 | First two refused with a clear message and nothing changed; good one replaces data; Undo puts back the data from before | Manual |
+| TC-51 | Course start date moved from 01-12 to 15-12 | FR-10 | No classes listed before 15-12 | Manual |
+| TC-52 | Move Monday 17:00 class to Tuesday 18:00, then Undo move | FR-20, BR-21 | Nothing on Monday; Tuesday shows the class to mark with "Moved from" Monday; Undo move puts it back on Monday | Automated |
+| TC-53 | Add extra class for a course on a past day | FR-21 | Shows on that day unmarked and under Not marked yet; Held charges it under per class fee | Manual |
+| TC-54 | Correct a receipt amount; open the dialog without changing anything; try a date in another financial year | FR-35, BR-22 | Amount changes, no reason asked, nothing on the receipt mentions the edit or the old amount, the teacher's own note stays; Save stays off until something changes; the date is accepted | Automated (note text) + manual |
+| TC-55 | Save each report as PDF and Excel | RP-01 to RP-04 | Files open in a PDF viewer and in Excel / Google Sheets, totals match the screen | Manual (Excel writer checked with openpyxl) |
+| TC-56 | Student with birthday today, photo set; back up and restore | FR-01, FR-60 | Home shows the birthday; photo comes back after restore | Manual |
+| TC-57 | Class 17:00 to 18:00, fee due: look at Home at 16:59, 17:00, 18:29 and 18:30 | FR-72, BR-23 | Reminder on top of Home from 17:00 to 18:29 only; appears without reopening the app | Automated (engine, Home screenshot) + manual |
+| TC-58 | During the class mark it Held, Absent, No class or move it; collect the fee | FR-72, BR-23 | Stays for Held; goes for the others and once paid | Automated (engine) + manual |
+| TC-59 | Open Fees on the Payments tab, go Home, tap Due now | FR-60, FR-33 | Fees opens on Dues, one line per student; the total there matches Home | Automated (Home screenshot test, opening) + manual |
+| TC-60 | Students with different start dates, one with a later fee change, one with no course, two on the same date | FR-73 | Newest start first; the fee change does not move the student; no course uses the joining date; same date by name | Automated |
+| TC-61 | Monthly Rs. 3,100 from 16-12, payment date shifted to 01-01, prepaid and postpaid | FR-74, BR-24 | Rs. 1,600 for 16 to 31 Dec due 01-01 in both; January due 01-01 prepaid, 01-02 postpaid; then the 1st of every month | Automated |
+| TC-62 | Full December fee paid on 16-12, then shift to 01-01 | BR-24 | The rest of the payment counts for January | Automated |
+| TC-63 | Shift with a typed amount; a second shift; shift to the 31st; fee change before, on and after the shift | BR-18, BR-24 | Typed amount kept; second counts from the first; short months use the last day; no days charged twice | Automated |
+| TC-64 | Break from a payment date for one month, back on the same date; break inside a month, back on another date, and staying on the old day | FR-75, BR-25 | Month skipped; days before the break charged; fee follows the new day, or a part fee and then the old day | Automated |
+| TC-65 | Break without a restart date, then Not coming back, then the course started again | FR-75, BR-17, BR-25 | No fees or classes added in the break; old dues stay; student moves to Left; the new start is charged from its date | Automated (database test in CI) |
+| TC-66 | Update a phone from version 0.3.2 to 0.3.3 | DB-01 | All data kept, app opens | |
+| TC-67 | 20% share: one fee paid, one unpaid; a fee paid in three parts; a direct course of the same student | BR-26 | Only paid fees count; parts add up to the share of the whole fee; the direct course adds nothing | Automated |
+| TC-68 | One-time commission, then a fee change, a stop and a restart | BR-27 | Owed once, from the first payment | Automated (engine, and database test in CI) |
+| TC-69 | Pay a tutorial part of what is owed, delete the student, remove the payment; cancel a receipt | FR-77 | Remaining amount right each time; deleted student's commission stays; cancelled receipt takes its commission back | Automated (database test in CI) |
+| TC-70 | Only direct students in the app | FR-76, FR-77 | No Commission tab, nothing on the summary | Manual |
+| TC-71 | Update a phone from version 0.3.3 to 0.3.6 | DB-01 | All data kept, every course direct | Automated (schema 5 to 6, in CI) + manual |
+| TC-72 | Monthly course from 15-11; look at the student page, Collect, Change fee it paid, Fees > Payments, commission and the Fees collected report (screen, PDF, Excel) | BR-28 | Course name and "From 15 Nov 2026 to 14 Dec 2026" everywhere, no month name; nothing cut off in the PDF | Automated (engine) + manual |
+| TC-73 | Student page with a part payment, one payment for two fees, an advance and a cancelled receipt | BR-29 | One section "Fees and payments"; each payment under the fee it paid, advance on top, cancelled ones after tapping Show cancelled; the menu works from each payment | Automated (list) + manual |
+| TC-74 | Move a 20:00 class to 18:05 on the same day, then mark it Held | FR-20, BR-21 | One box at 6:05 PM with "Moved from 8:00 PM", on Home and Timetable; nothing at 8:00 PM; Held stays on that box | Automated |
+| TC-75 | Move a class twice, including one moved twice before v0.3.7, then Undo move | FR-20, BR-21 | One box naming the first time; Undo move puts it back there | Automated |
+| TC-76 | Undo a move after the class was marked | BR-21 | The mark is undone first, then Undo move shows, so the class is never there twice | Automated |
+| TC-77 | Open a student with classes held in several months | FR-22 | Every held date shows under its month; a tap on the month lists times, absent and no class | Automated + manual |
+| TC-46 | Full course in 3 parts from 12-01, stopped 20-02 | BR-19 | Parts 1 and 2 charged, part 3 not | Automated (engine) |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 
 ## 4. Database and data tests
@@ -43,7 +104,7 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | ID | Test | Expected | Result |
 |---|---|---|---|
 | DB-01 | Migration from every released schema | No data lost | |
-| DB-02 | Two payments saved at the same moment | Receipt numbers unique, no gap | |
+| DB-02 | Two payments saved at the same moment | Internal numbers unique, no gap | |
 
 ## 4a. Automated tests
 

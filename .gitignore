@@ -13,6 +13,7 @@ captures/
 # Signing: the upload keystore and its passwords never go in Git
 *.jks
 *.keystore
+!app/debug.keystore
 keystore.properties
 
 # Release output (kept in the release store, not Git)
