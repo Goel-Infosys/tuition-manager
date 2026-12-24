@@ -74,6 +74,46 @@ data class EnrolmentEntity(
     val createdAt: String,
     val updatedAt: String,
     val isDeleted: Boolean = false,
+    /** FR-76: the tutorial this course came through; null = direct. No foreign key, so the table need not be rebuilt. */
+    @ColumnInfo(defaultValue = "NULL") val tutorialId: String? = null,
+    /** BR-26: the tutorial's share of each fee, in hundredths of a percent (2000 = 20%). */
+    @ColumnInfo(defaultValue = "NULL") val commissionShare: Int? = null,
+    /** BR-27: a one-time commission instead of a share. */
+    @ColumnInfo(defaultValue = "NULL") val commissionOncePaise: Long? = null,
+    /** BR-27: copied when a fee change or restart makes a new enrolment, so a one-time commission counts once. */
+    @ColumnInfo(defaultValue = "NULL") val commissionKey: String? = null,
+)
+
+/** FR-76: a tutorial (tuition agency or centre) that sends students and takes a commission. */
+@Entity(tableName = "tutorial", indices = [Index("name")])
+data class TutorialEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val createdAt: String,
+    val updatedAt: String,
+    val isDeleted: Boolean = false,
+)
+
+/**
+ * FR-77: commission the teacher paid to a tutorial ([kind] "paid"). Kind "kept" is commission that had come up
+ * for a student who was later deleted: it is still owed, but can no longer be worked out from their fees.
+ */
+@Entity(
+    tableName = "commission_payment",
+    foreignKeys = [ForeignKey(TutorialEntity::class, ["id"], ["tutorialId"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index("tutorialId", "onDate")],
+)
+data class CommissionPaymentEntity(
+    @PrimaryKey val id: String,
+    val tutorialId: String,
+    val kind: String = "paid", // paid / kept
+    val onDate: String,
+    val amountPaise: Long,
+    val mode: String = "cash", // cash / upi / bank
+    val note: String = "",
+    val createdAt: String,
+    val updatedAt: String,
+    val isDeleted: Boolean = false,
 )
 
 /** BR-24: the parent pays on another day from [onDate]. [partPaise] is the fee for the days left over; null = by days. */

@@ -2,9 +2,11 @@ package com.goelinfosys.tuitionmanager.screens
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -88,10 +91,26 @@ class ScreenshotTest {
             compose.waitForIdle()
             compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_$name.png")
         }
+        // FR-77: commission to pay, with the students behind it.
+        compose.onAllNodesWithText("Fees").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Commission").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Commission to pay").assertIsDisplayed()
+        compose.onNodeWithText("Bright Tutorials").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Rohan Gupta").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_4b_commission.png")
         compose.onAllNodesWithText("Students").onFirst().performClick()
         compose.onAllNodesWithText("Aarav Mehta").onFirst().performClick()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_6_profile.png")
+        // BR-29: fees and payments in one list.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Payment options"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_6b_fees.png")
+        compose.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
+        compose.waitForIdle()
         compose.onAllNodesWithText("Python - Class 11").onFirst().performClick()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_7_enrol.png")
@@ -105,6 +124,12 @@ class ScreenshotTest {
         }
         compose.onNodeWithText("  Add a break").performScrollTo()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_9b_changes.png")
+        // FR-76: a course that came through a tutorial.
+        compose.onNodeWithText("Came through a tutorial").performScrollTo()
+        compose.onAllNodes(isToggleable()).onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Added each time the student pays.").performScrollTo().assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_9c_tutorial.png")
     }
 
     @Test fun indigoLight() = shoot(Palette.INDIGO, DarkMode.LIGHT, "indigo_light")

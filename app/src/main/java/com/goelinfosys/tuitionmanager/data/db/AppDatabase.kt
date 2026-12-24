@@ -10,7 +10,7 @@ import androidx.room.RoomDatabase
     entities = [
         StudentEntity::class, CourseEntity::class, EnrolmentEntity::class,
         ScheduleSlotEntity::class, ClassSessionEntity::class, PaymentEntity::class,
-        FeeShiftEntity::class, CourseBreakEntity::class,
+        FeeShiftEntity::class, CourseBreakEntity::class, TutorialEntity::class, CommissionPaymentEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -18,9 +18,10 @@ import androidx.room.RoomDatabase
     // 2 -> 3: payment.forPeriod (BR-20, which fee a payment is for).
     // 3 -> 4: student.birthday, student.photo (FR-01).
     // 4 -> 5: tables fee_shift (BR-24, payment date shifted) and course_break (BR-25).
+    // 5 -> 6: tables tutorial and commission_payment, enrolment.tutorialId and commission terms (BR-26, BR-27).
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
-        AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6),
     ],
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -32,10 +33,12 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun slots(): SlotDao
     abstract fun sessions(): SessionDao
     abstract fun payments(): PaymentDao
+    abstract fun tutorials(): TutorialDao
+    abstract fun commissionPayments(): CommissionPaymentDao
 
     companion object {
         const val FILE_NAME = "tuition.db"
-        const val VERSION = 5
+        const val VERSION = 6
 
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, FILE_NAME)

@@ -33,9 +33,11 @@ data class PaidFor(val enrolmentId: String, val period: LocalDate)
 
 fun Charge.paidForKey() = PaidFor(enrolmentId, periodOn)
 
-/** Short text for the fees a payment paid, e.g. "Computer science Sep 2026, Oct 2026 (part)". */
-fun coversText(parts: List<Pair<Charge, Long>>): String = parts.joinToString(", ") { (c, paid) ->
-    if (paid < c.amountPaise) "${c.label} (${Money.rupees(paid)} of ${Money.rupees(c.amountPaise)})" else c.label
+/** BR-28: the fees a payment paid: each course on its own line, then a line for each fee, e.g. "From 15 Nov 2026 to 14 Dec 2026". */
+fun coversText(parts: List<Pair<Charge, Long>>): String = parts.groupBy { it.first.course }.entries.joinToString("\n") { (course, fees) ->
+    (listOf(course) + fees.map { (c, paid) ->
+        if (paid < c.amountPaise) "${c.detail} (${Money.rupees(paid)} of ${Money.rupees(c.amountPaise)})" else c.detail
+    }).joinToString("\n")
 }
 
 /**
@@ -64,7 +66,7 @@ fun PaidForDialog(
                         st.paidPaise > 0 -> "${Money.rupees(st.outstandingPaise)} left"
                         else -> "due ${Dates.show(st.charge.dueOn)}"
                     }
-                    Choice(st.charge.label, "${Money.rupees(st.charge.amountPaise)} · $state", picked == key) { picked = key }
+                    Choice("${st.charge.course}\n${st.charge.detail}", "${Money.rupees(st.charge.amountPaise)} · $state", picked == key) { picked = key }
                 }
             }
         },

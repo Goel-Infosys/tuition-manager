@@ -92,7 +92,7 @@ fun PaymentSheet(vm: AppViewModel, snap: Snapshot, studentId: String, suggestedP
                     when {
                         open.isEmpty() -> "No fee due yet · kept as advance"
                         covers.isEmpty() -> "Paid for: oldest unpaid fee · change"
-                        else -> "Pays: ${coversText(covers)} · change"
+                        else -> "Pays ${coversText(covers)}\nTap to change"
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )

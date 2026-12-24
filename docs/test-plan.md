@@ -25,7 +25,7 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-02 | Per class fee, 12 held, 2 absent, 1 cancelled, rate Rs. 300 | BR-07 | Rs. 3,600 due (absent not charged by default) | |
 | TC-03 | Full course fee in 3 parts | FR-30 | Three dues on agreed dates | |
 | TC-04 | Payment Rs. 1,500 against dues of 1,000 and 1,000 | BR-03 | First cleared, Rs. 500 against second | |
-| TC-05 | Cancel a receipt | BR-02 | Shows as cancelled, due comes back | |
+| TC-05 | Cancel a receipt | BR-02 | No reason asked. Shows as cancelled, due comes back | |
 | TC-06 | Record a payment, then look at the student page, Fees > Payments, a payment's dialogs and the Fees collected report (screen, PDF, Excel) | BR-01, FR-32 | No receipt number anywhere | |
 | TC-07 | Schedule clash | FR-12 | Warning shown | |
 | TC-08 | Backup, uninstall, reinstall, restore | FR-64 | All data and settings back | |
@@ -85,6 +85,13 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-64 | Break from a payment date for one month, back on the same date; break inside a month, back on another date, and staying on the old day | FR-75, BR-25 | Month skipped; days before the break charged; fee follows the new day, or a part fee and then the old day | Automated |
 | TC-65 | Break without a restart date, then Not coming back, then the course started again | FR-75, BR-17, BR-25 | No fees or classes added in the break; old dues stay; student moves to Left; the new start is charged from its date | Automated (database test in CI) |
 | TC-66 | Update a phone from version 0.3.2 to 0.3.3 | DB-01 | All data kept, app opens | |
+| TC-67 | 20% share: one fee paid, one unpaid; a fee paid in three parts; a direct course of the same student | BR-26 | Only paid fees count; parts add up to the share of the whole fee; the direct course adds nothing | Automated |
+| TC-68 | One-time commission, then a fee change, a stop and a restart | BR-27 | Owed once, from the first payment | Automated (engine, and database test in CI) |
+| TC-69 | Pay a tutorial part of what is owed, delete the student, remove the payment; cancel a receipt | FR-77 | Remaining amount right each time; deleted student's commission stays; cancelled receipt takes its commission back | Automated (database test in CI) |
+| TC-70 | Only direct students in the app | FR-76, FR-77 | No Commission tab, nothing on the summary | Manual |
+| TC-71 | Update a phone from version 0.3.3 to 0.3.6 | DB-01 | All data kept, every course direct | Automated (schema 5 to 6, in CI) + manual |
+| TC-72 | Monthly course from 15-11; look at the student page, Collect, Change fee it paid, Fees > Payments, commission and the Fees collected report (screen, PDF, Excel) | BR-28 | Course name and "From 15 Nov 2026 to 14 Dec 2026" everywhere, no month name; nothing cut off in the PDF | Automated (engine) + manual |
+| TC-73 | Student page with a part payment, one payment for two fees, an advance and a cancelled receipt | BR-29 | One section "Fees and payments"; each payment under the fee it paid, advance on top, cancelled ones after tapping Show cancelled; the menu works from each payment | Automated (list) + manual |
 | TC-46 | Full course in 3 parts from 12-01, stopped 20-02 | BR-19 | Parts 1 and 2 charged, part 3 not | Automated (engine) |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 

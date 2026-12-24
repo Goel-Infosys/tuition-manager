@@ -61,6 +61,9 @@ data class Charge(
     val amountPaise: Long,
     /** Start of the month, class date or part date the charge is for. */
     val periodOn: LocalDate = dueOn,
+    /** BR-28: the two lines a fee is shown in: the course, then what the fee is for. */
+    val course: String = label,
+    val detail: String = "",
 )
 
 /**
@@ -131,14 +134,18 @@ object FeeEngine {
                         val next = it.on.withDayOfMonth(1).plusMonths(1)
                         next.withDayOfMonth(minOf(plan.dueDay ?: 1, next.lengthOfMonth()))
                     } else it.on
-                    Charge(plan.enrolmentId, "${plan.label} class ${it.on}", due, plan.amountPaise, it.on)
+                    fee(plan, "Class on ${dateText(it.on)}", due, plan.amountPaise, it.on)
                 }
         }
         return plan.feesFrom?.let { from -> all.filter { !it.periodOn.isBefore(from) } } ?: all
     }
 
-    /** One fee period of a monthly plan, paid on [payOn]. [part] is set for left-over days (BR-24, BR-25). */
-    private data class Period(val from: LocalDate, val payOn: LocalDate, val part: PartMonth? = null)
+    /** BR-28: a fee is named by its course and what it is for, never by a month name. */
+    private fun fee(plan: FeePlan, detail: String, dueOn: LocalDate, amountPaise: Long, periodOn: LocalDate) = Charge(
+        plan.enrolmentId, "${plan.label}, ${detail.replaceFirstChar { it.lowercase() }}", dueOn, amountPaise, periodOn, plan.label, detail)
+
+    /** One fee period of a monthly plan, [from] to [to] (both included), paid on [payOn]. [part] is set for left-over days (BR-24, BR-25). */
+    private data class Period(val from: LocalDate, val to: LocalDate, val payOn: LocalDate, val part: PartMonth? = null)
 
     private fun onDay(month: LocalDate, day: Int): LocalDate = month.withDayOfMonth(minOf(day, month.lengthOfMonth()))
 
@@ -152,9 +159,10 @@ object FeeEngine {
         // First due is in the start month if the due day has not passed, else the next month.
         var due = onDay(plan.startOn.withDayOfMonth(1), day)
         if (due.isBefore(plan.startOn)) due = nextDue(due, day)
+        fun full(from: LocalDate) = Period(from, nextDue(from, day).minusDays(1), payOn(from))
         // Full months that fit before a date stay as they are.
         fun fullMonthsBefore(date: LocalDate) {
-            while (!nextDue(due, day).isAfter(date)) { out += Period(due, payOn(due)); due = nextDue(due, day) }
+            while (!nextDue(due, day).isAfter(date)) { out += full(due); due = nextDue(due, day) }
         }
         fun part(from: LocalDate, until: LocalDate, agreed: Long?): PartMonth {
             val whole = ChronoUnit.DAYS.between(from, if (from == due) nextDue(due, day) else from.plusMonths(1))
@@ -169,7 +177,7 @@ object FeeEngine {
             // With an old picked due day the first fee can be later than the shift: count from the start date.
             if (due != s.on) {
                 val from = if (due.isBefore(s.on)) due else plan.startOn
-                out += Period(from, s.on, part(from, s.on, s.partPaise))
+                out += Period(from, s.on.minusDays(1), s.on, part(from, s.on, s.partPaise))
             }
             due = s.on
             day = s.on.dayOfMonth
@@ -177,14 +185,14 @@ object FeeEngine {
         for (b in breaks) {
             while (shifts.isNotEmpty() && !shifts.first().on.isAfter(b.from)) shift(shifts.removeAt(0))
             fullMonthsBefore(b.from)
-            if (due.isBefore(b.from)) out += Period(due, payOn(due), part(due, b.from, b.partPaise))
+            if (due.isBefore(b.from)) out += Period(due, b.from.minusDays(1), payOn(due), part(due, b.from, b.partPaise))
             // Restart date not known yet: nothing more is charged until it is set.
             if (b.backOn == null) return out.filter { !it.from.isAfter(end) } to day
             due = b.backOn
             day = b.backOn.dayOfMonth
         }
         shifts.forEach(::shift)
-        while (!due.isAfter(end)) { out += Period(due, payOn(due)); due = nextDue(due, day) }
+        while (!due.isAfter(end)) { out += full(due); due = nextDue(due, day) }
         return out.filter { !it.from.isAfter(end) } to day
     }
 
@@ -196,11 +204,14 @@ object FeeEngine {
         // Left-over days the teacher set to nothing are not a fee.
         .filter { it.part == null || it.part.amountPaise > 0 }
         .map { p ->
-            val name = p.part?.let(::daysText) ?: "${monthName(p.from)} ${p.from.year}"
-            Charge(plan.enrolmentId, "${plan.label} $name", p.payOn, p.part?.amountPaise ?: plan.amountPaise, p.from)
+            val days = if (p.from == p.to) "For ${dateText(p.from)}" else "From ${dateText(p.from)} to ${dateText(p.to)}"
+            fee(plan, days, p.payOn, p.part?.amountPaise ?: plan.amountPaise, p.from)
         }
 
     private fun monthName(d: LocalDate) = d.month.name.lowercase().replaceFirstChar { it.uppercase() }.take(3)
+
+    /** e.g. "15 Nov 2026". */
+    private fun dateText(d: LocalDate) = "${d.dayOfMonth} ${monthName(d)} ${d.year}"
 
     /** e.g. "16 to 31 Dec 2026" or "20 Dec to 4 Jan 2027". */
     fun daysText(p: PartMonth): String = when {
@@ -254,9 +265,9 @@ object FeeEngine {
         val each = plan.amountPaise / parts
         return (0 until parts).map { i ->
             val amount = if (i == parts - 1) plan.amountPaise - each * (parts - 1) else each
-            val label = if (parts == 1) "${plan.label} course fee" else "${plan.label} part ${i + 1} of $parts"
+            val detail = if (parts == 1) "Course fee" else "Part ${i + 1} of $parts"
             val offset = if (plan.billing == Billing.POSTPAID) i + 1L else i.toLong()
-            Charge(plan.enrolmentId, label, plan.startOn.plusMonths(offset), amount, plan.startOn.plusMonths(i.toLong()))
+            fee(plan, detail, plan.startOn.plusMonths(offset), amount, plan.startOn.plusMonths(i.toLong()))
         }
     }
 
@@ -268,7 +279,7 @@ object FeeEngine {
      * Charges dated after [today] are listed but never counted as due.
      */
     fun ledger(charges: List<Charge>, payments: List<PaymentIn>, today: LocalDate): Ledger {
-        val sorted = charges.sortedWith(compareBy({ it.dueOn }, { it.label }))
+        val sorted = charges.sortedWith(compareBy({ it.dueOn }, { it.course }, { it.periodOn }))
         val left = LongArray(sorted.size) { sorted[it].amountPaise }
         val parts = Array(sorted.size) { mutableListOf<PaidPart>() }
         val byDate = payments.sortedWith(compareBy({ it.paidOn }, { it.id }))

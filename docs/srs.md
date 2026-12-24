@@ -13,6 +13,8 @@
 | Version | Date | Changes | By |
 |---|---|---|---|
 | 0.1 | 19-12-2026 | First draft from the first request. Decided: v1 is single user, offline | Ankur / Claude |
+| 0.20 | 22-12-2026 | Ankur: a fee is shown as the course name and the days it covers, "From 15 Nov 2026 to 14 Dec 2026", instead of the month name (BR-28). Cancelling a receipt no longer asks for a reason (FR-35, BR-02). Fee details and Payments on the student page are one list (BR-29) | Ankur / Claude |
+| 0.19 | 22-12-2026 | Ankur: some tuitions come through a tutorial that takes a commission. A course can be linked to a tutorial with a share of each fee or a one-time amount, and the app tracks what is owed and paid (FR-76, FR-77, BR-26, BR-27, open question 13) | Ankur / Claude |
 | 0.18 | 22-12-2026 | Ankur: a parent can move the monthly payment date by paying for the days in between (FR-74, BR-24); a student can take a break, such as for final exams, and start again on the same or another date, or not come back (FR-75, BR-25) | Ankur / Claude |
 | 0.17 | 22-12-2026 | Ankur: correcting a receipt no longer asks for a reason; the date of the correction and the old values are still kept on it (FR-35, BR-22). Cancelling a receipt still asks for one (BR-02) | Ankur / Claude |
 | 0.17.1 | 22-12-2026 | Ankur: receipt numbers are of no use, so they are not shown, searched or exported anywhere (FR-32, BR-01, BR-20, RP-01). With no number to protect, a corrected date may fall in any financial year (BR-22). Also Ankur: a corrected receipt does not keep when it was edited or what the old values were. Edit lines written by earlier versions are no longer shown (FR-35, BR-22) | Ankur / Claude |
@@ -60,6 +62,8 @@ Version 1 is for one-to-one tuition only (one teacher, one student per class). I
 | Schedule | A student's fixed class days and time, e.g. "Mon, Wed, Fri 5-6 PM" |
 | Class | One one-to-one session on a date: held, student absent, cancelled or rescheduled |
 | Enrolment | One student joining one course, with its own schedule and fee |
+| Tutorial | A tuition agency or centre that sends students to the teacher and takes a commission from the teacher |
+| Commission | What the teacher owes a tutorial for a student who came through it |
 | Due | Fee amount that has reached its due date and is not paid |
 
 ## 2. Users and roles
@@ -120,7 +124,10 @@ Priority: M = must have, S = should have, C = could have
 | FR-34 | Fee reminders as a daily notification on the teacher's phone at a chosen hour: fees due today, overdue fees, and per class prepaid advances running low. Nothing is sent to students or parents. On Android 13 and newer the app asks for notification permission when it opens, and Settings shows a warning with an "Allow notifications" button if notifications are blocked | M |
 | FR-37 | Each enrolment is prepaid or postpaid, for every fee type (BR-08) | M |
 | FR-38 | "Count fees from" date for a student who was already studying before the app was used (BR-13) | M |
-| FR-35 | Correct a receipt (no reason needed) or cancel it with a reason; cancelled receipts stay visible | M |
+| FR-35 | Correct or cancel a receipt, no reason needed; cancelled receipts stay visible | M |
+
+| FR-76 | A course can be marked "Came through a tutorial", with the tutorial's name (typed, or picked from earlier ones) and its commission: a share of each fee in %, or a one-time amount. Off by default; a direct student shows nothing extra | M |
+| FR-77 | Commission tab in Fees, shown only when a tutorial is in use: total to pay, and for each tutorial the total, paid and remaining amounts, the students behind it, and Pay (amount, mode, date). A payment entered by mistake can be removed. The monthly summary shows the commission on the fees collected that month and what the teacher keeps | M |
 
 ### 3.5 Enquiries
 
@@ -159,7 +166,7 @@ Priority: M = must have, S = should have, C = could have
 | ID | Rule | Example |
 |---|---|---|
 | BR-01 | The app keeps an internal running number per payment, without gaps per financial year. It is never shown | 2026-27/0001, 2026-27/0002 (internal) |
-| BR-02 | A receipt is never deleted; it can be cancelled with a reason | |
+| BR-02 | A receipt is never deleted; it can be cancelled, no reason is asked | |
 | BR-03 | Payment is adjusted against the oldest due first, unless the teacher chose the fee it is for (BR-20) | Rs. 1,500 paid clears January Rs. 1,000 and part of February |
 | BR-04 | A due appears on the dues list from the day after its due date | |
 | BR-06 | Monthly fee falls due on the course's start date each month (decided by Ankur 21-12-2026: no fixed fee day). Courses saved earlier with a picked due day keep it until it is cleared. Days 29 to 31 fall on the last day of shorter months | Started 12th: due 12th of every month |
@@ -180,6 +187,10 @@ Priority: M = must have, S = should have, C = could have
 | BR-23 | The class time reminder shows from the start of the class until 30 minutes after it ends, if a fee is due today or overdue, or a per class advance is running low (BR-09). It does not show for a class marked absent, called off or moved. An extra or moved-here class counts like any other | Class 5-6 PM, ₹2,500 due: shows 5:00 to 6:30 PM, or until paid |
 | BR-24 | Payment date shifted to a new date: full months that end before it stay as they are; the days left over become one part fee, due on the new date (prepaid and postpaid alike); from then the full fee follows the new day of the month. Part fee = monthly fee x days / days in that fee month, rounded to a whole rupee, unless the teacher types another amount. Prepaid: the first full fee is due on the new date too. Postpaid: one month after it. Money already paid beyond the part fee counts for the next month | Rs. 3,100 a month, started 16-12, shifted to 01-01: Rs. 1,600 for 16 to 31 Dec due 01-01. January is due 01-01 (prepaid) or 01-02 (postpaid) |
 | BR-25 | Break: no monthly fee from its first day until the restart date. If it begins inside a fee month, the days before it are charged by days (or an agreed amount) on that month's usual due date. The full fee starts again on the restart date, and that day becomes the payment day; the teacher can choose to stay on the old day, which adds a shift (BR-24). With no restart date, nothing is added until one is set. Fees from before the break stay due. A shift that falls inside a break has no effect. Full course parts keep their dates; per class fees follow the classes held | Pays on the 16th, off 16-02 to 15-03, back 16-03: February's fee is skipped, next fee 16-03. Back on 20-03 instead: fee on the 20th from then, or the days to 15-04 and then the 16th |
+| BR-26 | Share of each fee: commission comes up when the student pays, on the part of the fee paid, rounded to a whole rupee over the fee. An unpaid fee adds nothing; a cancelled or corrected receipt changes the commission with it. Money kept as advance adds nothing until it pays a fee. Changing the share recalculates every fee of that course; fees from before a fee change (BR-18) keep the share they had | 20%, fee Rs. 2,500 paid 02-12: Rs. 500 to the tutorial |
+| BR-27 | One-time commission comes up in full with the first fee the student pays, once. A later fee change (BR-18) or restart (BR-17) of the course does not add it again. If a student is deleted, commission already come up stays owed under their name | Rs. 1,000 one time, first fee paid 04-10: Rs. 1,000 owed from 04-10 |
+| BR-29 | On the student page fees and payments are one list. Under each fee are the payments that paid it, with date, mode and a menu (change fee it paid, correct, cancel). A payment that paid several fees shows under each with its part ("₹2,500 of ₹5,000"); money no fee has used yet is at the top as Advance; cancelled receipts are behind "Show cancelled". No payment is ever left out | ₹6,000 paid for two fees of ₹2,500: "₹2,500 of ₹6,000" under both, Advance ₹1,000 |
+| BR-28 | A fee is named by its course and, on the next line, the first and last day it covers; a month name is not used. The days follow the student's own fee dates, and a part month after a payment date shift (BR-24) or before a break (BR-25) shows its real days. A per class fee shows the class date, a full course fee shows the part. In reports it is one line | Computer science, started 15-11: "From 15 Nov 2026 to 14 Dec 2026". Break from 25-12: "From 15 Dec 2026 to 24 Dec 2026" |
 | BR-20 | When collecting, the teacher can choose which fee the payment is for ("Paid for"); it starts on the oldest unpaid fee. A chosen payment pays that fee, then the next fees of the same course; anything left joins the oldest-first rule. The choice can be changed later from the payment ("Paid for"); amount and date do not change. Each fee lists the date it was paid, and each payment lists the fees it paid | Joined 06-08, Aug settled outside the app. Payment of 14-09 marked for Sep pays Sep; Aug stays due until recorded |
 | BR-19 | A full course stopped early (left, completed or student left) does not charge parts that start after the stop date. Parts already due stay due (decided by Ankur 21-12-2026) | 3 parts from 12-01, stopped 20-02: parts 1 and 2 charged, part 3 not |
 | BR-05 | A student can be in more than one course at the same time | Tally and MS Office together |
@@ -259,5 +270,6 @@ None. No existing student list (confirmed 19-12-2026). Data is entered fresh.
 | 10 | Per class fee: is a class charged when the student is absent without notice? | Ankur | Not charged. The per-enrolment switch stays, off by default | 19-12-2026 |
 | 9 | Free, free with paid Pro, or paid? Play Store or direct APK? | Ankur | First: free now, Pro later. Changed same day: fully free, open source Apache 2.0, no Pro | 19-12-2026 |
 | 11 | Prepaid or postpaid? | Ankur | Both, chosen per enrolment, for all fee types | 19-12-2026 |
+| 13 | Tutorial commission: one time or a share of every fee? Who collects the fee from the parent? | Ankur | Waiting. Both kinds are built. Assumed: the teacher collects the full fee and pays the tutorial | |
 | 12 | Location attendance: two children at one place; visits for events | Ankur | Marked by each child's own class time; visits outside class time mark nothing | 19-12-2026 |
 | 8 | WhatsApp alerts to parents? Receipts sent to parents? | Ankur | No. Receipts only for own record; most payments in cash | 19-12-2026 |

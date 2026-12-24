@@ -5,6 +5,7 @@ import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.core.Ids
 import com.goelinfosys.tuitionmanager.data.db.AppDatabase
 import com.goelinfosys.tuitionmanager.data.db.ClassSessionEntity
+import com.goelinfosys.tuitionmanager.data.db.CommissionPaymentEntity
 import com.goelinfosys.tuitionmanager.data.db.CourseBreakEntity
 import com.goelinfosys.tuitionmanager.data.db.CourseEntity
 import com.goelinfosys.tuitionmanager.data.db.EnrolmentEntity
@@ -12,6 +13,7 @@ import com.goelinfosys.tuitionmanager.data.db.FeeShiftEntity
 import com.goelinfosys.tuitionmanager.data.db.PaymentEntity
 import com.goelinfosys.tuitionmanager.data.db.ScheduleSlotEntity
 import com.goelinfosys.tuitionmanager.data.db.StudentEntity
+import com.goelinfosys.tuitionmanager.data.db.TutorialEntity
 import com.goelinfosys.tuitionmanager.domain.fee.Billing
 import com.goelinfosys.tuitionmanager.domain.fee.Charge
 import com.goelinfosys.tuitionmanager.domain.fee.ClassMark
@@ -47,6 +49,8 @@ data class Snapshot(
     val names: Map<String, String> = emptyMap(),
     val feeShifts: List<FeeShiftEntity> = emptyList(),
     val courseBreaks: List<CourseBreakEntity> = emptyList(),
+    val tutorials: List<TutorialEntity> = emptyList(),
+    val commissionPayments: List<CommissionPaymentEntity> = emptyList(),
 ) {
     fun nameOf(studentId: String): String = studentById[studentId]?.name ?: names[studentId] ?: ""
 
@@ -187,12 +191,15 @@ class TuitionRepository(private val db: AppDatabase) {
         .combine(db.students().names()) { s, n -> s.copy(names = n.associate { it.id to it.name }) }
         .combine(db.feeShifts().all()) { s, f -> s.copy(feeShifts = f) }
         .combine(db.courseBreaks().all()) { s, b -> s.copy(courseBreaks = b) }
+        .combine(db.tutorials().all()) { s, t -> s.copy(tutorials = t) }
+        .combine(db.commissionPayments().all()) { s, c -> s.copy(commissionPayments = c) }
 
     suspend fun snapshotNow(): Snapshot = Snapshot(
         students = db.students().allNow(), courses = db.courses().allNow(),
         enrolments = db.enrolments().allNow(), slots = db.slots().allNow(),
         sessions = db.sessions().allNow(), payments = db.payments().allNow(),
         feeShifts = db.feeShifts().allNow(), courseBreaks = db.courseBreaks().allNow(),
+        tutorials = db.tutorials().allNow(), commissionPayments = db.commissionPayments().allNow(),
     )
 
     fun student(id: String) = db.students().byId(id)
@@ -209,6 +216,23 @@ class TuitionRepository(private val db: AppDatabase) {
         db.courses().upsert(c)
         return c
     }
+
+    suspend fun tutorialByNameOrNew(name: String): TutorialEntity {
+        db.tutorials().byName(name.trim())?.let { return it }
+        val now = Dates.nowUtc()
+        return TutorialEntity(Ids.new(), name.trim(), createdAt = now, updatedAt = now).also { db.tutorials().upsert(it) }
+    }
+
+    /** FR-77: commission the teacher paid to a tutorial. */
+    suspend fun payCommission(tutorialId: String, amountPaise: Long, mode: String, on: LocalDate) {
+        require(amountPaise > 0)
+        val now = Dates.nowUtc()
+        db.commissionPayments().insert(
+            CommissionPaymentEntity(Ids.new(), tutorialId, "paid", on.toString(), amountPaise, mode, createdAt = now, updatedAt = now),
+        )
+    }
+
+    suspend fun removeCommissionPayment(id: String) = db.commissionPayments().remove(id, Dates.nowUtc())
 
     data class SlotInput(val weekday: Int, val start: LocalTime, val end: LocalTime)
 
@@ -355,6 +379,13 @@ class TuitionRepository(private val db: AppDatabase) {
     suspend fun deleteStudent(id: String) = db.withTransaction {
         val now = Dates.nowUtc()
         val s = db.students().get(id) ?: return@withTransaction
+        // Commission on fees they paid is still owed to the tutorial, so it is kept as an amount (BR-26, BR-27).
+        snapshotNow().commissionFor(id, Dates.today()).groupBy { it.tutorialId to it.on.withDayOfMonth(1) }.forEach { (key, lines) ->
+            db.commissionPayments().insert(
+                CommissionPaymentEntity(Ids.new(), key.first, "kept", lines.maxOf { it.on }.toString(), lines.sumOf { it.amountPaise },
+                    note = s.name, createdAt = now, updatedAt = now),
+            )
+        }
         db.enrolments().allNow().filter { it.studentId == id }.forEach { deleteEnrolment(it.id) }
         db.students().upsert(
             s.copy(mobile = "", parentMobile = "", address = "", notes = "", schoolCollege = "", classYear = "", board = "",
@@ -507,9 +538,9 @@ class TuitionRepository(private val db: AppDatabase) {
     suspend fun setPaymentFor(id: String, enrolmentId: String?, period: LocalDate?) =
         db.payments().setFor(id, enrolmentId, period?.toString(), Dates.nowUtc())
 
-    /** BR-02: receipts are never deleted, only cancelled with a reason. */
-    suspend fun cancelPayment(id: String, reason: String) =
-        db.payments().cancel(id, Dates.today().toString(), reason, Dates.nowUtc())
+    /** BR-02: receipts are never deleted, only cancelled. No reason is asked. */
+    suspend fun cancelPayment(id: String) =
+        db.payments().cancel(id, Dates.today().toString(), Dates.nowUtc())
 }
 
 private val editLogLine = Regex("""Edited \d{2}-\d{2}-\d{4}(:| \(was ).*""")
