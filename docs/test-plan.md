@@ -75,6 +75,9 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-54 | Correct a receipt amount with a reason; try a date in another financial year | FR-35, BR-22 | Amount changes, number stays, note keeps the reason and old amount; other year refused | Manual |
 | TC-55 | Save each report as PDF and Excel | RP-01 to RP-04 | Files open in a PDF viewer and in Excel / Google Sheets, totals match the screen | Manual (Excel writer checked with openpyxl) |
 | TC-56 | Student with birthday today, photo set; back up and restore | FR-01, FR-60 | Home shows the birthday; photo comes back after restore | Manual |
+| TC-57 | Class 17:00 to 18:00, fee due: look at Home at 16:59, 17:00, 18:29 and 18:30 | FR-72, BR-23 | Reminder on top of Home from 17:00 to 18:29 only; appears without reopening the app | Automated (engine, Home screenshot) + manual |
+| TC-58 | During the class mark it Held, Absent, No class or move it; collect the fee | FR-72, BR-23 | Stays for Held; goes for the others and once paid | Automated (engine) + manual |
+| TC-59 | Open Fees on the Payments tab, go Home, tap Due now | FR-60, FR-33 | Fees opens on Dues, one line per student; the total there matches Home | Automated (Home screenshot test, opening) + manual |
 | TC-46 | Full course in 3 parts from 12-01, stopped 20-02 | BR-19 | Parts 1 and 2 charged, part 3 not | Automated (engine) |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 

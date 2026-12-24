@@ -1,4 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tuition Manager</string>
+    <string name="fee_at_class_title">Fee to collect from %1$s</string>
+    <string name="fee_at_class_time">Class %1$s to %2$s</string>
+    <string name="fee_at_class_due_today">%1$s due today</string>
+    <plurals name="fee_at_class_late">
+        <item quantity="one">%1$s, %2$d day late</item>
+        <item quantity="other">%1$s, %2$d days late</item>
+    </plurals>
+    <string name="fee_at_class_low_title">Advance running low: %1$s</string>
+    <string name="fee_at_class_low">Collect the next advance</string>
+    <string name="fee_at_class_collect">Collect</string>
+    <string name="due_now">Due now</string>
+    <string name="due_now_none">Nothing due till today</string>
+    <plurals name="due_now_students">
+        <item quantity="one">Total till today, %1$d student</item>
+        <item quantity="other">Total till today, %1$d students</item>
+    </plurals>
 </resources>

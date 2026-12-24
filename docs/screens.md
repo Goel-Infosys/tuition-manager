@@ -12,7 +12,7 @@
 |---|---|---|
 | S-01 | First-run setup | FR-61, FR-66 |
 | S-02 | App lock | FR-63 |
-| S-03 | Home / Today, top to bottom: greeting, collected this month and due now, birthdays today (if any), today's classes with "N of M marked" (one-tap mark), Not marked yet (past classes, with date), monthly summary card, Needs attention, fee reminders with one-tap Paid | FR-60, FR-69, FR-71 |
+| S-03 | Home / Today, top to bottom: greeting, fee reminder of the student whose class is on now (with Collect), due now with number of students (tap opens Fees on the Dues tab), birthdays today (if any), today's classes with "N of M marked" (one-tap mark), Not marked yet (past classes, with date), monthly summary card, Needs attention, fee reminders with one-tap Paid | FR-60, FR-69, FR-71, FR-72 |
 | S-04 | Students list with search and status filter | FR-01, FR-03 |
 | S-05 | Student profile: photo, courses, save place (every outcome shown on the card with a fix button), class history by month with attendance %, fee details (each month shows the receipt and date that paid it; Show all), payments with a menu: change month it paid, correct amount or date, cancel | FR-02, FR-04, FR-22, FR-35 |
 | S-06 | Add / edit student: photo (system photo picker), joined on, birthday; school, class and board are type-or-pick boxes listing earlier values. Saving a new student opens Add course (S-07); Back goes to their profile | FR-01, FR-68 |

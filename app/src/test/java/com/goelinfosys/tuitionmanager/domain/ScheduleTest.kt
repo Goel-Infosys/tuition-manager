@@ -115,4 +115,26 @@ class ScheduleTest {
         val open = ScheduleEngine.unmarked(mon, tue, slots, marks, emptyMap())
         assertEquals(listOf(tue), open.map { it.on })
     }
+
+    @Test fun `TC-57 fee reminder shows from class start until 30 minutes after it ends`() {
+        val slots = listOf(slot("s1", "riya", 1, "17:00", "18:00"), slot("s2", "aman", 1, "18:00", "19:00"), slot("s3", "late", 1, "23:00", "23:59"))
+        val classes = ScheduleEngine.classesOn(mon, slots, emptyList())
+        fun at(time: String) = ScheduleEngine.feeReminderClasses(t(time), classes).map { it.enrolmentId }
+        assertEquals(emptyList<String>(), at("16:59"))
+        assertEquals(listOf("riya"), at("17:00"))
+        assertEquals(listOf("riya", "aman"), at("18:29"))
+        assertEquals(listOf("aman"), at("18:30"))
+        assertEquals(listOf("late"), at("23:59"))
+    }
+
+    @Test fun `TC-58 fee reminder stays for a held class, not for absent, called off or moved`() {
+        val slots = listOf(slot("s1", "riya", 1, "17:00", "18:00"))
+        fun shown(status: String) = ScheduleEngine.feeReminderClasses(
+            t("17:30"), ScheduleEngine.classesOn(mon, slots, listOf(MarkedSession("m1", "riya", mon, t("17:00"), t("18:00"), status, false))),
+        ).size
+        assertEquals(1, shown("held"))
+        listOf("absent", "cancelled", "rescheduled").forEach { assertEquals(it, 0, shown(it)) }
+        val extra = listOf(MarkedSession("m2", "riya", mon, t("17:00"), t("18:00"), ScheduleEngine.PLANNED, true))
+        assertEquals(1, ScheduleEngine.feeReminderClasses(t("17:30"), ScheduleEngine.classesOn(mon, emptyList(), extra)).size)
+    }
 }

@@ -1,14 +1,21 @@
 package com.goelinfosys.tuitionmanager.screens
 
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.goelinfosys.tuitionmanager.TuitionApp
+import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.data.settings.DarkMode
 import com.goelinfosys.tuitionmanager.data.settings.Palette
 import com.goelinfosys.tuitionmanager.demo.DemoData
@@ -17,6 +24,7 @@ import com.goelinfosys.tuitionmanager.ui.nav.AppNav
 import com.goelinfosys.tuitionmanager.ui.theme.TuitionTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -24,6 +32,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Clock
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 /**
  * Renders the main screens with made-up demo data in several themes.
@@ -37,11 +48,16 @@ class ScreenshotTest {
     @get:Rule val compose = createComposeRule()
     private lateinit var app: TuitionApp
 
+    // Monday 21-12-2026, 4:10 PM: during Aarav's demo class, so Home shows his fee reminder (FR-72).
     @Before fun seed() = runBlocking {
+        val zone = ZoneId.systemDefault()
+        Dates.clock = Clock.fixed(LocalDateTime.of(2026, 12, 21, 16, 10).atZone(zone).toInstant(), zone)
         app = ApplicationProvider.getApplicationContext()
         if (app.repo.snapshotNow().students.isEmpty()) DemoData.load(app.repo)
         app.settings.update { it.copy(setupDone = true, teacherName = "Ankur") }
     }
+
+    @After fun resetClock() { Dates.clock = Clock.systemDefaultZone() }
 
     private fun shoot(palette: Palette, dark: DarkMode, prefix: String) {
         val vm = AppViewModel(app)
@@ -49,7 +65,17 @@ class ScreenshotTest {
         val settings = runBlocking { app.settings.current() }.copy(palette = palette, darkMode = dark)
         compose.setContent { TuitionTheme(palette, dark) { AppNav(vm, snap, settings) } }
         compose.waitForIdle()
+        compose.onNodeWithText("Fee to collect from Aarav Mehta").assertIsDisplayed()
+        compose.onAllNodesWithText("Collected this month").assertCountEquals(0)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_1_home.png")
+        // FR-60: Due now opens the dues, student by student.
+        compose.onNodeWithText("Due now").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Total to collect").assertIsDisplayed()
+        compose.onNodeWithText("Aarav Mehta").assertIsDisplayed()
+        compose.onAllNodesWithText("Home").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Monthly summary"))
         compose.onAllNodesWithText("Monthly summary").onFirst().performClick()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_1b_summary.png")

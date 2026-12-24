@@ -61,6 +61,22 @@ object ScheduleEngine {
         return (planned + others).sortedBy { it.start }
     }
 
+    /** BR-23: how long after a class ends its fee reminder stays, so the fee can be taken on the way out. */
+    const val FEE_REMINDER_AFTER_MINUTES = 30
+
+    /**
+     * BR-23: classes whose fee reminder shows at [now], from the start of the class until
+     * [afterMinutes] after its end. A class marked absent, called off or moved shows nothing.
+     */
+    fun feeReminderClasses(now: LocalTime, today: List<DayClass>, afterMinutes: Int = FEE_REMINDER_AFTER_MINUTES): List<DayClass> {
+        // Counted in seconds of the day, so a class ending near midnight does not wrap round.
+        val at = now.toSecondOfDay()
+        return today.filter {
+            (it.status == null || it.status == "held") &&
+                at >= it.start.toSecondOfDay() && at < it.end.toSecondOfDay() + afterMinutes * 60
+        }
+    }
+
     /** FR-12: slots of other enrolments on the same weekday whose times overlap. */
     fun clashes(candidate: Slot, existing: List<Slot>): List<Slot> =
         existing.filter {
