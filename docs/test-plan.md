@@ -101,6 +101,7 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-82 | New monthly course through a tutorial, fee 2,500; then a fee change to 3,000 | FR-79, BR-32 | First month filled in as 1,250 and can be typed over; later months 2,500, then 3,000 | Automated (engine, database) + manual |
 | TC-83 | Tutorial course with no fixed fee: two payments on one day, one later; a second course with a monthly fee | FR-79, BR-31 | Nothing due, no advance; each payment is its own paid fee; the monthly course is paid only by its own payments | Automated (engine, database, screenshot) |
 | TC-84 | Change a course from a fixed fee to no fixed fee and back | BR-18, BR-31 | Earlier fees stay; money received before does not pay the new fee | Automated (database) |
+| TC-85 | Monthly tutorial course: change one month from the student page, then change the monthly fee from a later date | FR-79, BR-33 | Only that month changes and keeps its amount; 0 shows "No fee"; no pencil for direct students | Automated (engine, database, screenshot) + manual |
 | TC-46 | Full course in 3 parts from 12-01, stopped 20-02 | BR-19 | Parts 1 and 2 charged, part 3 not | Automated (engine) |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 

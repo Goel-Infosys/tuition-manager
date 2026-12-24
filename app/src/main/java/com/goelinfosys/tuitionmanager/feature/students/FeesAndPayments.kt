@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -38,6 +40,7 @@ import com.goelinfosys.tuitionmanager.data.repo.FeeHistory
 import com.goelinfosys.tuitionmanager.data.repo.FeeWithPayments
 import com.goelinfosys.tuitionmanager.data.repo.PaymentPart
 import com.goelinfosys.tuitionmanager.data.repo.withoutEditLog
+import com.goelinfosys.tuitionmanager.domain.fee.Charge
 import com.goelinfosys.tuitionmanager.ui.components.Pill
 import com.goelinfosys.tuitionmanager.ui.theme.StatusColors
 import java.time.LocalDate
@@ -47,9 +50,9 @@ private const val FIRST_ROWS = 12
 /** What the menu on a payment does. Each gets the payment id. */
 class PaymentActions(val changeFee: (String) -> Unit, val correct: (String) -> Unit, val cancel: (String) -> Unit)
 
-/** BR-29: every fee with the payments that paid it, in one card. */
+/** BR-29: every fee with the payments that paid it, in one card. [onChangeFee] changes one month's fee (BR-33). */
 @Composable
-fun FeesAndPayments(h: FeeHistory, today: LocalDate, actions: PaymentActions) {
+fun FeesAndPayments(h: FeeHistory, today: LocalDate, actions: PaymentActions, canChangeFee: (Charge) -> Boolean = { false }, onChangeFee: (Charge) -> Unit = {}) {
     var all by remember { mutableStateOf(false) }
     var showCancelled by remember { mutableStateOf(false) }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
@@ -69,7 +72,7 @@ fun FeesAndPayments(h: FeeHistory, today: LocalDate, actions: PaymentActions) {
             }
             fees.forEachIndexed { i, f ->
                 if (i > 0 || h.advance.isNotEmpty()) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                FeeRow(f, today, actions)
+                FeeRow(f, today, actions, if (canChangeFee(f.fee.charge)) ({ onChangeFee(f.fee.charge) }) else null)
             }
             if (h.fees.size > FIRST_ROWS) {
                 TextButton(onClick = { all = !all }, modifier = Modifier.padding(horizontal = 8.dp)) {
@@ -87,7 +90,7 @@ fun FeesAndPayments(h: FeeHistory, today: LocalDate, actions: PaymentActions) {
 }
 
 @Composable
-private fun FeeRow(f: FeeWithPayments, today: LocalDate, actions: PaymentActions) {
+private fun FeeRow(f: FeeWithPayments, today: LocalDate, actions: PaymentActions, change: (() -> Unit)?) {
     val c = f.fee
     val later = c.charge.dueOn.isAfter(today)
     Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp)) {
@@ -103,10 +106,14 @@ private fun FeeRow(f: FeeWithPayments, today: LocalDate, actions: PaymentActions
                     )
                 }
             }
+            if (change != null) IconButton(onClick = change) {
+                Icon(Icons.Default.Edit, stringResource(R.string.month_fee_change), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+            }
             Text(Money.rupees(c.charge.amountPaise), style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.width(8.dp))
             val waiting = if (later) MaterialTheme.colorScheme.primary else StatusColors.overdue
             when {
+                c.charge.amountPaise == 0L -> Pill(stringResource(R.string.fees_no_fee), MaterialTheme.colorScheme.primary)
                 c.outstandingPaise == 0L -> Pill(stringResource(R.string.fees_paid), StatusColors.held)
                 c.paidPaise > 0 -> Pill(stringResource(R.string.fees_part_paid), waiting)
                 else -> Pill(stringResource(if (later) R.string.fees_upcoming else R.string.fees_due_pill), waiting)

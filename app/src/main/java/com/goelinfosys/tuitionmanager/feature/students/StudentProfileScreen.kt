@@ -102,6 +102,7 @@ fun StudentProfileScreen(
     var showPay by remember { mutableStateOf(false) }
     var placeFor by remember { mutableStateOf<String?>(null) }
     var cancelId by remember { mutableStateOf<String?>(null) }
+    var feeOf by remember { mutableStateOf<com.goelinfosys.tuitionmanager.domain.fee.Charge?>(null) }
     var moveId by remember { mutableStateOf<String?>(null) }
     var endId by remember { mutableStateOf<String?>(null) }
     var editId by remember { mutableStateOf<String?>(null) }
@@ -309,16 +310,24 @@ fun StudentProfileScreen(
         item {
             // BR-29: each fee with the payments that paid it, in one list.
             val history = remember(ledger, payments, today) { feeHistory(ledger, payments, today) }
-            FeesAndPayments(history, today, PaymentActions(changeFee = { moveId = it }, correct = { editId = it }, cancel = { cancelId = it }))
+            FeesAndPayments(history, today, PaymentActions(changeFee = { moveId = it }, correct = { editId = it }, cancel = { cancelId = it }),
+                // BR-33: a tutorial can pay less for any month.
+                canChangeFee = { c -> snap.enrolmentById[c.enrolmentId]?.let { it.feeType == "MONTHLY" && it.tutorialId != null } == true },
+                onChangeFee = { feeOf = it })
         }
     }
 
     if (showPay) PaymentSheet(vm, snap, st.id, ledger.duePaise, onDismiss = { showPay = false })
+    feeOf?.let { c ->
+        MonthFeeDialog(c, snap.enrolmentById[c.enrolmentId]?.amountPaise ?: 0, onDismiss = { feeOf = null }) {
+            vm.setMonthFee(c.enrolmentId, c.periodOn, it); feeOf = null
+        }
+    }
     moveId?.let { id ->
         val p = payments.firstOrNull { it.id == id }
         val current = p?.forPeriod?.let { per -> p.enrolmentId?.let { PaidFor(it, LocalDate.parse(per)) } }
         val notFixed = snap.notFixedCourses(st.id)
-        val options = ledger.charges.filter { snap.enrolmentById[it.charge.enrolmentId]?.feeType != "NOT_FIXED" && !it.charge.dueOn.isAfter(today.plusDays(62)) }
+        val options = ledger.charges.filter { snap.enrolmentById[it.charge.enrolmentId]?.feeType != "NOT_FIXED" && it.charge.amountPaise > 0 && !it.charge.dueOn.isAfter(today.plusDays(62)) }
         PaidForDialog(p?.let { "${Money.rupees(it.amountPaise)} paid ${Dates.show(LocalDate.parse(it.paidOn))} is for" } ?: "Payment is for", options, current, onDismiss = { moveId = null },
             openCourses = notFixed.map { PaidFor(it.id, p?.paidOn?.let(LocalDate::parse) ?: today) to snap.enrolmentLabel(it) },
             oldestFirst = snap.hasFixedFee(st.id)) {

@@ -205,6 +205,34 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/tutorial_3_course.png")
     }
 
+    // BR-32, BR-33: a monthly tutorial student with half for the first month; one month's fee is changed.
+    @Test fun monthFee() {
+        runBlocking {
+            val snap = app.repo.snapshotNow()
+            val e = snap.enrolments.single { it.studentId == snap.students.single { s -> s.name == "Rohan Gupta" }.id }
+            val slots = snap.slots.filter { it.enrolmentId == e.id && it.validTo == null }
+                .map { TuitionRepository.SlotInput(it.weekday, java.time.LocalTime.parse(it.startTime), java.time.LocalTime.parse(it.endTime)) }
+            app.repo.saveEnrolment(e.copy(feeType = "MONTHLY", billing = "PREPAID", amountPaise = 300000, dueDay = null, firstMonthPaise = 150000), slots)
+        }
+        val vm = AppViewModel(app)
+        val snap = runBlocking { app.repo.snapshot.first() }
+        val settings = runBlocking { app.settings.current() }.copy(palette = Palette.INDIGO, darkMode = DarkMode.LIGHT)
+        compose.setContent { TuitionTheme(Palette.INDIGO, DarkMode.LIGHT) { AppNav(vm, snap, settings) } }
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Students").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Rohan Gupta"))
+        compose.onAllNodesWithText("Rohan Gupta").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Change this month's fee"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/tutorial_4_months.png")
+        compose.onAllNodes(hasContentDescription("Change this month's fee")).onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Only this month changes. The usual fee is", substring = true, useUnmergedTree = true).assertExists()
+        compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/tutorial_5_month_fee.png")
+    }
+
     @Test fun indigoLight() = shoot(Palette.INDIGO, DarkMode.LIGHT, "indigo_light")
     @Test fun tealDark() = shoot(Palette.TEAL, DarkMode.DARK, "teal_dark")
     @Test fun saffronLight() = shoot(Palette.SAFFRON, DarkMode.LIGHT, "saffron_light")

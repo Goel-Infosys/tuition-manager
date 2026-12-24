@@ -11,6 +11,7 @@ import androidx.room.RoomDatabase
         StudentEntity::class, CourseEntity::class, EnrolmentEntity::class,
         ScheduleSlotEntity::class, ClassSessionEntity::class, PaymentEntity::class,
         FeeShiftEntity::class, CourseBreakEntity::class, TutorialEntity::class, CommissionPaymentEntity::class,
+        MonthFeeEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -19,7 +20,7 @@ import androidx.room.RoomDatabase
     // 3 -> 4: student.birthday, student.photo (FR-01).
     // 4 -> 5: tables fee_shift (BR-24, payment date shifted) and course_break (BR-25).
     // 5 -> 6: tables tutorial and commission_payment, enrolment.tutorialId (FR-76). The commission parts are no longer used.
-    // 6 -> 7: enrolment.firstMonthPaise (BR-32).
+    // 6 -> 7: enrolment.firstMonthPaise (BR-32) and table month_fee (BR-33).
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7),
@@ -30,6 +31,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun courses(): CourseDao
     abstract fun enrolments(): EnrolmentDao
     abstract fun feeShifts(): FeeShiftDao
+    abstract fun monthFees(): MonthFeeDao
     abstract fun courseBreaks(): CourseBreakDao
     abstract fun slots(): SlotDao
     abstract fun sessions(): SessionDao

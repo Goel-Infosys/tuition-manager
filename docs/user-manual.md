@@ -62,7 +62,9 @@ A full course paid in parts keeps its payment dates during a break.
 ### A student who came through a tutorial
 In the course, type the tutorial's name in **Tutorial, if any**, or tap one you used before. The student's page then shows "Through" and the tutorial's name. Leave the box empty for students who came to you directly.
 
-**Half for the first month.** Enter your usual monthly fee. **Fee you get for the first month** is filled in as half of it; type another amount if the deal is different, or clear it if you get the full fee. From the second month the full fee is due. If the parent also shifts the payment date in the first month, check the amount for the days in between.
+**Half for the first month.** Enter your usual monthly fee. **Fee you get for the first month** is filled in as half of it; type another amount if the deal is different, or clear it if you get the full fee. From the second month the full fee is due.
+
+**Less for some other month.** On the student's page, under **Fees and payments**, tap the pencil next to that month and type what you get. Only that month changes. The next month is listed about a month ahead, so you can change it before it is due. If the parent shifts the payment date in the first month, check the amount for the days in between.
 
 **A different amount each time.** Turn off **The tutorial pays a fixed fee**. Nothing is shown as due for this course. When the tutorial pays, open the student, tap **Collect** and enter the amount. Each payment is listed with the date you received it. If the student has another course too, tap the line under the date to pick which course the money is for.
 

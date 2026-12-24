@@ -70,4 +70,11 @@
     <string name="received_so_far">Received so far</string>
     <string name="paid_for_course">For %1$s</string>
     <string name="paid_for_course_change">For %1$s\nTap to change</string>
+    <string name="month_fee_change">Change this month\'s fee</string>
+    <string name="month_fee_title">Fee for this month</string>
+    <string name="month_fee_amount">Fee you get (₹)</string>
+    <string name="month_fee_hint">Only this month changes. The usual fee is %1$s.</string>
+    <string name="fees_no_fee">No fee</string>
+    <string name="save">Save</string>
+    <string name="close">Close</string>
 </resources>

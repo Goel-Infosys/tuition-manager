@@ -147,4 +147,19 @@ class TutorialTest {
         repo.changeFee(e, e.copy(amountPaise = 300000), emptyList(), LocalDate.parse("2027-01-01"))
         assertEquals(listOf(125000L, 250000L, 300000L), fees(LocalDate.parse("2027-01-05")))
     }
+
+    /** BR-33: one month's fee changes, the others do not; it stays through a later fee change. */
+    @Test fun oneMonthCanBeLess() = runBlocking {
+        val e = course("Test Student") { it.copy(firstMonthPaise = 125000) }
+        fun fees(on: LocalDate) = runBlocking { repo.snapshotNow().ledgerFor(e.studentId, on).charges.filter { !it.charge.dueOn.isAfter(on) }.map { it.charge.amountPaise } }
+        repo.setMonthFee(e.id, LocalDate.parse("2026-12-01"), 100000)
+        repo.setMonthFee(e.id, LocalDate.parse("2027-02-01"), 150000)
+        repo.setMonthFee(e.id, LocalDate.parse("2026-11-01"), 90000)
+        assertEquals(90000L, repo.snapshotNow().enrolments.single().firstMonthPaise)
+        assertEquals(listOf(90000L, 100000L), fees(today))
+        repo.setMonthFee(e.id, LocalDate.parse("2026-12-01"), 110000)
+        val now = repo.snapshotNow().enrolments.single()
+        repo.changeFee(now, now.copy(amountPaise = 300000), emptyList(), LocalDate.parse("2027-01-01"))
+        assertEquals(listOf(90000L, 110000L, 300000L, 150000L), fees(LocalDate.parse("2027-02-05")))
+    }
 }

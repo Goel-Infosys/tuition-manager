@@ -74,6 +74,18 @@ interface FeeShiftDao {
 }
 
 @Dao
+interface MonthFeeDao {
+    @Query("SELECT * FROM month_fee WHERE isDeleted = 0 ORDER BY periodOn")
+    fun all(): Flow<List<MonthFeeEntity>>
+
+    @Query("SELECT * FROM month_fee WHERE isDeleted = 0 ORDER BY periodOn")
+    suspend fun allNow(): List<MonthFeeEntity>
+
+    @Upsert
+    suspend fun upsert(m: MonthFeeEntity)
+}
+
+@Dao
 interface CourseBreakDao {
     @Query("SELECT * FROM course_break WHERE isDeleted = 0 ORDER BY fromDate")
     fun all(): Flow<List<CourseBreakEntity>>
