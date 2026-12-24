@@ -31,15 +31,19 @@ fun MonthFeeDialog(charge: Charge, usualPaise: Long, onDismiss: () -> Unit, onSa
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.month_fee_title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("${charge.course}\n${charge.detail}")
-                OutlinedTextField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text(stringResource(R.string.month_fee_amount)) },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    supportingText = { Text(stringResource(R.string.month_fee_hint, Money.rupees(usualPaise))) })
-            }
-        },
+        text = { MonthFeeForm(charge, usualPaise, amount) { amount = it } },
         confirmButton = { TextButton(enabled = paise != null, onClick = { paise?.let(onSave) }) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
+}
+
+/** The inside of the dialog, on its own so a test can show it: the test tool hangs on a text box in a dialog. */
+@Composable
+fun MonthFeeForm(charge: Charge, usualPaise: Long, amount: String, onAmount: (String) -> Unit) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("${charge.course}\n${charge.detail}")
+        OutlinedTextField(amount, { onAmount(it.filter { c -> c.isDigit() || c == '.' }) }, label = { Text(stringResource(R.string.month_fee_amount)) },
+            singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            supportingText = { Text(stringResource(R.string.month_fee_hint, Money.rupees(usualPaise))) })
+    }
 }
