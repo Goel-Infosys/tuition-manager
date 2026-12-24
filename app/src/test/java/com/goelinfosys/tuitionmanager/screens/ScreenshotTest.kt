@@ -131,7 +131,9 @@ class ScreenshotTest {
         compose.onNodeWithText("  Add a break").performScrollTo()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_9b_changes.png")
         // FR-76: pick a tutorial used before.
-        compose.onNodeWithText("Bright Tutorials").performScrollTo().performClick()
+        // Scroll to the field above it first, so the chip is not left behind the top bar.
+        compose.onNodeWithText("Course or subject *").performScrollTo()
+        compose.onNodeWithText("Bright Tutorials").performClick()
         compose.waitForIdle()
         // BR-31: this course has a fixed fee, so it stays on; turned off, the fee boxes go.
         compose.onNodeWithText("Turn off if the amount is different each time.", useUnmergedTree = true).assertExists()

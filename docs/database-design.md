@@ -55,7 +55,7 @@ erDiagram
 | Column | Type | Notes |
 |---|---|---|
 | student_id, course_id | TEXT | FK, RESTRICT |
-| fee_type | TEXT | Copied from course, can be changed |
+| fee_type | TEXT | MONTHLY, FULL_COURSE, PER_CLASS, or NOT_FIXED with amount_paise 0 (BR-31) |
 | amount_paise | INTEGER | Agreed amount for this student (discount allowed) |
 | instalments | INTEGER | Full course only: number of parts, 1 = paid at once |
 | due_day | INTEGER | Monthly: day of month (BR-06) |
