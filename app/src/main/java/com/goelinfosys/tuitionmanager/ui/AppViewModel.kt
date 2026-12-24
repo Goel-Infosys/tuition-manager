@@ -73,7 +73,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveEnrolment(
-        e: EnrolmentEntity, courseName: String, slots: List<TuitionRepository.SlotInput>, feeFrom: LocalDate?, done: () -> Unit,
+        e: EnrolmentEntity, courseName: String, slots: List<TuitionRepository.SlotInput>, feeFrom: LocalDate?,
+        changes: com.goelinfosys.tuitionmanager.domain.fee.DateChanges, done: () -> Unit,
     ) = viewModelScope.launch(errors) {
         val course = repo.courseByNameOrNew(courseName, e.feeType, e.amountPaise)
         val snap = snapshot.value
@@ -83,17 +84,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         ) {
             // BR-18: the new fee applies from the chosen date; earlier months keep the old one.
             val from = feeFrom ?: com.goelinfosys.tuitionmanager.core.Dates.today()
-            repo.changeFee(before, e.copy(courseId = course.id), slots, from)
+            repo.changeFee(before, e.copy(courseId = course.id), slots, from, changes)
             toast("New fee from ${com.goelinfosys.tuitionmanager.core.Dates.show(from)}. Earlier months keep the old fee.")
         } else if (before != null && before.status != "active" && e.status == "active") {
             // BR-17: started again after a break. The old course stays as it was (with any money still owed);
             // a new one starts now, so the months in between are not charged.
-            val start = repo.restartEnrolment(before, e.copy(courseId = course.id), slots)
+            val start = repo.restartEnrolment(before, e.copy(courseId = course.id), slots, changes)
             toast("Started again from ${com.goelinfosys.tuitionmanager.core.Dates.show(start)}. The break is not charged.")
         } else {
-            repo.saveEnrolment(e.copy(courseId = course.id), slots)
+            repo.saveEnrolment(e.copy(courseId = course.id), slots, changes)
         }
         done()
+    }
+
+    fun endAfterBreak(id: String) = viewModelScope.launch(errors) {
+        repo.endAfterBreak(id); toast("Course stopped. Unpaid fees stay on the Dues list.")
     }
 
     fun deleteEnrolment(id: String, done: () -> Unit) = viewModelScope.launch(errors) {

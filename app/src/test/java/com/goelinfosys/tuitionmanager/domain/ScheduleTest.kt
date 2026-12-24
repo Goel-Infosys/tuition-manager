@@ -137,4 +137,17 @@ class ScheduleTest {
         val extra = listOf(MarkedSession("m2", "riya", mon, t("17:00"), t("18:00"), ScheduleEngine.PLANNED, true))
         assertEquals(1, ScheduleEngine.feeReminderClasses(t("17:30"), ScheduleEngine.classesOn(mon, emptyList(), extra)).size)
     }
+
+    // BR-25: no classes are planned during a break; they come back on the restart date.
+    @Test fun noClassesDuringABreak() {
+        val monday = Slot("b", "e", 1, LocalTime.of(17, 0), LocalTime.of(18, 0), LocalDate.parse("2027-01-04"), null)
+        fun days(vararg b: com.goelinfosys.tuitionmanager.domain.fee.CourseBreak): List<Int> {
+            val slots = ScheduleEngine.outsideBreaks(monday, b.toList())
+            return listOf("2027-02-01", "2027-02-08", "2027-03-01", "2027-03-08").map { ScheduleEngine.classesOn(LocalDate.parse(it), slots, emptyList()).size }
+        }
+        val from = LocalDate.parse("2027-02-08")
+        assertEquals(listOf(1, 1, 1, 1), days())
+        assertEquals(listOf(1, 0, 0, 1), days(com.goelinfosys.tuitionmanager.domain.fee.CourseBreak(from, LocalDate.parse("2027-03-08"))))
+        assertEquals(listOf(1, 0, 0, 0), days(com.goelinfosys.tuitionmanager.domain.fee.CourseBreak(from)))
+    }
 }

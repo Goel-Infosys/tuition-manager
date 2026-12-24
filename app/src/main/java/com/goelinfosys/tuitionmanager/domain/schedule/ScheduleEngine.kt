@@ -1,5 +1,6 @@
 package com.goelinfosys.tuitionmanager.domain.schedule
 
+import com.goelinfosys.tuitionmanager.domain.fee.CourseBreak
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -42,6 +43,20 @@ object ScheduleEngine {
         slot.weekday == day.dayOfWeek.value &&
             !day.isBefore(slot.validFrom) &&
             (slot.validTo == null || !day.isAfter(slot.validTo))
+
+    /** BR-25: the parts of a slot outside the breaks, so no class is planned during one. */
+    fun outsideBreaks(slot: Slot, breaks: List<CourseBreak>): List<Slot> {
+        val out = mutableListOf<Slot>()
+        var from: LocalDate? = slot.validFrom
+        for (b in breaks.sortedBy { it.from }) {
+            val at = from ?: break
+            if (b.backOn != null && !b.backOn.isAfter(at)) continue
+            if (at.isBefore(b.from)) out += slot.copy(validFrom = at, validTo = listOfNotNull(slot.validTo, b.from.minusDays(1)).min())
+            from = b.backOn
+        }
+        from?.let { out += slot.copy(validFrom = it) }
+        return out.filter { it.validTo == null || !it.validTo.isBefore(it.validFrom) }
+    }
 
     /**
      * Classes for [day] in time order. A marked session replaces the planned class of the same
