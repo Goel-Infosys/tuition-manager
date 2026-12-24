@@ -97,14 +97,14 @@ fun FeesScreen(vm: AppViewModel, snap: Snapshot, padding: PaddingValues, openStu
             val months = snap.payments.map { java.time.YearMonth.from(LocalDate.parse(it.paidOn)) }.distinct().sortedDescending()
             val shown = snap.payments.filter { p ->
                 (month == null || java.time.YearMonth.from(LocalDate.parse(p.paidOn)).toString() == month) &&
-                    (search.isBlank() || snap.nameOf(p.studentId).contains(search.trim(), true) || p.receiptNo.contains(search.trim()))
+                    (search.isBlank() || snap.nameOf(p.studentId).contains(search.trim(), true))
             }
             LazyColumn(contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, bottom), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (snap.payments.isEmpty()) item { EmptyState(Icons.AutoMirrored.Filled.ReceiptLong, "No payments yet", "Payments you record show here.") }
                 else item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         androidx.compose.material3.OutlinedTextField(search, { search = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                            placeholder = { Text("Search name or receipt") },
+                            placeholder = { Text("Search name") },
                             leadingIcon = { androidx.compose.material3.Icon(Icons.Default.Search, null) })
                         androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             item { androidx.compose.material3.FilterChip(month == null, { month = null }, label = { Text("All") }) }
@@ -128,7 +128,7 @@ fun FeesScreen(vm: AppViewModel, snap: Snapshot, padding: PaddingValues, openStu
                         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(name, style = MaterialTheme.typography.titleSmall)
-                                Text("${p.receiptNo} · ${Dates.show(LocalDate.parse(p.paidOn))} · ${p.mode.uppercase()}",
+                                Text("${Dates.show(LocalDate.parse(p.paidOn))} · ${p.mode.uppercase()}",
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 // BR-20: the fees this payment paid.
                                 if (!cancelled && p.studentId in snap.studentById) {

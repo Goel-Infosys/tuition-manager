@@ -404,7 +404,7 @@ class TuitionRepository(private val db: AppDatabase) {
         )
     }
 
-    /** BR-01: gapless receipt number per financial year, taken in the same transaction as the payment. */
+    /** BR-01: the number is internal and never shown. Gapless per financial year, taken in the same transaction as the payment. */
     suspend fun recordPayment(
         studentId: String, amountPaise: Long, mode: String, paidOn: LocalDate, note: String,
         forEnrolmentId: String? = null, forPeriod: LocalDate? = null,
@@ -423,22 +423,15 @@ class TuitionRepository(private val db: AppDatabase) {
         }
 
     /**
-     * FR-35: corrects a receipt (amount, date, mode, note) with a reason. The receipt number stays, so the date
-     * must stay in the same financial year (BR-01). The reason and the old values are kept in the note.
+     * FR-35: corrects a receipt (amount, date, mode), no reason asked (BR-22). The old values are
+     * not kept. The internal number (BR-01) stays as it was, even if the date moves to another financial year.
      */
-    suspend fun editPayment(id: String, amountPaise: Long, mode: String, paidOn: LocalDate, note: String, reason: String) =
+    suspend fun editPayment(id: String, amountPaise: Long, mode: String, paidOn: LocalDate) =
         db.withTransaction {
             val p = db.payments().byId(id) ?: return@withTransaction
             require(amountPaise > 0)
-            require(Dates.financialYear(paidOn) == p.fy) { "The date must stay in financial year ${p.fy}" }
-            val was = buildList {
-                if (p.amountPaise != amountPaise) add("amount ${com.goelinfosys.tuitionmanager.core.Money.rupees(p.amountPaise)}")
-                if (p.paidOn != paidOn.toString()) add("date ${Dates.show(LocalDate.parse(p.paidOn))}")
-                if (p.mode != mode) add("mode ${p.mode.uppercase()}")
-            }
-            val log = "Edited ${Dates.show(Dates.today())}: $reason" + if (was.isEmpty()) "" else " (was ${was.joinToString(", ")})"
             db.payments().upsert(p.copy(amountPaise = amountPaise, mode = mode, paidOn = paidOn.toString(),
-                note = listOf(note.trim(), log).filter { it.isNotBlank() }.joinToString("\n"), updatedAt = Dates.nowUtc()))
+                note = withoutEditLog(p.note), updatedAt = Dates.nowUtc()))
         }
 
     /** BR-20: change which fee a payment is for (null = oldest unpaid first). */
@@ -449,3 +442,8 @@ class TuitionRepository(private val db: AppDatabase) {
     suspend fun cancelPayment(id: String, reason: String) =
         db.payments().cancel(id, Dates.today().toString(), reason, Dates.nowUtc())
 }
+
+private val editLogLine = Regex("""Edited \d{2}-\d{2}-\d{4}(:| \(was ).*""")
+
+/** BR-22: versions 0.2.9 to 0.3.4 wrote the edit date and old values into the note. Those lines are not shown any more. */
+internal fun withoutEditLog(note: String): String = note.lines().filterNot { editLogLine.matches(it) }.joinToString("\n").trim()
