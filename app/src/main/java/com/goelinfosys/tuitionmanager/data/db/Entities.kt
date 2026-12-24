@@ -129,6 +129,22 @@ data class FeeShiftEntity(
     val isDeleted: Boolean = false,
 )
 
+/** BR-33: the fee of one month of a monthly course, when it is not the usual one. [periodOn] is the first day of that month's fee. */
+@Entity(
+    tableName = "month_fee",
+    foreignKeys = [ForeignKey(EnrolmentEntity::class, ["id"], ["enrolmentId"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index("enrolmentId")],
+)
+data class MonthFeeEntity(
+    @PrimaryKey val id: String,
+    val enrolmentId: String,
+    val periodOn: String,
+    val amountPaise: Long,
+    val createdAt: String,
+    val updatedAt: String,
+    val isDeleted: Boolean = false,
+)
+
 /** BR-25: no classes and no monthly fee from [fromDate] until the day before [backOn] (null = not known yet). */
 @Entity(
     tableName = "course_break",

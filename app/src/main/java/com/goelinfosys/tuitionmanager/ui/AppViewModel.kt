@@ -144,6 +144,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         repo.editPayment(id, amount, mode, on); toast("Receipt corrected")
     }
 
+    fun setMonthFee(enrolmentId: String, period: LocalDate, amount: Long) = viewModelScope.launch(errors) {
+        repo.setMonthFee(enrolmentId, period, amount); toast("Fee changed for this month only")
+    }
+
     fun setPaymentFor(id: String, enrolmentId: String?, period: LocalDate?) = viewModelScope.launch(errors) {
         repo.setPaymentFor(id, enrolmentId, period); toast("Payment moved")
     }

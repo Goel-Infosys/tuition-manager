@@ -17,6 +17,7 @@ erDiagram
     course ||--o{ enrolment : "taught in"
     enrolment ||--o{ schedule_slot : "meets on"
     enrolment ||--o{ class_session : has
+    enrolment ||--o{ month_fee : "one month's own fee"
     enrolment ||--o{ fee_shift : "payment date moved"
     enrolment ||--o{ course_break : "on break"
     enrolment ||--o{ fee_due : "charged by"
@@ -72,6 +73,9 @@ erDiagram
 | tutorial_id | TEXT | Tutorial the course came through (FR-76). Null = direct. No foreign key in SQLite, so adding it did not rebuild the table. Schema 6 |
 | commission_share, commission_once_paise, commission_key | INTEGER, INTEGER, TEXT | Not used since 0.3.9 (commission removed). Old values are left as they are. Schema 6 |
 | first_month_paise | INTEGER | The teacher's fee for the first month of a monthly tutorial course (BR-32). Null = same as every month. Schema 7 |
+
+### month_fee
+The fee of one month when it is not the usual one (BR-33). Schema 7. Columns: enrolment_id TEXT (foreign key, indexed), period_on TEXT (the day that month's fee starts), amount_paise INTEGER. The first month is kept in enrolment.first_month_paise instead.
 
 ### tutorial
 Tutorials that send students (FR-76). Schema 6. Column: name TEXT.

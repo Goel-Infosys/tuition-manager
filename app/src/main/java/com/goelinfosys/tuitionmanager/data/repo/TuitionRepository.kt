@@ -9,6 +9,7 @@ import com.goelinfosys.tuitionmanager.data.db.CourseBreakEntity
 import com.goelinfosys.tuitionmanager.data.db.CourseEntity
 import com.goelinfosys.tuitionmanager.data.db.EnrolmentEntity
 import com.goelinfosys.tuitionmanager.data.db.FeeShiftEntity
+import com.goelinfosys.tuitionmanager.data.db.MonthFeeEntity
 import com.goelinfosys.tuitionmanager.data.db.PaymentEntity
 import com.goelinfosys.tuitionmanager.data.db.ScheduleSlotEntity
 import com.goelinfosys.tuitionmanager.data.db.StudentEntity
@@ -51,6 +52,7 @@ data class Snapshot(
     val feeShifts: List<FeeShiftEntity> = emptyList(),
     val courseBreaks: List<CourseBreakEntity> = emptyList(),
     val tutorials: List<TutorialEntity> = emptyList(),
+    val monthFees: List<MonthFeeEntity> = emptyList(),
 ) {
     fun nameOf(studentId: String): String = studentById[studentId]?.name ?: names[studentId] ?: ""
 
@@ -77,6 +79,10 @@ data class Snapshot(
         feeShifts.groupBy({ it.enrolmentId }, { it.toDomain() })
     }
     private val breaksByEnrolment by lazy { courseBreaks.groupBy({ it.enrolmentId }, { it.toDomain() }) }
+
+    private val monthFeesByEnrolment by lazy {
+        monthFees.groupBy { it.enrolmentId }.mapValues { (_, l) -> l.associate { LocalDate.parse(it.periodOn) to it.amountPaise } }
+    }
 
     /** BR-24: payment date shifts of a course, earliest first. */
     fun shiftsOf(enrolmentId: String): List<DueShift> = shiftsByEnrolment[enrolmentId].orEmpty().sortedBy { it.on }
@@ -107,6 +113,7 @@ data class Snapshot(
         shifts = shiftsOf(e.id),
         breaks = breaksOf(e.id),
         firstPaise = e.firstMonthPaise,
+        monthPaise = monthFeesByEnrolment[e.id].orEmpty(),
     )
 
     private val classMarks by lazy {
@@ -219,13 +226,14 @@ class TuitionRepository(private val db: AppDatabase) {
         .combine(db.feeShifts().all()) { s, f -> s.copy(feeShifts = f) }
         .combine(db.courseBreaks().all()) { s, b -> s.copy(courseBreaks = b) }
         .combine(db.tutorials().all()) { s, t -> s.copy(tutorials = t) }
+        .combine(db.monthFees().all()) { s, m -> s.copy(monthFees = m) }
 
     suspend fun snapshotNow(): Snapshot = Snapshot(
         students = db.students().allNow(), courses = db.courses().allNow(),
         enrolments = db.enrolments().allNow(), slots = db.slots().allNow(),
         sessions = db.sessions().allNow(), payments = db.payments().allNow(),
         feeShifts = db.feeShifts().allNow(), courseBreaks = db.courseBreaks().allNow(),
-        tutorials = db.tutorials().allNow(),
+        tutorials = db.tutorials().allNow(), monthFees = db.monthFees().allNow(),
     )
 
     fun student(id: String) = db.students().byId(id)
@@ -365,6 +373,27 @@ class TuitionRepository(private val db: AppDatabase) {
         )
         saveEnrolment(fresh, slots, go)
         db.sessions().move(old.id, newId, from.toString(), now)
+        // BR-33: amounts agreed for months from this date on go with the new fee.
+        if (edited.feeType == "MONTHLY") db.monthFees().allNow().filter { it.enrolmentId == old.id && it.periodOn >= from.toString() }
+            .forEach { db.monthFees().upsert(it.copy(enrolmentId = newId, updatedAt = now)) }
+    }
+
+    /**
+     * BR-33: sets the fee of one month; the other months stay as they are. [periodOn] is the day that month's
+     * fee starts. The first month is kept with the course, where the form shows it too (BR-32).
+     */
+    suspend fun setMonthFee(enrolmentId: String, periodOn: LocalDate, amountPaise: Long) = db.withTransaction {
+        require(amountPaise >= 0)
+        val e = db.enrolments().get(enrolmentId) ?: return@withTransaction
+        val now = Dates.nowUtc()
+        val old = db.monthFees().allNow().filter { it.enrolmentId == enrolmentId && it.periodOn == periodOn.toString() }
+        if (FeeEngine.isFirstMonth(snapshotNow().planOf(e), periodOn)) {
+            old.forEach { db.monthFees().upsert(it.copy(isDeleted = true, updatedAt = now)) }
+            db.enrolments().upsert(e.copy(firstMonthPaise = amountPaise, updatedAt = now))
+        } else {
+            db.monthFees().upsert(old.firstOrNull()?.copy(amountPaise = amountPaise, updatedAt = now)
+                ?: MonthFeeEntity(Ids.new(), enrolmentId, periodOn.toString(), amountPaise, createdAt = now, updatedAt = now))
+        }
     }
 
     /**
@@ -386,6 +415,7 @@ class TuitionRepository(private val db: AppDatabase) {
         db.sessions().removeAll(id, now)
         db.slots().removeAll(id, now)
         saveChanges(id, DateChanges(), now)
+        db.monthFees().allNow().filter { it.enrolmentId == id }.forEach { db.monthFees().upsert(it.copy(isDeleted = true, updatedAt = now)) }
         db.enrolments().upsert(e.copy(isDeleted = true, updatedAt = now))
     }
 

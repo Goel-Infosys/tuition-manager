@@ -52,6 +52,8 @@ data class FeePlan(
     val breaks: List<CourseBreak> = emptyList(),
     /** BR-32: the fee for the first month when a tutorial keeps part of it; null = the same as every month. */
     val firstPaise: Long? = null,
+    /** BR-33: months with their own amount, by a day in the month they are for. */
+    val monthPaise: Map<LocalDate, Long> = emptyMap(),
 )
 
 /** BR-31: a student's fees and payments once the money for courses without a fixed fee is set apart. */
@@ -246,10 +248,15 @@ object FeeEngine {
         shifts.filter { s -> breaks.none { it.from.isBefore(s.on) && (it.covers(s.on) || it.backOn == s.on) } }
 
     private fun monthly(plan: FeePlan, end: LocalDate): List<Charge> = periods(plan, end).first
-        // BR-32: the first month has its own amount.
-        .mapIndexed { i, p -> p to (p.part?.amountPaise ?: plan.firstPaise?.takeIf { i == 0 } ?: plan.amountPaise) }
-        // Left-over days, or a first month, that the teacher set to nothing are not a fee.
-        .filter { (_, amount) -> amount > 0 }
+        // BR-33: an amount set for one month comes first, also when a corrected date moved the months a little.
+        // BR-32: then the first month's own amount.
+        .mapIndexed { i, p ->
+            val own = plan.monthPaise.filterKeys { !it.isBefore(p.from) && !it.isAfter(p.to) }.maxByOrNull { it.key }?.value
+            // Left-over days the teacher set to nothing are not a fee.
+            val amount = own ?: p.part?.amountPaise?.takeIf { it > 0 } ?: if (p.part != null) null else plan.firstPaise?.takeIf { i == 0 } ?: plan.amountPaise
+            p to amount
+        }
+        .mapNotNull { (p, amount) -> amount?.let { p to it } }
         .map { (p, amount) ->
             val days = if (p.from == p.to) "For ${dateText(p.from)}" else "From ${dateText(p.from)} to ${dateText(p.to)}"
             fee(plan, days, p.payOn, amount, p.from)
@@ -306,6 +313,10 @@ object FeeEngine {
         val day = payDay(plan.copy(shifts = stay, breaks = plan.breaks.filter { !it.from.isAfter(from) }), maxOf(from, stay.lastOrNull()?.on ?: from))
         return Triple(DateChanges(stay, stayBreaks), DateChanges(go, goBreaks), day)
     }
+
+    /** BR-32: is the fee for [periodOn] the first whole month of the course? */
+    fun isFirstMonth(plan: FeePlan, periodOn: LocalDate): Boolean =
+        plan.type == FeeType.MONTHLY && periods(plan, periodOn).first.firstOrNull()?.let { it.from == periodOn && it.part == null } == true
 
     /** BR-32: the usual deal: the tutorial keeps half of the first month. Whole rupees. */
     fun usualFirstMonth(amountPaise: Long): Long = Math.round(amountPaise / 200.0) * 100

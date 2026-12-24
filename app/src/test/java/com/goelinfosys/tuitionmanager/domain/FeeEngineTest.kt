@@ -336,8 +336,8 @@ class FeeEngineTest {
     @Test fun `BR-32 only the first month has its own fee`() {
         val p = plan(FeeType.MONTHLY, 250000).copy(firstPaise = 125000)
         assertEquals(listOf(125000L, 250000L, 250000L), FeeEngine.charges(p, emptyList(), d("2027-03-20")).map { it.amountPaise })
-        // Nothing for the first month: it is not listed.
-        assertEquals(listOf(d("2027-02-12")), FeeEngine.charges(p.copy(firstPaise = 0), emptyList(), d("2027-02-20")).map { it.dueOn })
+        // Nothing for the first month: listed with no amount, so it can be changed again.
+        assertEquals(listOf(0L, 250000L), FeeEngine.charges(p.copy(firstPaise = 0), emptyList(), d("2027-02-20")).map { it.amountPaise })
         // Counting fees from the second month: the full fee.
         assertEquals(listOf(250000L), FeeEngine.charges(p.copy(feesFrom = d("2027-02-01")), emptyList(), d("2027-02-20")).map { it.amountPaise })
         assertEquals(125000, FeeEngine.usualFirstMonth(250000))
@@ -350,5 +350,16 @@ class FeeEngineTest {
         assertEquals(listOf(100000L, 310000L), FeeEngine.charges(p, emptyList(), d("2027-02-10")).map { it.amountPaise })
         val agreed = p.copy(shifts = listOf(DueShift(d("2027-02-01"), 90000)))
         assertEquals(90000, FeeEngine.charges(agreed, emptyList(), d("2027-02-10")).first().amountPaise)
+    }
+
+    @Test fun `BR-33 one month can have its own amount`() {
+        val p = plan(FeeType.MONTHLY, 250000).copy(firstPaise = 125000, monthPaise = mapOf(d("2027-02-12") to 100000L, d("2027-03-12") to 0L))
+        assertEquals(listOf(125000L, 100000L, 0L, 250000L), FeeEngine.charges(p, emptyList(), d("2027-04-20")).map { it.amountPaise })
+        // The start date is corrected by two days: the amounts stay with their months.
+        assertEquals(listOf(125000L, 100000L, 0L), FeeEngine.charges(p.copy(startOn = d("2027-01-10")), emptyList(), d("2027-03-20")).map { it.amountPaise })
+        assertTrue(FeeEngine.isFirstMonth(p, d("2027-01-12")))
+        assertFalse(FeeEngine.isFirstMonth(p, d("2027-02-12")))
+        val l = FeeEngine.ledger(FeeEngine.charges(p, emptyList(), d("2027-03-20")), listOf(PaymentIn("a", d("2027-02-12"), 225000)), d("2027-03-20"))
+        assertEquals(0, l.duePaise)
     }
 }

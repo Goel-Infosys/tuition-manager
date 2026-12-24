@@ -425,7 +425,7 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
                     amountPaise = 0, startOn = startOn.toString(), createdAt = now, updatedAt = now)).copy(
                     feeType = type, billing = billing, amountPaise = if (notFixed) 0 else amountPaise ?: 0, instalments = if (type == "FULL_COURSE") parts else 1,
                     dueDay = dueDay.toIntOrNull()?.coerceIn(1, 31)?.takeIf { !notFixed && (feeType != "MONTHLY" || showDuePicker) }, chargeAbsent = chargeAbsent, mode = mode,
-                    firstMonthPaise = if (hasFirstMonth) firstPaise else existing?.firstMonthPaise?.takeIf { existing.status != "active" },
+                    firstMonthPaise = if (hasFirstMonth) firstPaise else existing?.firstMonthPaise?.takeIf { type == "MONTHLY" && tutorial.isNotBlank() },
                     startOn = startOn.toString(), status = status, autoAttendance = auto,
                     feesFrom = feesFrom?.takeIf { !notFixed && it.isAfter(startOn) }?.toString(),
                     endOn = if (status != "active") (existing?.endOn ?: today.toString()) else null,
