@@ -81,7 +81,7 @@ android {
             all {
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 // Failed tests show their full message in the CI log.
-                it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionLogFormat.FULL
+                it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
             }
         }
     }
