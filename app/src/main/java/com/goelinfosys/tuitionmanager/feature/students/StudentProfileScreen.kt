@@ -74,7 +74,7 @@ import java.time.LocalTime
 import java.time.format.TextStyle
 import java.util.Locale
 
-val feeTypeLabel = mapOf("MONTHLY" to "Monthly", "FULL_COURSE" to "Full course", "PER_CLASS" to "Per class")
+val feeTypeLabel = mapOf("MONTHLY" to "Monthly", "FULL_COURSE" to "Full course", "PER_CLASS" to "Per class", "NOT_FIXED" to "No fixed fee")
 
 fun scheduleText(snap: Snapshot, e: EnrolmentEntity): String {
     val today = Dates.today()
@@ -172,11 +172,13 @@ fun StudentProfileScreen(
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(if (ledger.advancePaise > 0) "Advance" else "Due now", style = MaterialTheme.typography.labelLarge,
+                        // BR-31: nothing is ever due when no course has a fixed fee, so show what came in.
+                        val onlyReceived = enrolments.isNotEmpty() && !snap.hasFixedFee(studentId)
+                        Text(if (onlyReceived) stringResource(R.string.received_so_far) else if (ledger.advancePaise > 0) "Advance" else "Due now", style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        AnimatedMoney(if (ledger.advancePaise > 0) ledger.advancePaise else ledger.duePaise,
+                        AnimatedMoney(if (onlyReceived) ledger.totalPaidPaise else if (ledger.advancePaise > 0) ledger.advancePaise else ledger.duePaise,
                             color = if (ledger.duePaise > 0) StatusColors.overdue else MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text("Paid so far ${Money.rupees(ledger.totalPaidPaise)}", style = MaterialTheme.typography.bodySmall,
+                        if (!onlyReceived) Text("Paid so far ${Money.rupees(ledger.totalPaidPaise)}", style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                     Button(onClick = { showPay = true }) { Icon(Icons.Default.Payments, null); Spacer(Modifier.width(6.dp)); Text("Collect") }
@@ -190,8 +192,9 @@ fun StudentProfileScreen(
             Column(Modifier.padding(horizontal = 4.dp)) {
                 oldFees.sortedBy { it.startOn }.forEach { o ->
                     Text(
-                        "${snap.enrolmentLabel(o)}: earlier fee ${Money.rupees(o.amountPaise)}" +
-                            (if (o.feeType == "PER_CLASS") " per class" else " a month") +
+                        "${snap.enrolmentLabel(o)}: " +
+                            (if (o.feeType == "NOT_FIXED") "no fixed fee" else "earlier fee ${Money.rupees(o.amountPaise)}" +
+                                (if (o.feeType == "PER_CLASS") " per class" else " a month")) +
                             " until ${o.endOn?.let { Dates.show(LocalDate.parse(it)) } ?: ""}",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -204,9 +207,15 @@ fun StudentProfileScreen(
                 Column(Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(snap.enrolmentLabel(e), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        Pill(feeTypeLabel[e.feeType] + " · " + (if (e.billing == "PREPAID") "Prepaid" else "Postpaid"), MaterialTheme.colorScheme.primary)
+                        Pill(feeTypeLabel[e.feeType] + (if (e.feeType == "NOT_FIXED") "" else if (e.billing == "PREPAID") " · Prepaid" else " · Postpaid"), MaterialTheme.colorScheme.primary)
                     }
-                    Text("${Money.rupees(e.amountPaise)}${if (e.feeType == "PER_CLASS") " per class" else if (e.feeType == "MONTHLY") " a month" else ""} · $held classes held",
+                    val feeText = when (e.feeType) {
+                        "NOT_FIXED" -> ""
+                        "PER_CLASS" -> "${Money.rupees(e.amountPaise)} per class · "
+                        "MONTHLY" -> "${Money.rupees(e.amountPaise)} a month · " + (e.firstMonthPaise?.let { "first month ${Money.rupees(it)} · " } ?: "")
+                        else -> "${Money.rupees(e.amountPaise)} · "
+                    }
+                    Text("$feeText$held classes held",
                         style = MaterialTheme.typography.bodyMedium)
                     // BR-24, BR-25: the payment day once it was changed, and a break that is on or coming.
                     val br = snap.breaksOf(e.id).lastOrNull { it.backOn == null || it.backOn.isAfter(today) }?.takeIf { e.status == "active" }
@@ -308,8 +317,11 @@ fun StudentProfileScreen(
     moveId?.let { id ->
         val p = payments.firstOrNull { it.id == id }
         val current = p?.forPeriod?.let { per -> p.enrolmentId?.let { PaidFor(it, LocalDate.parse(per)) } }
-        val options = ledger.charges.filter { !it.charge.dueOn.isAfter(today.plusDays(62)) }
-        PaidForDialog(p?.let { "${Money.rupees(it.amountPaise)} paid ${Dates.show(LocalDate.parse(it.paidOn))} is for" } ?: "Payment is for", options, current, onDismiss = { moveId = null }) {
+        val notFixed = snap.notFixedCourses(st.id)
+        val options = ledger.charges.filter { snap.enrolmentById[it.charge.enrolmentId]?.feeType != "NOT_FIXED" && !it.charge.dueOn.isAfter(today.plusDays(62)) }
+        PaidForDialog(p?.let { "${Money.rupees(it.amountPaise)} paid ${Dates.show(LocalDate.parse(it.paidOn))} is for" } ?: "Payment is for", options, current, onDismiss = { moveId = null },
+            openCourses = notFixed.map { PaidFor(it.id, p?.paidOn?.let(LocalDate::parse) ?: today) to snap.enrolmentLabel(it) },
+            oldestFirst = snap.hasFixedFee(st.id)) {
             vm.setPaymentFor(id, it?.enrolmentId, it?.period); moveId = null
         }
     }

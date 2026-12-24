@@ -56,7 +56,7 @@ data class EnrolmentEntity(
     @PrimaryKey val id: String,
     val studentId: String,
     val courseId: String,
-    val feeType: String, // MONTHLY / FULL_COURSE / PER_CLASS
+    val feeType: String, // MONTHLY / FULL_COURSE / PER_CLASS / NOT_FIXED (BR-31, amount 0)
     val billing: String = "PREPAID", // PREPAID / POSTPAID (BR-08)
     val amountPaise: Long,
     val instalments: Int = 1,
@@ -80,6 +80,8 @@ data class EnrolmentEntity(
     @ColumnInfo(defaultValue = "NULL") val commissionShare: Int? = null,
     @ColumnInfo(defaultValue = "NULL") val commissionOncePaise: Long? = null,
     @ColumnInfo(defaultValue = "NULL") val commissionKey: String? = null,
+    /** BR-32: the teacher's fee for the first month of a monthly tutorial course; null = same as every month. */
+    @ColumnInfo(defaultValue = "NULL") val firstMonthPaise: Long? = null,
 )
 
 /** FR-76: a tutorial (tuition agency or centre) that sends students. Only its name is kept. */

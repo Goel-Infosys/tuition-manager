@@ -22,6 +22,7 @@ import com.goelinfosys.tuitionmanager.TuitionApp
 import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.data.settings.DarkMode
 import com.goelinfosys.tuitionmanager.data.settings.Palette
+import com.goelinfosys.tuitionmanager.data.repo.TuitionRepository
 import com.goelinfosys.tuitionmanager.demo.DemoData
 import com.goelinfosys.tuitionmanager.ui.AppViewModel
 import com.goelinfosys.tuitionmanager.ui.nav.AppNav
@@ -132,8 +133,14 @@ class ScreenshotTest {
         // FR-76: pick a tutorial used before.
         compose.onNodeWithText("Bright Tutorials").performScrollTo().performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Enter the fee you get from the tutorial as the fee above.", useUnmergedTree = true).assertExists()
+        // BR-31: this course has a fixed fee, so it stays on; turned off, the fee boxes go.
+        compose.onNodeWithText("Turn off if the amount is different each time.", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Usually half. Leave empty if you get the full fee.", useUnmergedTree = true).assertExists()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_9c_tutorial.png")
+        compose.onNodeWithText("The tutorial pays a fixed fee").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Fee type").assertCountEquals(0)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_9d_not_fixed.png")
     }
 
     // BR-21: a class moved within the day has one box, at the new time, on Home and Timetable.
@@ -157,6 +164,43 @@ class ScreenshotTest {
         compose.waitForIdle()
         compose.onAllNodesWithText("Moved").assertCountEquals(0)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/moved_2_timetable.png")
+    }
+
+    // BR-31: a tutorial student without a fixed fee: the page, the payment sheet and the course.
+    @Test fun noFixedFee() {
+        val today = Dates.today()
+        runBlocking {
+            val snap = app.repo.snapshotNow()
+            val id = snap.students.single { it.name == "Rohan Gupta" }.id
+            val e = snap.enrolments.single { it.studentId == id }
+            val slots = snap.slots.filter { it.enrolmentId == e.id && it.validTo == null }
+                .map { TuitionRepository.SlotInput(it.weekday, java.time.LocalTime.parse(it.startTime), java.time.LocalTime.parse(it.endTime)) }
+            app.repo.saveEnrolment(e.copy(feeType = "NOT_FIXED", amountPaise = 0, dueDay = null), slots)
+            app.repo.recordPayment(id, 180000, "upi", today.minusDays(20), "", e.id, today.minusDays(20))
+            app.repo.recordPayment(id, 225000, "bank", today.minusDays(1), "", e.id, today.minusDays(1))
+        }
+        val vm = AppViewModel(app)
+        val snap = runBlocking { app.repo.snapshot.first() }
+        val settings = runBlocking { app.settings.current() }.copy(palette = Palette.INDIGO, darkMode = DarkMode.LIGHT)
+        compose.setContent { TuitionTheme(Palette.INDIGO, DarkMode.LIGHT) { AppNav(vm, snap, settings) } }
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Students").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Rohan Gupta"))
+        compose.onAllNodesWithText("Rohan Gupta").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Received so far").assertIsDisplayed()
+        compose.onNodeWithText("No fixed fee").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/tutorial_1_profile.png")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Payment options"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/tutorial_2_fees.png")
+        compose.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Java").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("No fee is asked for. Enter each amount when the tutorial pays.", useUnmergedTree = true).assertExists()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/tutorial_3_course.png")
     }
 
     @Test fun indigoLight() = shoot(Palette.INDIGO, DarkMode.LIGHT, "indigo_light")

@@ -298,4 +298,57 @@ class FeeEngineTest {
         val l = FeeEngine.ledger(FeeEngine.charges(shifted(), emptyList(), d("2027-01-05")), emptyList(), d("2027-01-05"))
         assertEquals(listOf("From 16 Dec 2026 to 31 Dec 2026", "From 1 Jan 2027 to 31 Jan 2027"), l.charges.map { it.charge.detail })
     }
+
+    @Test fun `BR-31 without a fixed fee nothing is due and each payment is its own fee`() {
+        val open = plan(FeeType.NOT_FIXED, 0)
+        assertTrue(FeeEngine.charges(open, listOf(ClassMark("e1", d("2027-01-20"), "held")), d("2027-06-01")).isEmpty())
+        // Two on the same day, with different amounts, and one not marked for any course.
+        val paid = listOf(PaymentIn("b", d("2027-02-10"), 70000, "e1", d("2027-02-10")), PaymentIn("a", d("2027-02-10"), 200000, "e1", d("2027-02-10")),
+            PaymentIn("c", d("2027-03-15"), 150000))
+        val l = FeeEngine.ledger(FeeEngine.account(listOf(open), emptyList(), paid), d("2027-06-01"))
+        assertEquals(0, l.duePaise)
+        assertEquals(0, l.advancePaise)
+        assertEquals(420000, l.totalPaidPaise)
+        assertEquals(listOf(200000L, 70000L, 150000L), l.charges.map { it.charge.amountPaise })
+        assertTrue(l.charges.all { it.outstandingPaise == 0L && it.paidBy.size == 1 })
+        assertEquals("Received 15 Mar 2027", l.covers.getValue("c").single().detail)
+    }
+
+    @Test fun `BR-31 money for a course without a fixed fee never pays another course`() {
+        val fixed = plan(FeeType.MONTHLY, 100000)
+        val open = plan(FeeType.NOT_FIXED, 0).copy(enrolmentId = "e2", label = "Java")
+        val charges = FeeEngine.charges(fixed, emptyList(), d("2027-01-20"))
+        val paid = listOf(PaymentIn("t", d("2027-01-15"), 300000, "e2", d("2027-01-15")), PaymentIn("p", d("2027-01-16"), 40000))
+        val l = FeeEngine.ledger(FeeEngine.account(listOf(fixed, open), charges, paid), d("2027-01-20"))
+        assertEquals(60000, l.duePaise)
+        assertEquals(0, l.advancePaise)
+        assertEquals("Java", l.covers.getValue("t").single().course)
+        assertEquals("Python", l.covers.getValue("p").single().course)
+    }
+
+    @Test fun `BR-31 fee terms change between fixed and not fixed, not within not fixed`() {
+        val open = plan(FeeType.NOT_FIXED, 0)
+        assertFalse(FeeEngine.feeTermsChanged(open, open.copy(billing = Billing.POSTPAID)))
+        assertTrue(FeeEngine.feeTermsChanged(open, plan(FeeType.MONTHLY, 100000)))
+        assertTrue(FeeEngine.feeTermsChanged(plan(FeeType.MONTHLY, 100000), open))
+    }
+
+    @Test fun `BR-32 only the first month has its own fee`() {
+        val p = plan(FeeType.MONTHLY, 250000).copy(firstPaise = 125000)
+        assertEquals(listOf(125000L, 250000L, 250000L), FeeEngine.charges(p, emptyList(), d("2027-03-20")).map { it.amountPaise })
+        // Nothing for the first month: it is not listed.
+        assertEquals(listOf(d("2027-02-12")), FeeEngine.charges(p.copy(firstPaise = 0), emptyList(), d("2027-02-20")).map { it.dueOn })
+        // Counting fees from the second month: the full fee.
+        assertEquals(listOf(250000L), FeeEngine.charges(p.copy(feesFrom = d("2027-02-01")), emptyList(), d("2027-02-20")).map { it.amountPaise })
+        assertEquals(125000, FeeEngine.usualFirstMonth(250000))
+        assertEquals(75100, FeeEngine.usualFirstMonth(150100))
+    }
+
+    @Test fun `BR-32 days before a shifted payment date go by the first month's fee`() {
+        val p = plan(FeeType.MONTHLY, 310000).copy(firstPaise = 155000, shifts = listOf(DueShift(d("2027-02-01"))))
+        // 12 to 31 Jan is 20 of 31 days.
+        assertEquals(listOf(100000L, 310000L), FeeEngine.charges(p, emptyList(), d("2027-02-10")).map { it.amountPaise })
+        val agreed = p.copy(shifts = listOf(DueShift(d("2027-02-01"), 90000)))
+        assertEquals(90000, FeeEngine.charges(agreed, emptyList(), d("2027-02-10")).first().amountPaise)
+    }
 }

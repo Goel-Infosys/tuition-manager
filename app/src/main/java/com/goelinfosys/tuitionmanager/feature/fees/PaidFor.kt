@@ -20,8 +20,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.goelinfosys.tuitionmanager.R
 import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.core.Money
 import com.goelinfosys.tuitionmanager.domain.fee.Charge
@@ -42,7 +44,8 @@ fun coversText(parts: List<Pair<Charge, Long>>): String = parts.groupBy { it.fir
 
 /**
  * Lets the teacher pick which fee a payment is for. [options] are the fees to offer; the first choice is
- * always "Oldest unpaid first".
+ * always "Oldest unpaid first". [openCourses] are courses without a fixed fee (BR-31), as id and name;
+ * [oldestFirst] is off when the student has no other kind.
  */
 @Composable
 fun PaidForDialog(
@@ -50,6 +53,8 @@ fun PaidForDialog(
     options: List<ChargeStatus>,
     current: PaidFor?,
     onDismiss: () -> Unit,
+    openCourses: List<Pair<PaidFor, String>> = emptyList(),
+    oldestFirst: Boolean = true,
     onPick: (PaidFor?) -> Unit,
 ) {
     var picked by remember { mutableStateOf(current) }
@@ -58,7 +63,10 @@ fun PaidForDialog(
         title = { Text(title) },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                Choice("Oldest unpaid fee first", null, picked == null) { picked = null }
+                if (oldestFirst) Choice("Oldest unpaid fee first", null, picked == null) { picked = null }
+                openCourses.forEach { (key, name) ->
+                    Choice(name, stringResource(R.string.no_fixed_fee), picked?.enrolmentId == key.enrolmentId) { picked = key }
+                }
                 options.forEach { st ->
                     val key = st.charge.paidForKey()
                     val state = when {

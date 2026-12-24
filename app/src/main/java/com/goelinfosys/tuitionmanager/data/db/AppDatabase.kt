@@ -19,9 +19,10 @@ import androidx.room.RoomDatabase
     // 3 -> 4: student.birthday, student.photo (FR-01).
     // 4 -> 5: tables fee_shift (BR-24, payment date shifted) and course_break (BR-25).
     // 5 -> 6: tables tutorial and commission_payment, enrolment.tutorialId (FR-76). The commission parts are no longer used.
+    // 6 -> 7: enrolment.firstMonthPaise (BR-32).
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
-        AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6),
+        AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7),
     ],
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -37,7 +38,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         const val FILE_NAME = "tuition.db"
-        const val VERSION = 6
+        const val VERSION = 7
 
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, FILE_NAME)

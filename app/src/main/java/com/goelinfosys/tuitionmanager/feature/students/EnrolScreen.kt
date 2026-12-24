@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.PauseCircle
@@ -57,8 +58,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.goelinfosys.tuitionmanager.R
 import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.core.Ids
 import com.goelinfosys.tuitionmanager.core.Money
@@ -97,9 +101,9 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
     // FR-68: a new course starts with the fee type, billing, fee, place and class length used most.
     val usual = remember { if (existing == null) snap.enrolDefaults() else null }
     var course by remember { mutableStateOf(existing?.let { snap.enrolmentLabel(it) } ?: "") }
-    var feeType by remember { mutableStateOf(existing?.feeType ?: usual?.feeType ?: "MONTHLY") }
+    var feeType by remember { mutableStateOf(existing?.feeType?.takeIf { it != "NOT_FIXED" } ?: usual?.feeType ?: "MONTHLY") }
     var billing by remember { mutableStateOf(existing?.billing ?: usual?.billing ?: "PREPAID") }
-    var amount by remember { mutableStateOf(existing?.let { Money.plain(it.amountPaise) } ?: usual?.amountPaise?.let { Money.plain(it) } ?: "") }
+    var amount by remember { mutableStateOf(existing?.let { if (it.amountPaise > 0) Money.plain(it.amountPaise) else "" } ?: usual?.amountPaise?.let { Money.plain(it) } ?: "") }
     var parts by remember { mutableIntStateOf(existing?.instalments ?: 1) }
     var dueDay by remember { mutableStateOf(existing?.dueDay?.toString() ?: "") }
     var chargeAbsent by remember { mutableStateOf(existing?.chargeAbsent ?: false) }
@@ -118,6 +122,10 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
     fun setDay(d: Int, t: DayTime) { times = times + (d to t); lastUsed = t }
     // FR-76: the tutorial the student came through; blank = direct.
     var tutorial by remember { mutableStateOf(existing?.let { snap.tutorialName(it) } ?: "") }
+    // BR-31: off when the tutorial pays a different amount each time.
+    var fixedFee by remember { mutableStateOf(existing?.feeType != "NOT_FIXED") }
+    val notFixed = tutorial.isNotBlank() && !fixedFee
+    val type = if (notFixed) "NOT_FIXED" else feeType
     var auto by remember { mutableStateOf(existing?.autoAttendance ?: true) }
     var status by remember { mutableStateOf(existing?.status ?: "active") }
     var feesFrom by remember { mutableStateOf(existing?.feesFrom?.let(LocalDate::parse)) }
@@ -139,9 +147,19 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
     val amountPaise = Money.toPaise(amount)
     val amountLabel = when (feeType) { "MONTHLY" -> "Fee per month (\u20B9)"; "PER_CLASS" -> "Fee per class (\u20B9)"; else -> "Total course fee (\u20B9)" }
 
+    // BR-32: the tutorial usually keeps half of the first month, so a new course starts with half, until it is typed over.
+    var firstTyped by remember { mutableStateOf(existing?.let { e -> e.firstMonthPaise?.let(Money::plain) ?: "" }) }
+    val firstText = firstTyped ?: amountPaise?.takeIf { it > 0 }?.let { Money.plain(FeeEngine.usualFirstMonth(it)) } ?: ""
+    // A course whose fee changed (BR-18) or that starts again (BR-17) is past its first month.
+    val hasFirstMonth = tutorial.isNotBlank() && type == "MONTHLY" && (existing == null || existing.status == "active") &&
+        snap.enrolments.none { it.studentId == studentId && it.courseId == existing?.courseId && it.status == "changed" }
+    val firstPaise = if (hasFirstMonth) Money.toPaise(firstText) else null
+    val firstWrong = hasFirstMonth && firstText.isNotBlank() && firstPaise == null
+
     // BR-18: a new fee (or how it is charged) applies from a date; earlier months keep the old one.
-    val feeChanged = existing != null && existing.status == "active" && status == "active" && existing.feeType != "FULL_COURSE" && (
-        existing.amountPaise != amountPaise || existing.feeType != feeType || existing.billing != billing ||
+    val feeChanged = existing != null && existing.status == "active" && status == "active" && existing.feeType != "FULL_COURSE" &&
+        !(notFixed && existing.feeType == "NOT_FIXED") && (
+        existing.amountPaise != amountPaise || existing.feeType != type || existing.billing != billing ||
             existing.dueDay != dueDay.toIntOrNull()?.coerceIn(1, 31) || existing.chargeAbsent != chargeAbsent
         )
     // BR-24, BR-25: shifts and breaks that still count, and the left-over days before one with their fee.
@@ -152,7 +170,7 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
     val liveShifts = FeeEngine.usedShifts(shifts.filter { it.on.isAfter(starts) }, liveBreaks).sortedBy { it.on }
     val openBreak = liveBreaks.lastOrNull()?.takeIf { it.backOn == null }
     val formPlan = FeePlan("form", course, FeeType.MONTHLY, amountPaise ?: 0, starts, null, dueDay.toIntOrNull()?.coerceIn(1, 31), 1, false,
-        Billing.valueOf(billing), shifts = liveShifts, breaks = liveBreaks)
+        Billing.valueOf(billing), shifts = liveShifts, breaks = liveBreaks, firstPaise = firstPaise)
     // Days that began before a fee change are charged at the old fee.
     fun atItsFee(work: (FeePlan) -> PartMonth?): PartMonth? {
         val part = work(formPlan)
@@ -177,58 +195,77 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
             suggestions.forEach { name -> FilterChip(false, { course = name }, label = { Text(name) }) }
         }
 
-        Text("Fee type", style = MaterialTheme.typography.labelLarge)
-        Segmented(listOf("MONTHLY" to "Monthly", "FULL_COURSE" to "Full course", "PER_CLASS" to "Per class"), feeType) { feeType = it }
-        Text("When is it paid?", style = MaterialTheme.typography.labelLarge)
-        Segmented(listOf("PREPAID" to "Prepaid (in advance)", "POSTPAID" to "Postpaid (after)"), billing) { billing = it }
-
-        OutlinedTextField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("$amountLabel *") }, singleLine = true,
-            modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-        AnimatedVisibility(feeType == "FULL_COURSE") {
-            Column {
-                Text("Paid in", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(1, 2, 3, 4, 6).forEach { n -> FilterChip(parts == n, { parts = n }, label = { Text(if (n == 1) "One go" else "$n parts") }) }
+        // FR-76: only the tutorial's name. BR-31: no fee is asked for unless the tutorial pays a fixed one.
+        OutlinedTextField(tutorial, { tutorial = it }, label = { Text(stringResource(R.string.tutorial_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        val knownTutorials = snap.tutorials.map { it.name }.filter { it != tutorial && (tutorial.isBlank() || it.contains(tutorial, true)) }.take(6)
+        if (knownTutorials.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            knownTutorials.forEach { name -> FilterChip(false, { tutorial = name }, label = { Text(name) }) }
+        }
+        AnimatedVisibility(tutorial.isNotBlank()) {
+            Row(Modifier.fillMaxWidth().toggleable(fixedFee, role = Role.Switch) { fixedFee = it }, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.tutorial_fixed_fee))
+                    Text(stringResource(if (fixedFee) R.string.tutorial_fixed_fee_on else R.string.tutorial_fixed_fee_off),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                Switch(fixedFee, null)
             }
         }
+
         // BR-06: a monthly fee falls on the course's start date each month; there is no fixed fee day.
         // A course that already has a picked day keeps the picker so it can be cleared.
         val showDuePicker = (feeType == "MONTHLY" && existing?.dueDay != null && existing.feeType == "MONTHLY") ||
             (feeType == "PER_CLASS" && billing == "POSTPAID")
-        AnimatedVisibility(feeType == "MONTHLY" && !showDuePicker) {
-            Text(
-                (lastChange?.let { "Fee due on the ${ordinal(it.dayOfMonth)} of each month from ${Dates.show(it)}. " }
-                    ?: "Fee due on the start date each month (the ${ordinal(startOn.dayOfMonth)}). ") +
-                    "Classes before the start date, such as trial classes, are not charged.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        AnimatedVisibility(showDuePicker) {
-            // Tap to pick a day from a grid; no typing needed.
-            val dayNum = dueDay.toIntOrNull()
-            val defaultText = if (feeType == "MONTHLY") "start date (${ordinal(startOn.dayOfMonth)})" else "1st"
-            OutlinedButton(onClick = { pickDue = true }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.Event, null)
-                Text(
-                    (if (feeType == "MONTHLY") "  Fee due on: " else "  Bill on: ") +
-                        (dayNum?.let { ordinal(it) + if (feeType == "MONTHLY") " of each month" else " of next month" } ?: defaultText),
-                )
-            }
-        }
-        AnimatedVisibility(feeType == "PER_CLASS") {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Charge when the student is absent", Modifier.weight(1f))
-                Switch(chargeAbsent, { chargeAbsent = it })
-            }
-        }
+        AnimatedVisibility(!notFixed) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Fee type", style = MaterialTheme.typography.labelLarge)
+                Segmented(listOf("MONTHLY" to "Monthly", "FULL_COURSE" to "Full course", "PER_CLASS" to "Per class"), feeType) { feeType = it }
+                Text("When is it paid?", style = MaterialTheme.typography.labelLarge)
+                Segmented(listOf("PREPAID" to "Prepaid (in advance)", "POSTPAID" to "Postpaid (after)"), billing) { billing = it }
 
-        // FR-76: only the tutorial's name. The fee above is what the teacher gets.
-        OutlinedTextField(tutorial, { tutorial = it }, label = { Text("Tutorial, if any") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            supportingText = if (tutorial.isBlank()) null else ({ Text("Enter the fee you get from the tutorial as the fee above.") }))
-        val knownTutorials = snap.tutorials.map { it.name }.filter { it != tutorial && (tutorial.isBlank() || it.contains(tutorial, true)) }.take(6)
-        if (knownTutorials.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            knownTutorials.forEach { name -> FilterChip(false, { tutorial = name }, label = { Text(name) }) }
+                OutlinedTextField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' } }, label = { Text("$amountLabel *") }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                AnimatedVisibility(hasFirstMonth) {
+                    OutlinedTextField(firstText, { firstTyped = it.filter { c -> c.isDigit() || c == '.' } },
+                        label = { Text(stringResource(R.string.first_month_fee)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), isError = firstWrong,
+                        supportingText = { Text(stringResource(R.string.first_month_hint)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                }
+                AnimatedVisibility(feeType == "FULL_COURSE") {
+                    Column {
+                        Text("Paid in", style = MaterialTheme.typography.labelLarge)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(1, 2, 3, 4, 6).forEach { n -> FilterChip(parts == n, { parts = n }, label = { Text(if (n == 1) "One go" else "$n parts") }) }
+                        }
+                    }
+                }
+                AnimatedVisibility(feeType == "MONTHLY" && !showDuePicker) {
+                    Text(
+                        (lastChange?.let { "Fee due on the ${ordinal(it.dayOfMonth)} of each month from ${Dates.show(it)}. " }
+                            ?: "Fee due on the start date each month (the ${ordinal(startOn.dayOfMonth)}). ") +
+                            "Classes before the start date, such as trial classes, are not charged.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                AnimatedVisibility(showDuePicker) {
+                    // Tap to pick a day from a grid; no typing needed.
+                    val dayNum = dueDay.toIntOrNull()
+                    val defaultText = if (feeType == "MONTHLY") "start date (${ordinal(startOn.dayOfMonth)})" else "1st"
+                    OutlinedButton(onClick = { pickDue = true }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.Event, null)
+                        Text(
+                            (if (feeType == "MONTHLY") "  Fee due on: " else "  Bill on: ") +
+                                (dayNum?.let { ordinal(it) + if (feeType == "MONTHLY") " of each month" else " of next month" } ?: defaultText),
+                        )
+                    }
+                }
+                AnimatedVisibility(feeType == "PER_CLASS") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Charge when the student is absent", Modifier.weight(1f))
+                        Switch(chargeAbsent, { chargeAbsent = it })
+                    }
+                }
+            }
         }
 
         Text("Where", style = MaterialTheme.typography.labelLarge)
@@ -245,7 +282,7 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
         }
 
         OutlinedButton(onClick = { pickDate = "start" }, modifier = Modifier.fillMaxWidth()) { Text("Started on ${Dates.show(startOn)}") }
-        AnimatedVisibility(startOn.isBefore(today)) {
+        AnimatedVisibility(startOn.isBefore(today) && !notFixed) {
             Column {
                 OutlinedButton(onClick = { pickDate = "fees" }, modifier = Modifier.fillMaxWidth()) {
                     Text("Count fees from ${Dates.show(feesFrom ?: startOn)}")
@@ -259,7 +296,7 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
         }
 
         // BR-24: the parent wants to pay on another date, e.g. started on the 16th but pays on the 1st.
-        AnimatedVisibility(feeType == "MONTHLY" && status == "active") {
+        AnimatedVisibility(type == "MONTHLY" && status == "active") {
             Column(Modifier.animateContentSize()) {
                 liveShifts.forEach { s ->
                     val part = partOf(s.on)
@@ -281,7 +318,7 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
         AnimatedVisibility(existing != null && status == "active") {
             Column(Modifier.animateContentSize()) {
                 liveBreaks.forEach { b ->
-                    val part = if (feeType == "MONTHLY") partBefore(b.from) else null
+                    val part = if (type == "MONTHLY") partBefore(b.from) else null
                     ChangeRow(
                         "Break from ${Dates.show(b.from)}" + (b.backOn?.let { ", starts again ${Dates.show(it)}" } ?: ", restart date not set"),
                         part?.let { "${FeeEngine.daysText(it)}: ${Money.rupees(b.partPaise ?: it.amountPaise)}" },
@@ -381,15 +418,16 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
         }
 
         Button(
-            enabled = !saving && !pastMidnight && course.isNotBlank() && amountPaise != null && amountPaise > 0,
+            enabled = !saving && !pastMidnight && course.isNotBlank() && !firstWrong && (notFixed || (amountPaise != null && amountPaise > 0)),
             onClick = {
                 saving = true
                 val e = (existing ?: EnrolmentEntity(id = Ids.new(), studentId = studentId, courseId = "", feeType = feeType,
                     amountPaise = 0, startOn = startOn.toString(), createdAt = now, updatedAt = now)).copy(
-                    feeType = feeType, billing = billing, amountPaise = amountPaise ?: 0, instalments = if (feeType == "FULL_COURSE") parts else 1,
-                    dueDay = dueDay.toIntOrNull()?.coerceIn(1, 31)?.takeIf { feeType != "MONTHLY" || showDuePicker }, chargeAbsent = chargeAbsent, mode = mode,
+                    feeType = type, billing = billing, amountPaise = if (notFixed) 0 else amountPaise ?: 0, instalments = if (type == "FULL_COURSE") parts else 1,
+                    dueDay = dueDay.toIntOrNull()?.coerceIn(1, 31)?.takeIf { !notFixed && (feeType != "MONTHLY" || showDuePicker) }, chargeAbsent = chargeAbsent, mode = mode,
+                    firstMonthPaise = if (hasFirstMonth) firstPaise else existing?.firstMonthPaise?.takeIf { existing.status != "active" },
                     startOn = startOn.toString(), status = status, autoAttendance = auto,
-                    feesFrom = feesFrom?.takeIf { it.isAfter(startOn) }?.toString(),
+                    feesFrom = feesFrom?.takeIf { !notFixed && it.isAfter(startOn) }?.toString(),
                     endOn = if (status != "active") (existing?.endOn ?: today.toString()) else null,
                 )
                 vm.saveEnrolment(e, course.trim(), times.toSortedMap().map { (d, t) -> TuitionRepository.SlotInput(d, t.start, t.end) },
