@@ -42,7 +42,7 @@ fun StudentsScreen(snap: Snapshot, padding: PaddingValues, open: (String) -> Uni
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("active") }
     val today = Dates.today()
-    val list = snap.students
+    val list = snap.studentsNewestFirst
         .filter { filter == "all" || it.status == filter }
         .filter { query.isBlank() || it.name.contains(query, true) || it.mobile.contains(query) || it.schoolCollege.contains(query, true) }
 

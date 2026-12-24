@@ -18,6 +18,9 @@ Tap **Add student**, fill in the name (the only required field) and anything els
 
 Tap **Add photo** to pick a photo from the gallery. Tap **Add birthday** to set their date of birth; on the day, Home shows "Birthday today". For a student who joined before you started using the app, tap **Joined on** and pick the real date. A mobile number pasted with +91 or a leading 0 is saved as its 10 digits.
 
+### Order of the list
+The Students list shows the newest starting date first. The starting date is the **Started on** date of the student's first course. A student with no course yet is placed by their **Joined on** date.
+
 ### Adding a course and class days
 On the student's page tap **Add course**.
 

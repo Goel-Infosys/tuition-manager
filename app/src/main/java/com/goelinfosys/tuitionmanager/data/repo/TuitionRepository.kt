@@ -45,6 +45,20 @@ data class Snapshot(
     val enrolmentById by lazy { enrolments.associateBy { it.id } }
     val activePayments by lazy { payments.filter { it.cancelledOn == null } }
 
+    /**
+     * FR-73: the day each student started: the start of their first course, so a fee change or a restart
+     * (each a new enrolment) does not move them. A student with no course yet uses their joining date.
+     */
+    val startedOn: Map<String, String> by lazy {
+        val firstCourse = enrolments.groupBy { it.studentId }.mapValues { (_, list) -> list.minOf { it.startOn } }
+        students.associate { it.id to (firstCourse[it.id] ?: it.joinedOn) }
+    }
+
+    /** FR-73: newest starting date first; the same date goes by name. */
+    val studentsNewestFirst: List<StudentEntity> by lazy {
+        students.sortedWith(compareByDescending<StudentEntity> { startedOn.getValue(it.id) }.thenBy { it.name.lowercase() })
+    }
+
     fun enrolmentLabel(e: EnrolmentEntity): String = courseById[e.courseId]?.name ?: "Course"
 
     fun studentFor(enrolmentId: String): StudentEntity? =

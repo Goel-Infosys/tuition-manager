@@ -13,6 +13,7 @@
 | Version | Date | Changes | By |
 |---|---|---|---|
 | 0.1 | 19-12-2026 | First draft from the first request. Decided: v1 is single user, offline | Ankur / Claude |
+| 0.16 | 22-12-2026 | Ankur: the Students list is sorted by starting date, newest first (FR-73) | Ankur / Claude |
 | 0.15 | 22-12-2026 | Ankur: the fee reminder of a student shows by itself at the top of Home during their class (FR-72, BR-23), and "Collected this month" is removed from Home; it stays in Monthly summary and Reports (FR-60). Due now shows the total due till today and opens the dues student by student (FR-60, FR-33) | Ankur / Claude |
 | 0.14 | 21-12-2026 | Missing features built: extra class from the Timetable (FR-21); move one class to another day or time, shown as "Moved" on the old day and "Moved here" on the new one, never charged twice (FR-20, BR-21); correct a receipt with a reason, the number stays and the date must stay in the same financial year (FR-35, BR-22); class history per month with attendance % (FR-02, FR-22); student photo and birthday, birthdays today on Home (FR-01, FR-60); logo for reports (FR-61); reports RP-01 to RP-04 on screen, as PDF and as Excel | Claude |
 | 0.13 | 21-12-2026 | Review leftovers: restore checks the backup before replacing anything and keeps a copy of the current data ("Undo last restore"); a failed save shows a message instead of closing the app; joining date can be set; mobile numbers pasted with +91 or 0 are cleaned; Payments can be searched by name or receipt and filtered by month, and show the months each paid; a class must end by midnight; a corrected course start date moves its class days; past months in the summary count only payments made by then; course suggestions only from courses in use; amounts no longer count up from zero on every screen | Claude |
@@ -75,6 +76,7 @@ Priority: M = must have, S = should have, C = could have
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-01 | Add, edit and search students: name, photo, mobile, parent's mobile, school or college, class or year, board or university, joining date | M |
+| FR-73 | Students list is sorted by starting date, newest first, in every filter and while searching. The starting date is the "Started on" date of the student's first course; a fee change, a restart or a second course does not move them. A student with no course yet uses their joining date. Same date: by name | M |
 | FR-02 | Student profile shows courses, schedule, classes taken, attendance %, fees paid and due, in one screen | M |
 | FR-03 | Mark a student as left or completed; they stay in history but leave active lists. Their running courses end that day too, so no more classes are planned and no more fees are charged. Money they still owe stays on the dues list | M |
 | FR-04 | Call a student or parent from the profile | S |
