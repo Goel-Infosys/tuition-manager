@@ -101,11 +101,11 @@ Tap **Monthly summary** for this month's collection, pending fees, classes, hour
 
 Home shows today's classes in time order. Under each class tap **Held**, **Absent** or **No class**. A class that has not happened yet can only be called off. Tapped the wrong one? Tap the undo arrow.
 
-**Moving a class:** tap the small calendar icon on a class, pick the new day and time, and tap **Move**. The old day shows "Moved" (not charged) and the new day shows the class to mark. Undo on the old day takes the new one away too.
+**Moving a class:** tap the small calendar icon on a class, pick the new day and time, and tap **Move**. The same class now shows at its new day and time, with a line such as "Moved from 8:00 PM". Nothing stays on the old day, and it is charged only once. To put the class back, tap **Undo move**. If you already marked it, undo the mark first.
 
 **Extra class:** on the Timetable, tap **Add extra class**, pick the student, day, time and length. It shows on that day to be marked like any other.
 
-**Class history:** each student's page shows a month-by-month list of classes held, absent and called off, with attendance in %.
+**Class history:** each student's page shows the date of every class held, month by month, with attendance in %. Tap a month to see each class with its time, and the ones marked absent or no class. The last 6 months show first; tap **Show all** for the rest.
 
 Timetable shows the week. Tap a day to see and mark its classes. Use the arrows to move between weeks.
 

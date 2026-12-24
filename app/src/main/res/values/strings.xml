@@ -36,4 +36,18 @@
     <string name="payment_change_fee">Change fee it paid</string>
     <string name="payment_correct">Correct amount or date</string>
     <string name="payment_cancel">Cancel receipt</string>
+    <string name="moved_from">Moved from %1$s</string>
+    <string name="undo_move">Undo move</string>
+    <string name="class_history">Class history</string>
+    <string name="count_held">%1$d held</string>
+    <string name="count_absent">%1$d absent</string>
+    <string name="count_no_class">%1$d no class</string>
+    <string name="percent_present">%1$d%% present</string>
+    <string name="show_class_times">Show class times</string>
+    <string name="hide_class_times">Hide class times</string>
+    <string name="show_all_months">Show all %1$d months</string>
+    <string name="show_fewer">Show fewer</string>
+    <string name="held">Held</string>
+    <string name="absent">Absent</string>
+    <string name="no_class">No class</string>
 </resources>

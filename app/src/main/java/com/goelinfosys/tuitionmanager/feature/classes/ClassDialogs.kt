@@ -67,7 +67,7 @@ fun MoveClassDialog(from: LocalDate, start: LocalTime, onDismiss: () -> Unit, on
         title = { Text("Move this class") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("It shows as moved on ${Dates.show(from)}, and as a class on the new day. Moved classes are not charged twice.",
+                Text("The class shows only at its new day and time, with a note of the old one. It is never charged twice.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 DateButton("Day", day, { day = it }, Modifier.fillMaxWidth())
                 TimeButton("Time", time, { time = it }, Modifier.fillMaxWidth())

@@ -157,10 +157,7 @@ data class Snapshot(
     }
 
     private val marked by lazy {
-        sessions.map {
-            MarkedSession(it.id, it.enrolmentId, LocalDate.parse(it.onDate), LocalTime.parse(it.startTime),
-                LocalTime.parse(it.endTime), it.status, it.isExtra)
-        }
+        ScheduleEngine.linkMoves(sessions.map { it.toMarked() })
     }
 
     // E4: a snapshot never changes, so each day's classes and each ledger are worked out once and kept.
@@ -180,6 +177,10 @@ data class Snapshot(
 
     fun sessionById(id: String?): ClassSessionEntity? = id?.let { sid -> sessions.firstOrNull { it.id == sid } }
 }
+
+private fun ClassSessionEntity.toMarked() = MarkedSession(
+    id, enrolmentId, LocalDate.parse(onDate), LocalTime.parse(startTime), LocalTime.parse(endTime), status, isExtra, note,
+)
 
 class TuitionRepository(private val db: AppDatabase) {
 
@@ -455,20 +456,28 @@ class TuitionRepository(private val db: AppDatabase) {
         }
     }
 
-    /**
-     * Undo a mark. An extra class goes back to planned (it is still on). Undoing a move also takes away
-     * the class it was moved to, if that one was not marked yet (D16).
-     */
+    /** Undo a mark. An extra or moved class goes back to planned (it is still on). A class moved away: [undoMove]. */
     suspend fun unmark(sessionId: String) = db.withTransaction {
-        val now = Dates.nowUtc()
         val s = db.sessions().byId(sessionId) ?: return@withTransaction
-        if (s.status == "rescheduled") {
-            db.sessions().withNote("moved:$sessionId").filter { it.status == ScheduleEngine.PLANNED }
-                .forEach { db.sessions().remove(it.id, now) }
-        }
-        if (s.isExtra && s.status != ScheduleEngine.PLANNED && s.status != "rescheduled") {
-            db.sessions().upsert(s.copy(status = ScheduleEngine.PLANNED, markedBy = "teacher", updatedAt = now))
-        } else db.sessions().remove(sessionId, now)
+        if (s.status == ScheduleEngine.MOVED) undoMove(sessionId)
+        else if (s.isExtra) db.sessions().upsert(s.copy(status = ScheduleEngine.PLANNED, markedBy = "teacher", updatedAt = Dates.nowUtc()))
+        else db.sessions().remove(sessionId, Dates.nowUtc())
+    }
+
+    /**
+     * BR-21: puts a moved class back at its own day and time.
+     * Nothing changes once the class was marked at its new time: that mark is undone first, so the
+     * class is never there twice.
+     */
+    suspend fun undoMove(sessionId: String) = db.withTransaction {
+        val now = Dates.nowUtc()
+        val chain = ScheduleEngine.moveChain(sessionId, db.sessions().allNow().map { it.toMarked() }).mapNotNull { db.sessions().byId(it) }
+        val first = chain.firstOrNull() ?: return@withTransaction
+        if (chain.size > 1 && chain.last().status != ScheduleEngine.PLANNED) return@withTransaction
+        chain.drop(1).forEach { db.sessions().remove(it.id, now) }
+        // An extra class has no class day to fall back on, so it is kept and waits to be marked again.
+        if (first.isExtra) db.sessions().upsert(first.copy(status = ScheduleEngine.PLANNED, note = "", markedBy = "teacher", updatedAt = now))
+        else db.sessions().remove(first.id, now)
     }
 
     /** D15: an extra class, shown on its day to be marked like any other. */
@@ -482,25 +491,36 @@ class TuitionRepository(private val db: AppDatabase) {
 
     /**
      * D16: moves one class to another day or time. The original is kept as "rescheduled" (not charged),
-     * and an extra class is planned at the new time, linked to it so Undo can take both back.
+     * and an extra class is planned at the new time, linked to it so Undo can take both back. A class
+     * moved back to its own day and time is the same as undoing the move.
      */
     suspend fun reschedule(dc: DayClass, on: LocalDate, start: LocalTime) = db.withTransaction {
         val now = Dates.nowUtc()
         val end = start.plusMinutes(java.time.Duration.between(dc.start, dc.end).toMinutes())
         val existing = dc.sessionId?.let { db.sessions().byId(it) }
             ?: if (!dc.isExtra) db.sessions().planned(dc.enrolmentId, dc.on.toString(), dc.start.toString()) else null
-        val note = "moved to ${Dates.show(on)} ${Dates.showTime(start)}"
+        if (existing != null) {
+            val chain = ScheduleEngine.moveChain(existing.id, db.sessions().allNow().map { it.toMarked() })
+            val first = if (chain.size > 1) db.sessions().byId(chain.first()) else null
+            if (first != null && first.onDate == on.toString() && LocalTime.parse(first.startTime) == start) {
+                undoMove(existing.id)
+                return@withTransaction
+            }
+        }
+        val note = ScheduleEngine.movedToNote(on, start)
         val originalId = if (existing != null) {
-            db.sessions().upsert(existing.copy(status = "rescheduled", note = note, markedBy = "teacher", updatedAt = now)); existing.id
+            db.sessions().upsert(existing.copy(status = ScheduleEngine.MOVED,
+                // A class moved again keeps its link to where it came from.
+                note = if (ScheduleEngine.hasMovedFromNote(existing.note)) existing.note else note, markedBy = "teacher", updatedAt = now)); existing.id
         } else {
             Ids.new().also {
                 db.sessions().insert(ClassSessionEntity(it, dc.enrolmentId, dc.on.toString(), dc.start.toString(), dc.end.toString(),
-                    "rescheduled", dc.isExtra, "teacher", note, createdAt = now, updatedAt = now))
+                    ScheduleEngine.MOVED, dc.isExtra, "teacher", note, createdAt = now, updatedAt = now))
             }
         }
         db.sessions().insert(
             ClassSessionEntity(Ids.new(), dc.enrolmentId, on.toString(), start.toString(), end.toString(), ScheduleEngine.PLANNED,
-                isExtra = true, note = "moved:$originalId", createdAt = now, updatedAt = now),
+                isExtra = true, note = ScheduleEngine.movedFromNote(originalId), createdAt = now, updatedAt = now),
         )
     }
 

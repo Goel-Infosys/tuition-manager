@@ -31,15 +31,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.goelinfosys.tuitionmanager.R
 import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.data.repo.Snapshot
 import com.goelinfosys.tuitionmanager.domain.schedule.DayClass
+import com.goelinfosys.tuitionmanager.domain.schedule.MovedClass
 import com.goelinfosys.tuitionmanager.ui.components.Avatar
 import com.goelinfosys.tuitionmanager.ui.components.Pill
 import com.goelinfosys.tuitionmanager.ui.theme.StatusColors
@@ -60,9 +64,10 @@ fun ClassRow(
     showDate: Boolean = false,
     /** D16: move this class to another day or time. Null hides the button. */
     onMove: ((java.time.LocalDate, java.time.LocalTime) -> Unit)? = null,
+    /** BR-21: put a moved class back at its old time, offered until it is marked. Null hides the button. */
+    onUndoMove: (() -> Unit)? = null,
 ) {
     var moving by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val session0 = snap.sessionById(dc.sessionId)
     val e = snap.enrolmentById[dc.enrolmentId]
     val st = snap.studentFor(dc.enrolmentId)
     val session = snap.sessionById(dc.sessionId)
@@ -99,10 +104,20 @@ fun ClassRow(
                     Text(Dates.showTime(dc.end), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            dc.movedFrom?.let { from ->
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.EditCalendar, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(movedText(dc, from), Modifier.weight(1f).padding(start = 6.dp), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (dc.status == null && onUndoMove != null) {
+                        TextButton(onClick = onUndoMove) { Text(stringResource(R.string.undo_move)) }
+                    }
+                }
+            }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (dc.isExtra) Pill(if (session0?.note?.startsWith("moved:") == true) "Moved here" else "Extra", MaterialTheme.colorScheme.tertiary)
+                    if (dc.isExtra && dc.movedFrom == null) Pill("Extra", MaterialTheme.colorScheme.tertiary)
                     if (dc.status == null && onMove != null) {
                         IconButton(onClick = { moving = true }, modifier = Modifier.size(32.dp)) {
                             Icon(Icons.Default.EditCalendar, "Move to another day or time", Modifier.size(18.dp),
@@ -141,6 +156,13 @@ fun ClassRow(
     if (moving && onMove != null) {
         MoveClassDialog(dc.on, dc.start, onDismiss = { moving = false }) { d, t -> moving = false; onMove(d, t) }
     }
+}
+
+/** BR-21: "Moved from 8:00 PM", with the day only when it is another one. */
+@Composable
+private fun movedText(dc: DayClass, from: MovedClass): String {
+    val day = if (from.on == dc.on) "" else Dates.showWeekdayShort(from.on) + ", "
+    return stringResource(R.string.moved_from, day + Dates.showTime(from.start))
 }
 
 @Composable

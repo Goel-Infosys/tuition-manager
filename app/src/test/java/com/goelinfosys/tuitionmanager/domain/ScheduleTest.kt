@@ -4,6 +4,7 @@ import com.goelinfosys.tuitionmanager.domain.schedule.AutoAttendance
 import com.goelinfosys.tuitionmanager.domain.schedule.AutoCandidate
 import com.goelinfosys.tuitionmanager.domain.schedule.Fix
 import com.goelinfosys.tuitionmanager.domain.schedule.MarkedSession
+import com.goelinfosys.tuitionmanager.domain.schedule.MovedClass
 import com.goelinfosys.tuitionmanager.domain.schedule.Place
 import com.goelinfosys.tuitionmanager.domain.schedule.ScheduleEngine
 import com.goelinfosys.tuitionmanager.domain.schedule.Slot
@@ -101,19 +102,52 @@ class ScheduleTest {
         assertEquals(listOf("riya" to lastMon, "aman" to mon), list.map { it.enrolmentId to it.on })
     }
 
-    @Test fun `TC-52 a moved class shows as moved and the new one waits to be marked`() {
+    private fun moved(id: String, day: LocalDate, start: String, status: String, extra: Boolean, note: String) =
+        MarkedSession(id, "riya", day, t(start), t(start).plusHours(1), status, extra, note)
+
+    @Test fun `TC-74 a class moved within the day shows once, at the new time`() {
+        val slots = listOf(slot("s1", "riya", 1, "20:00", "21:00"), slot("s2", "aman", 1, "19:00", "20:00"))
+        listOf(ScheduleEngine.PLANNED to null, "held" to "held").forEach { (stored, shown) ->
+            val marks = ScheduleEngine.linkMoves(listOf(
+                moved("m1", mon, "20:00", "rescheduled", false, ScheduleEngine.movedToNote(mon, t("18:05"))),
+                moved("m2", mon, "18:05", stored, true, "moved:m1"),
+            ))
+            val day = ScheduleEngine.classesOn(mon, slots, marks)
+            assertEquals(listOf("riya" to t("18:05"), "aman" to t("19:00")), day.map { it.enrolmentId to it.start })
+            assertEquals(shown, day.first().status)
+            assertEquals(MovedClass(mon, t("20:00")), day.first().movedFrom)
+        }
+    }
+
+    @Test fun `TC-52 a class moved to another day shows only on the new day`() {
         val slots = listOf(slot("s1", "riya", 1, "17:00", "18:00"))
         val tue = mon.plusDays(1)
-        val marks = listOf(
-            MarkedSession("m1", "riya", mon, t("17:00"), t("18:00"), "rescheduled", false),
-            MarkedSession("m2", "riya", tue, t("18:00"), t("19:00"), ScheduleEngine.PLANNED, true),
-        )
-        assertEquals("rescheduled", ScheduleEngine.classesOn(mon, slots, marks).single().status)
-        val moved = ScheduleEngine.classesOn(tue, slots, marks).single()
-        assertEquals(null, moved.status)
-        // Not marked by the next day: it is listed under "Not marked yet".
-        val open = ScheduleEngine.unmarked(mon, tue, slots, marks, emptyMap())
-        assertEquals(listOf(tue), open.map { it.on })
+        val marks = ScheduleEngine.linkMoves(listOf(
+            moved("m1", mon, "17:00", "rescheduled", false, ScheduleEngine.movedToNote(tue, t("18:00"))),
+            moved("m2", tue, "18:00", ScheduleEngine.PLANNED, true, "moved:m1"),
+        ))
+        assertEquals(0, ScheduleEngine.classesOn(mon, slots, marks).size)
+        val now = ScheduleEngine.classesOn(tue, slots, marks).single()
+        assertEquals(null, now.status)
+        assertEquals(MovedClass(mon, t("17:00")), now.movedFrom)
+        // Not marked by the next day: it is listed once under "Not marked yet".
+        assertEquals(listOf(tue), ScheduleEngine.unmarked(mon, tue, slots, marks, emptyMap()).map { it.on })
+    }
+
+    @Test fun `TC-75 a class moved twice shows once and names its first time`() {
+        val slots = listOf(slot("s1", "riya", 1, "20:00", "21:00"))
+        // The middle class: as kept now, and as v0.3.6 and older left it, with the link written over.
+        listOf("moved:m1", ScheduleEngine.movedToNote(mon, t("18:05"))).forEach { middle ->
+            val all = listOf(
+                moved("m1", mon, "20:00", "rescheduled", false, ScheduleEngine.movedToNote(mon, t("17:00"))),
+                moved("m2", mon, "17:00", "rescheduled", true, middle),
+                moved("m3", mon, "18:05", ScheduleEngine.PLANNED, true, "moved:m2"),
+            )
+            val only = ScheduleEngine.classesOn(mon, slots, ScheduleEngine.linkMoves(all)).single()
+            assertEquals(t("18:05"), only.start)
+            assertEquals(MovedClass(mon, t("20:00")), only.movedFrom)
+            all.forEach { assertEquals(listOf("m1", "m2", "m3"), ScheduleEngine.moveChain(it.id, all)) }
+        }
     }
 
     @Test fun `TC-57 fee reminder shows from class start until 30 minutes after it ends`() {

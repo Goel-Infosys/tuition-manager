@@ -25,6 +25,11 @@ object Dates {
     /** e.g. "Mon, 14 Dec". */
     fun showWeekdayShort(d: LocalDate): String = d.format(weekdayShort)
 
+    private val weekdayDate = DateTimeFormatter.ofPattern("EEE d", Locale.ENGLISH)
+
+    /** e.g. "Mon 14", where the month is already shown. */
+    fun showWeekdayDate(d: LocalDate): String = d.format(weekdayDate)
+
     fun show(d: LocalDate): String = d.format(display)
     private val monthYear = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH)
     /** e.g. "Sep 2026". */

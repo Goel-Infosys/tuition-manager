@@ -138,6 +138,7 @@ fun HomeScreen(
                 onOpen = { snap.studentFor(dc.enrolmentId)?.let { openStudent(it.id) } },
                 modifier = Modifier.animateItem(),
                 onMove = { on, t -> vm.reschedule(dc, on, t) },
+                onUndoMove = { vm.undoMove(dc) },
             )
         }
         if (unmarked.isNotEmpty()) {
