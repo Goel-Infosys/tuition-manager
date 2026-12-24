@@ -43,7 +43,6 @@ import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.core.Money
 import com.goelinfosys.tuitionmanager.data.repo.Snapshot
 import com.goelinfosys.tuitionmanager.data.repo.collectedBy
-import com.goelinfosys.tuitionmanager.data.repo.commissionIn
 import com.goelinfosys.tuitionmanager.data.repo.monthStats
 import com.goelinfosys.tuitionmanager.data.repo.pendingAt
 import com.goelinfosys.tuitionmanager.domain.smart.Summary
@@ -95,7 +94,6 @@ private fun MonthBody(snap: Snapshot, m: YearMonth, today: java.time.LocalDate, 
     val pendingBefore = snap.pendingAt(m.minusMonths(1), today)
     val prev = m.minusMonths(1).format(DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH))
     val byStudent = snap.collectedBy(m)
-    val commission = snap.commissionIn(m, today)
 
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = padding.calculateBottomPadding() + 24.dp),
@@ -138,11 +136,6 @@ private fun MonthBody(snap: Snapshot, m: YearMonth, today: java.time.LocalDate, 
                     AnimatedCount(now.newStudents)
                 }
             }
-        }
-        // FR-77: only for a teacher who has students through a tutorial.
-        if (commission > 0) item {
-            Text("Commission on these fees ${Money.rupees(commission)}. You keep ${Money.rupees(now.collectedPaise - commission)}.",
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (byStudent.isNotEmpty()) {
             item { SectionTitle("Collected by student") }

@@ -144,14 +144,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         repo.editPayment(id, amount, mode, on); toast("Receipt corrected")
     }
 
-    fun payCommission(tutorialId: String, amount: Long, mode: String, on: LocalDate) = viewModelScope.launch(errors) {
-        repo.payCommission(tutorialId, amount, mode, on); toast("Commission payment saved")
-    }
-
-    fun removeCommissionPayment(id: String) = viewModelScope.launch(errors) {
-        repo.removeCommissionPayment(id); toast("Commission payment removed")
-    }
-
     fun setPaymentFor(id: String, enrolmentId: String?, period: LocalDate?) = viewModelScope.launch(errors) {
         repo.setPaymentFor(id, enrolmentId, period); toast("Payment moved")
     }

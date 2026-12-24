@@ -66,7 +66,6 @@ import com.goelinfosys.tuitionmanager.data.db.EnrolmentEntity
 import com.goelinfosys.tuitionmanager.data.repo.Snapshot
 import com.goelinfosys.tuitionmanager.data.repo.enrolDefaults
 import com.goelinfosys.tuitionmanager.data.repo.freeStarts
-import com.goelinfosys.tuitionmanager.data.repo.percentText
 import com.goelinfosys.tuitionmanager.data.repo.TuitionRepository
 import com.goelinfosys.tuitionmanager.domain.schedule.ScheduleEngine
 import com.goelinfosys.tuitionmanager.domain.schedule.Slot
@@ -117,17 +116,8 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
     }
     var lastUsed by remember { mutableStateOf(times.values.lastOrNull() ?: DayTime(LocalTime.of(17, 0), usual?.minutes ?: 60)) }
     fun setDay(d: Int, t: DayTime) { times = times + (d to t); lastUsed = t }
-    // FR-76: a course that came through a tutorial. New courses start as direct; the usual kind of commission is offered.
-    val usedTerms = snap.enrolments.filter { it.tutorialId != null }
-    var viaTutorial by remember { mutableStateOf(existing?.tutorialId != null) }
-    var tutorial by remember { mutableStateOf(snap.tutorials.firstOrNull { it.id == existing?.tutorialId }?.name ?: "") }
-    var oneTime by remember {
-        mutableStateOf(if (existing?.tutorialId != null) existing.commissionOncePaise != null
-        else usedTerms.isNotEmpty() && usedTerms.count { it.commissionOncePaise != null } * 2 > usedTerms.size)
-    }
-    var commission by remember {
-        mutableStateOf(existing?.commissionOncePaise?.let { Money.plain(it) } ?: existing?.commissionShare?.let { percentText(it) } ?: "")
-    }
+    // FR-76: the tutorial the student came through; blank = direct.
+    var tutorial by remember { mutableStateOf(existing?.let { snap.tutorialName(it) } ?: "") }
     var auto by remember { mutableStateOf(existing?.autoAttendance ?: true) }
     var status by remember { mutableStateOf(existing?.status ?: "active") }
     var feesFrom by remember { mutableStateOf(existing?.feesFrom?.let(LocalDate::parse)) }
@@ -147,9 +137,6 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
     val others = snap.domainSlots.filter { it.enrolmentId != existing?.id }
     val clashes = times.flatMap { (d, t) -> ScheduleEngine.clashes(Slot("new", "new", d, t.start, t.end, today, null), others) }
     val amountPaise = Money.toPaise(amount)
-    // Hundredths, like paise: 12.5 is 1250.
-    val commissionValue = Money.toPaise(commission)?.takeIf { it > 0 && (oneTime || it <= 10_000) }
-    val commissionOk = !viaTutorial || (tutorial.isNotBlank() && commissionValue != null)
     val amountLabel = when (feeType) { "MONTHLY" -> "Fee per month (\u20B9)"; "PER_CLASS" -> "Fee per class (\u20B9)"; else -> "Total course fee (\u20B9)" }
 
     // BR-18: a new fee (or how it is charged) applies from a date; earlier months keep the old one.
@@ -236,38 +223,12 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
             }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Came through a tutorial")
-                Text("A tutorial or agency that takes a commission from you", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Switch(viaTutorial, { viaTutorial = it })
-        }
-        AnimatedVisibility(viaTutorial) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(tutorial, { tutorial = it }, label = { Text("Tutorial name *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                val known = snap.tutorials.map { it.name }.filter { it != tutorial && (tutorial.isBlank() || it.contains(tutorial, true)) }.take(6)
-                if (known.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    known.forEach { name -> FilterChip(false, { tutorial = name }, label = { Text(name) }) }
-                }
-                Segmented(listOf("share" to "Share of each fee", "once" to "One time"), if (oneTime) "once" else "share") {
-                    if (oneTime != (it == "once")) { oneTime = it == "once"; commission = "" }
-                }
-                OutlinedTextField(commission, { commission = it.filter { c -> c.isDigit() || c == '.' } }, singleLine = true,
-                    label = { Text(if (oneTime) "Commission (\u20B9) *" else "Commission (% of the fee) *") }, modifier = Modifier.fillMaxWidth(),
-                    isError = commission.isNotEmpty() && commissionValue == null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                Text(
-                    when {
-                        oneTime -> "Added once, when the student pays the first fee."
-                        commissionValue != null && amountPaise != null && feeType != "FULL_COURSE" ->
-                            "${Money.rupees(amountPaise * commissionValue / 10_000)} on a fee of ${Money.rupees(amountPaise)}. Added each time the student pays."
-                        else -> "Added each time the student pays."
-                    },
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        // FR-76: only the tutorial's name. The fee above is what the teacher gets.
+        OutlinedTextField(tutorial, { tutorial = it }, label = { Text("Tutorial, if any") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            supportingText = if (tutorial.isBlank()) null else ({ Text("Enter the fee you get from the tutorial as the fee above.") }))
+        val knownTutorials = snap.tutorials.map { it.name }.filter { it != tutorial && (tutorial.isBlank() || it.contains(tutorial, true)) }.take(6)
+        if (knownTutorials.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            knownTutorials.forEach { name -> FilterChip(false, { tutorial = name }, label = { Text(name) }) }
         }
 
         Text("Where", style = MaterialTheme.typography.labelLarge)
@@ -420,7 +381,7 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
         }
 
         Button(
-            enabled = !saving && !pastMidnight && course.isNotBlank() && amountPaise != null && amountPaise > 0 && commissionOk,
+            enabled = !saving && !pastMidnight && course.isNotBlank() && amountPaise != null && amountPaise > 0,
             onClick = {
                 saving = true
                 val e = (existing ?: EnrolmentEntity(id = Ids.new(), studentId = studentId, courseId = "", feeType = feeType,
@@ -430,12 +391,9 @@ fun EnrolScreen(vm: AppViewModel, snap: Snapshot, studentId: String, enrolmentId
                     startOn = startOn.toString(), status = status, autoAttendance = auto,
                     feesFrom = feesFrom?.takeIf { it.isAfter(startOn) }?.toString(),
                     endOn = if (status != "active") (existing?.endOn ?: today.toString()) else null,
-                    commissionShare = commissionValue?.toInt()?.takeIf { viaTutorial && !oneTime },
-                    commissionOncePaise = commissionValue?.takeIf { viaTutorial && oneTime },
-                    commissionKey = if (viaTutorial && oneTime) existing?.commissionKey ?: Ids.new() else null,
                 )
                 vm.saveEnrolment(e, course.trim(), times.toSortedMap().map { (d, t) -> TuitionRepository.SlotInput(d, t.start, t.end) },
-                    feeFrom.takeIf { feeChanged }, DateChanges(liveShifts, liveBreaks), tutorial.trim().takeIf { viaTutorial }, done)
+                    feeFrom.takeIf { feeChanged }, DateChanges(liveShifts, liveBreaks), tutorial.trim().ifBlank { null }, done)
             },
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(16.dp),

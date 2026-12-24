@@ -6,7 +6,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -102,16 +101,6 @@ class ScreenshotTest {
         compose.waitForIdle()
         compose.onNodeWithText("Sunday").assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_3c_week_end.png")
-        // FR-77: commission to pay, with the students behind it.
-        compose.onAllNodesWithText("Fees").onFirst().performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("Commission").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("Commission to pay").assertIsDisplayed()
-        compose.onNodeWithText("Bright Tutorials").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("Rohan Gupta").assertIsDisplayed()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_4b_commission.png")
         compose.onAllNodesWithText("Students").onFirst().performClick()
         compose.onAllNodesWithText("Aarav Mehta").onFirst().performClick()
         compose.waitForIdle()
@@ -140,11 +129,10 @@ class ScreenshotTest {
         }
         compose.onNodeWithText("  Add a break").performScrollTo()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_9b_changes.png")
-        // FR-76: a course that came through a tutorial.
-        compose.onNodeWithText("Came through a tutorial").performScrollTo()
-        compose.onAllNodes(isToggleable()).onFirst().performClick()
+        // FR-76: pick a tutorial used before.
+        compose.onNodeWithText("Bright Tutorials").performScrollTo().performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Added each time the student pays.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Enter the fee you get from the tutorial as the fee above.", useUnmergedTree = true).assertExists()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_9c_tutorial.png")
     }
 

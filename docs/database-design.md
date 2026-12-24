@@ -21,7 +21,6 @@ erDiagram
     enrolment ||--o{ course_break : "on break"
     enrolment ||--o{ fee_due : "charged by"
     tutorial |o--o{ enrolment : "sent by"
-    tutorial ||--o{ commission_payment : "is paid"
     student ||--o{ payment : pays
     course ||--o{ syllabus_topic : has
     enrolment ||--o{ topic_progress : tracks
@@ -71,24 +70,13 @@ erDiagram
 | fees_from | TEXT | Date; periods before it are not charged (BR-13). Null = from start_on. Schema 2 |
 
 | tutorial_id | TEXT | Tutorial the course came through (FR-76). Null = direct. No foreign key in SQLite, so adding it did not rebuild the table. Schema 6 |
-| commission_share | INTEGER | Share of each fee in hundredths of a percent, 2000 = 20% (BR-26). Schema 6 |
-| commission_once_paise | INTEGER | One-time commission (BR-27). Only one of the two is set. Schema 6 |
-| commission_key | TEXT | Copied to the new enrolment at a fee change or restart, so a one-time commission counts once. Schema 6 |
+| commission_share, commission_once_paise, commission_key | INTEGER, INTEGER, TEXT | Not used since 0.3.9 (commission removed). Old values are left as they are. Schema 6 |
 
 ### tutorial
 Tutorials that send students (FR-76). Schema 6. Column: name TEXT.
 
 ### commission_payment
-Money paid to a tutorial (FR-77). Schema 6. Commission owed is not stored; CommissionEngine works it out from the paid fees.
-
-| Column | Type | Notes |
-|---|---|---|
-| tutorial_id | TEXT | FK |
-| kind | TEXT | paid = the teacher paid the tutorial. kept = commission that had come up for a student who was then deleted (one row per month, still owed; note holds the name) |
-| on_date | TEXT | Date |
-| amount_paise | INTEGER | > 0 |
-| mode | TEXT | cash / upi / bank |
-| note | TEXT | |
+Not used since 0.3.9: never read or written. Rows saved by 0.3.4 to 0.3.8 stay. Kept, with the enrolment columns above, so the update needs no migration and no table is rebuilt. Schema 6.
 
 ### fee_shift
 Payment date shifts of a monthly course (BR-24). Schema 5.
@@ -168,7 +156,6 @@ syllabus_topic, topic_progress, enquiry, test_mark: added with a migration when 
 | student | Soft delete (Delete this student, FR-05): personal fields are cleared, the name is kept for receipts, all their enrolments are soft deleted. Snapshot.names keeps the names of deleted students for the payments list |
 | enrolment | Soft delete (Delete this course, FR-15) with its schedule_slot and class_session rows. Status "changed" = ended by a fee change (BR-18); its slots still show up to end_on |
 | fee_shift, course_break | Soft delete when removed in the course form or changed (a new row is added). At a fee change (BR-18) each row goes to the old or new enrolment; a break running on that date is kept on both |
-| commission_payment | Soft delete when the teacher removes a payment. Deleting a student adds "kept" rows for commission already come up |
 | others | Soft delete (is_deleted = 1); RESTRICT on all foreign keys |
 
 ## 4. Accounting and audit

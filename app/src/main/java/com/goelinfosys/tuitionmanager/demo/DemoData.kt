@@ -38,9 +38,8 @@ object DemoData {
                 startOn = today.minusMonths(2).withDayOfMonth(1).toString(),
                 placeLat = if (k.mode == "home") 26.85 + i * 0.01 else null, placeLng = if (k.mode == "home") 80.95 else null,
                 createdAt = now, updatedAt = now,
-                // FR-76: one student came through a tutorial that takes a share of each fee.
+                // FR-76: one student came through a tutorial.
                 tutorialId = if (i == kids.lastIndex) repo.tutorialByNameOrNew("Bright Tutorials").id else null,
-                commissionShare = if (i == kids.lastIndex) 2000 else null,
             )
             val start = LocalTime.parse(k.start)
             repo.saveEnrolment(e, k.days.map { SlotInput(it, start, start.plusMinutes(k.minutes)) })

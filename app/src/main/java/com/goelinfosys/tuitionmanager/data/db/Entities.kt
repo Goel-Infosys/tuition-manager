@@ -76,15 +76,13 @@ data class EnrolmentEntity(
     val isDeleted: Boolean = false,
     /** FR-76: the tutorial this course came through; null = direct. No foreign key, so the table need not be rebuilt. */
     @ColumnInfo(defaultValue = "NULL") val tutorialId: String? = null,
-    /** BR-26: the tutorial's share of each fee, in hundredths of a percent (2000 = 20%). */
+    /** Not used since 0.3.9, like the next two: kept so the update does not rebuild the table. */
     @ColumnInfo(defaultValue = "NULL") val commissionShare: Int? = null,
-    /** BR-27: a one-time commission instead of a share. */
     @ColumnInfo(defaultValue = "NULL") val commissionOncePaise: Long? = null,
-    /** BR-27: copied when a fee change or restart makes a new enrolment, so a one-time commission counts once. */
     @ColumnInfo(defaultValue = "NULL") val commissionKey: String? = null,
 )
 
-/** FR-76: a tutorial (tuition agency or centre) that sends students and takes a commission. */
+/** FR-76: a tutorial (tuition agency or centre) that sends students. Only its name is kept. */
 @Entity(tableName = "tutorial", indices = [Index("name")])
 data class TutorialEntity(
     @PrimaryKey val id: String,
@@ -94,10 +92,7 @@ data class TutorialEntity(
     val isDeleted: Boolean = false,
 )
 
-/**
- * FR-77: commission the teacher paid to a tutorial ([kind] "paid"). Kind "kept" is commission that had come up
- * for a student who was later deleted: it is still owed, but can no longer be worked out from their fees.
- */
+/** Not used since 0.3.9 and never written. Kept so nothing saved by 0.3.4 to 0.3.8 is lost. */
 @Entity(
     tableName = "commission_payment",
     foreignKeys = [ForeignKey(TutorialEntity::class, ["id"], ["tutorialId"], onDelete = ForeignKey.RESTRICT)],

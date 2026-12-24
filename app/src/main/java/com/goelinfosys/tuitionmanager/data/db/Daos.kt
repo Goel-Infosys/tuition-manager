@@ -183,18 +183,3 @@ interface TutorialDao {
     @Upsert
     suspend fun upsert(t: TutorialEntity)
 }
-
-@Dao
-interface CommissionPaymentDao {
-    @Query("SELECT * FROM commission_payment WHERE isDeleted = 0 ORDER BY onDate DESC, createdAt DESC")
-    fun all(): Flow<List<CommissionPaymentEntity>>
-
-    @Query("SELECT * FROM commission_payment WHERE isDeleted = 0")
-    suspend fun allNow(): List<CommissionPaymentEntity>
-
-    @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insert(p: CommissionPaymentEntity)
-
-    @Query("UPDATE commission_payment SET isDeleted = 1, updatedAt = :now WHERE id = :id")
-    suspend fun remove(id: String, now: String)
-}
