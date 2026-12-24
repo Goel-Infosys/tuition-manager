@@ -16,6 +16,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.goelinfosys.tuitionmanager.TuitionApp
@@ -24,6 +30,8 @@ import com.goelinfosys.tuitionmanager.data.settings.DarkMode
 import com.goelinfosys.tuitionmanager.data.settings.Palette
 import com.goelinfosys.tuitionmanager.data.repo.TuitionRepository
 import com.goelinfosys.tuitionmanager.demo.DemoData
+import com.goelinfosys.tuitionmanager.domain.fee.Charge
+import com.goelinfosys.tuitionmanager.feature.students.MonthFeeForm
 import com.goelinfosys.tuitionmanager.ui.AppViewModel
 import com.goelinfosys.tuitionmanager.ui.nav.AppNav
 import com.goelinfosys.tuitionmanager.ui.theme.TuitionTheme
@@ -227,10 +235,22 @@ class ScreenshotTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Change this month's fee"))
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/tutorial_4_months.png")
-        compose.onAllNodes(hasContentDescription("Change this month's fee")).onFirst().performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("Only this month changes. The usual fee is", substring = true, useUnmergedTree = true).assertExists()
-        compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/tutorial_5_month_fee.png")
+    }
+
+    /** What the pencil opens. Shown without its dialog, as the test tool never comes to rest with a text box in one. */
+    @Test fun monthFeeForm() {
+        val charge = Charge("e", "Java, from 1 Dec 2026 to 31 Dec 2026", java.time.LocalDate.parse("2026-12-01"), 300000, course = "Java",
+            detail = "From 1 Dec 2026 to 31 Dec 2026")
+        compose.setContent {
+            TuitionTheme(Palette.INDIGO, DarkMode.LIGHT) {
+                var amount by remember { mutableStateOf("3000") }
+                Surface { MonthFeeForm(charge, 300000, amount) { amount = it } }
+            }
+        }
+        compose.onNodeWithText("3000").performTextReplacement("12x50")
+        compose.onNodeWithText("1250").assertIsDisplayed()
+        compose.onNodeWithText("Only this month changes. The usual fee is", substring = true, useUnmergedTree = true).assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/tutorial_5_month_fee.png")
     }
 
     @Test fun indigoLight() = shoot(Palette.INDIGO, DarkMode.LIGHT, "indigo_light")
