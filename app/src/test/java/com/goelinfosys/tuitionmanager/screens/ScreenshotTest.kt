@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.goelinfosys.tuitionmanager.TuitionApp
 import com.goelinfosys.tuitionmanager.core.Dates
@@ -227,8 +228,12 @@ class ScreenshotTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Change this month's fee"))
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/tutorial_4_months.png")
+        // The amount is the first thing in the dialog, so without touch mode it takes the focus and its cursor
+        // blinks for ever, and the test never sees the screen come to rest. The clock is moved by hand too.
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
+        compose.mainClock.autoAdvance = false
         compose.onAllNodes(hasContentDescription("Change this month's fee")).onFirst().performClick()
-        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
         compose.onNodeWithText("Only this month changes. The usual fee is", substring = true, useUnmergedTree = true).assertExists()
         compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/tutorial_5_month_fee.png")
     }
