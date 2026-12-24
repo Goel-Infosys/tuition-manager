@@ -87,7 +87,7 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-66 | Update a phone from version 0.3.2 to 0.3.3 | DB-01 | All data kept, app opens | |
 | TC-67 | Course with a tutorial name, then a fee change, a stop and a restart; a direct student | FR-76 | Name stays on the running course; nothing shown for the direct student | Automated (database test in CI) |
 | TC-68 | Update a phone that has commission details saved by 0.3.8 | FR-76, DB-01 | Students, fees and payments unchanged; tutorial name still shown; no Commission tab | Automated (fees, in CI) + manual |
-| TC-71 | Update a phone from version 0.3.3 to 0.3.6 | DB-01 | All data kept, every course direct | Automated (schema 5 to 6, in CI) + manual |
+| TC-71 | Update a phone from version 0.3.3 to 0.3.6 | DB-01 | All data kept, every course direct | Automated (schema 5 to 7, in CI) + manual |
 | TC-72 | Monthly course from 15-11; look at the student page, Collect, Change fee it paid, Fees > Payments and the Fees collected report (screen, PDF, Excel) | BR-28 | Course name and "From 15 Nov 2026 to 14 Dec 2026" everywhere, no month name; nothing cut off in the PDF | Automated (engine) + manual |
 | TC-73 | Student page with a part payment, one payment for two fees, an advance and a cancelled receipt | BR-29 | One section "Fees and payments"; each payment under the fee it paid, advance on top, cancelled ones after tapping Show cancelled; the menu works from each payment | Automated (list) + manual |
 | TC-74 | Move a 20:00 class to 18:05 on the same day, then mark it Held | FR-20, BR-21 | One box at 6:05 PM with "Moved from 8:00 PM", on Home and Timetable; nothing at 8:00 PM; Held stays on that box | Automated |
@@ -98,6 +98,9 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-79 | One course on a break with a restart date, one without, one whose break is over | BR-30 | "On break, back 18 Jan"; "On break"; no note | Automated (engine) |
 | TC-80 | Change a course's days; add a course starting next week; change a fee from a later date | BR-18, BR-30 | Only the new days; "Starts" with the date; the class listed once | Automated (engine) |
 | TC-81 | On By date pick another day, switch to Every week and back; tap a class in Every week | FR-78 | The picked day is still selected; the student page opens | Manual |
+| TC-82 | New monthly course through a tutorial, fee 2,500; then a fee change to 3,000 | FR-79, BR-32 | First month filled in as 1,250 and can be typed over; later months 2,500, then 3,000 | Automated (engine, database) + manual |
+| TC-83 | Tutorial course with no fixed fee: two payments on one day, one later; a second course with a monthly fee | FR-79, BR-31 | Nothing due, no advance; each payment is its own paid fee; the monthly course is paid only by its own payments | Automated (engine, database, screenshot) |
+| TC-84 | Change a course from a fixed fee to no fixed fee and back | BR-18, BR-31 | Earlier fees stay; money received before does not pay the new fee | Automated (database) |
 | TC-46 | Full course in 3 parts from 12-01, stopped 20-02 | BR-19 | Parts 1 and 2 charged, part 3 not | Automated (engine) |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 

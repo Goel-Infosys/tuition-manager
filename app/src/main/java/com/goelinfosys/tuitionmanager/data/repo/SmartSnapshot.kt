@@ -1,7 +1,6 @@
 package com.goelinfosys.tuitionmanager.data.repo
 
 import com.goelinfosys.tuitionmanager.core.Dates
-import com.goelinfosys.tuitionmanager.domain.fee.PaymentIn
 import com.goelinfosys.tuitionmanager.domain.smart.Insight
 import com.goelinfosys.tuitionmanager.domain.smart.InsightKind
 import com.goelinfosys.tuitionmanager.domain.smart.MonthStats
@@ -19,7 +18,8 @@ data class EnrolDefaults(val feeType: String?, val billing: String?, val amountP
 
 fun Snapshot.enrolDefaults(): EnrolDefaults {
     val live = enrolments.filter { it.status == "active" }.ifEmpty { enrolments }
-    val type = Suggest.mostUsed(live.map { it.feeType })
+    // BR-31: "no fixed fee" is only for tutorial courses, so it is never the usual one.
+    val type = Suggest.mostUsed(live.map { it.feeType }.filter { it != "NOT_FIXED" })
     val sameType = live.filter { it.feeType == type }
     val minutes = slots.filter { it.validTo == null }
         .map { Duration.between(LocalTime.parse(it.startTime), LocalTime.parse(it.endTime)).toMinutes().toString() }
@@ -47,11 +47,8 @@ fun Snapshot.insights(today: LocalDate): List<Insight> = students.filter { it.st
         else "${st.name}: one fee unpaid and the next is due ${Dates.showShort(b.nextDue)}"
         out += Insight(st.id, InsightKind.DUES_BUILDING, text)
     }
-    val avg = Patterns.averageDaysLate(
-        chargesFor(st.id, today),
-        activePayments.filter { it.studentId == st.id }.map { PaymentIn(it.id, LocalDate.parse(it.paidOn), it.amountPaise, it.enrolmentId, it.forPeriod?.let(LocalDate::parse)) },
-        today,
-    )
+    val account = accountFor(st.id, today)
+    val avg = Patterns.averageDaysLate(account.charges, account.payments, today)
     if (Patterns.isLatePayer(avg)) out += Insight(st.id, InsightKind.LATE_PAYER, "${st.name} usually pays about ${Math.round(avg!!)} days late")
     val ids = enrolments.filter { it.studentId == st.id }.map { it.id }.toSet()
     Patterns.isOftenAbsent(sessions.filter { it.enrolmentId in ids }.map { LocalDate.parse(it.onDate) to it.status }, today)?.let { (a, n) ->

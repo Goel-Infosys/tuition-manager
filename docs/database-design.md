@@ -4,8 +4,8 @@
 |---|---|
 | Project | Tuition Manager (Android) |
 | Database | Room over SQLite, file tuition.db |
-| Version | 0.7 (schema version 6) |
-| Last updated | 22-12-2026 |
+| Version | 0.8 (schema version 7) |
+| Last updated | 24-12-2026 |
 
 Common columns on every table: `id` TEXT UUID primary key, `created_at` and `updated_at` TEXT (UTC ISO 8601), `is_deleted` INTEGER 0/1. Money is INTEGER paise. Dates are TEXT YYYY-MM-DD, times TEXT HH:MM (local).
 
@@ -71,6 +71,7 @@ erDiagram
 
 | tutorial_id | TEXT | Tutorial the course came through (FR-76). Null = direct. No foreign key in SQLite, so adding it did not rebuild the table. Schema 6 |
 | commission_share, commission_once_paise, commission_key | INTEGER, INTEGER, TEXT | Not used since 0.3.9 (commission removed). Old values are left as they are. Schema 6 |
+| first_month_paise | INTEGER | The teacher's fee for the first month of a monthly tutorial course (BR-32). Null = same as every month. Schema 7 |
 
 ### tutorial
 Tutorials that send students (FR-76). Schema 6. Column: name TEXT.

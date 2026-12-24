@@ -3,7 +3,8 @@ package com.goelinfosys.tuitionmanager.domain.fee
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-enum class FeeType { MONTHLY, FULL_COURSE, PER_CLASS }
+/** NOT_FIXED (BR-31): no fee is asked for; whatever is received is the fee. For courses that came through a tutorial. */
+enum class FeeType { MONTHLY, FULL_COURSE, PER_CLASS, NOT_FIXED }
 
 /** BR-08: prepaid = due at the start of the period; postpaid = due after the period. */
 enum class Billing { PREPAID, POSTPAID }
@@ -49,6 +50,20 @@ data class FeePlan(
     val shifts: List<DueShift> = emptyList(),
     /** BR-25: breaks, e.g. for final exams. */
     val breaks: List<CourseBreak> = emptyList(),
+    /** BR-32: the fee for the first month when a tutorial keeps part of it; null = the same as every month. */
+    val firstPaise: Long? = null,
+)
+
+/** BR-31: a student's fees and payments once the money for courses without a fixed fee is set apart. */
+data class Account(
+    /** Fees of courses with a fixed fee. */
+    val charges: List<Charge>,
+    /** One paid fee for each payment received for a course without a fixed fee. */
+    val received: List<Charge>,
+    /** Payments for [charges] and advance. */
+    val payments: List<PaymentIn>,
+    /** Payments that make up [received]. */
+    val receivedPayments: List<PaymentIn>,
 )
 
 /** A class that can be charged under a per class plan. */
@@ -121,6 +136,7 @@ object FeeEngine {
     fun charges(plan: FeePlan, classes: List<ClassMark>, upTo: LocalDate): List<Charge> {
         val end = plan.endOn?.let { minOf(it, upTo) } ?: upTo
         val all = when (plan.type) {
+            FeeType.NOT_FIXED -> emptyList()
             FeeType.MONTHLY -> monthly(plan, end)
             // BR-19: a full course stopped early does not charge the parts that start after the stop date.
             FeeType.FULL_COURSE -> fullCourse(plan).filter { c -> plan.endOn == null || !c.periodOn.isAfter(plan.endOn) }
@@ -139,6 +155,33 @@ object FeeEngine {
         }
         return plan.feesFrom?.let { from -> all.filter { !it.periodOn.isBefore(from) } } ?: all
     }
+
+    /**
+     * BR-31: a course without a fixed fee never has anything due. Each payment for it becomes a fee of the same
+     * amount, received that day. A payment belongs to such a course when it is marked for it, or when it is not
+     * marked and the student has no course with a fixed fee.
+     */
+    fun account(plans: List<FeePlan>, charges: List<Charge>, payments: List<PaymentIn>): Account {
+        val open = plans.filter { it.type == FeeType.NOT_FIXED }.sortedBy { it.startOn }
+        if (open.isEmpty()) return Account(charges, emptyList(), payments, emptyList())
+        val known = plans.map { it.enrolmentId }.toSet()
+        val onlyOpen = open.size == plans.size
+        val received = mutableListOf<Charge>()
+        val mine = mutableListOf<PaymentIn>()
+        val rest = mutableListOf<PaymentIn>()
+        // Same order as the ledger, so two payments on one day each meet their own fee.
+        for (p in payments.sortedWith(compareBy({ it.paidOn }, { it.id }))) {
+            val plan = open.firstOrNull { it.enrolmentId == p.forEnrolmentId }
+                ?: if (onlyOpen && p.forEnrolmentId !in known) open.lastOrNull { !it.startOn.isAfter(p.paidOn) } ?: open.first() else null
+            if (plan == null) { rest += p; continue }
+            received += fee(plan, "Received ${dateText(p.paidOn)}", p.paidOn, p.amountPaise, p.paidOn)
+            mine += p.copy(forEnrolmentId = plan.enrolmentId, forPeriod = p.paidOn)
+        }
+        return Account(charges, received, rest, mine)
+    }
+
+    /** The ledger of a whole account: nothing received for a course without a fixed fee is due or advance. */
+    fun ledger(a: Account, today: LocalDate): Ledger = ledger(a.charges + a.received, a.payments + a.receivedPayments, today)
 
     /** BR-28: a fee is named by its course and what it is for, never by a month name. */
     private fun fee(plan: FeePlan, detail: String, dueOn: LocalDate, amountPaise: Long, periodOn: LocalDate) = Charge(
@@ -167,7 +210,9 @@ object FeeEngine {
         fun part(from: LocalDate, until: LocalDate, agreed: Long?): PartMonth {
             val whole = ChronoUnit.DAYS.between(from, if (from == due) nextDue(due, day) else from.plusMonths(1))
             val days = minOf(ChronoUnit.DAYS.between(from, until), whole)
-            return PartMonth(from, until.minusDays(1), agreed ?: (Math.round(plan.amountPaise * days / (whole * 100.0)) * 100))
+            // BR-32: left-over days that are the first fee go by the first month's amount.
+            val month = plan.firstPaise?.takeIf { out.isEmpty() } ?: plan.amountPaise
+            return PartMonth(from, until.minusDays(1), agreed ?: (Math.round(month * days / (whole * 100.0)) * 100))
         }
         val breaks = plan.breaks.filter { it.backOn == null || it.backOn.isAfter(plan.startOn) }.sortedBy { it.from }
         val shifts = usedShifts(plan.shifts, breaks).filter { it.on.isAfter(plan.startOn) }.sortedBy { it.on }.toMutableList()
@@ -201,11 +246,13 @@ object FeeEngine {
         shifts.filter { s -> breaks.none { it.from.isBefore(s.on) && (it.covers(s.on) || it.backOn == s.on) } }
 
     private fun monthly(plan: FeePlan, end: LocalDate): List<Charge> = periods(plan, end).first
-        // Left-over days the teacher set to nothing are not a fee.
-        .filter { it.part == null || it.part.amountPaise > 0 }
-        .map { p ->
+        // BR-32: the first month has its own amount.
+        .mapIndexed { i, p -> p to (p.part?.amountPaise ?: plan.firstPaise?.takeIf { i == 0 } ?: plan.amountPaise) }
+        // Left-over days, or a first month, that the teacher set to nothing are not a fee.
+        .filter { (_, amount) -> amount > 0 }
+        .map { (p, amount) ->
             val days = if (p.from == p.to) "For ${dateText(p.from)}" else "From ${dateText(p.from)} to ${dateText(p.to)}"
-            fee(plan, days, p.payOn, p.part?.amountPaise ?: plan.amountPaise, p.from)
+            fee(plan, days, p.payOn, amount, p.from)
         }
 
     private fun monthName(d: LocalDate) = d.month.name.lowercase().replaceFirstChar { it.uppercase() }.take(3)
@@ -259,6 +306,9 @@ object FeeEngine {
         val day = payDay(plan.copy(shifts = stay, breaks = plan.breaks.filter { !it.from.isAfter(from) }), maxOf(from, stay.lastOrNull()?.on ?: from))
         return Triple(DateChanges(stay, stayBreaks), DateChanges(go, goBreaks), day)
     }
+
+    /** BR-32: the usual deal: the tutorial keeps half of the first month. Whole rupees. */
+    fun usualFirstMonth(amountPaise: Long): Long = Math.round(amountPaise / 200.0) * 100
 
     private fun fullCourse(plan: FeePlan): List<Charge> {
         val parts = plan.instalments.coerceAtLeast(1)
@@ -337,7 +387,7 @@ object FeeEngine {
      * charge for absence) applies from a date forward. Full course changes apply to the whole course.
      */
     fun feeTermsChanged(old: FeePlan, new: FeePlan): Boolean =
-        old.type != FeeType.FULL_COURSE && (
+        old.type != FeeType.FULL_COURSE && !(old.type == FeeType.NOT_FIXED && new.type == FeeType.NOT_FIXED) && (
             old.amountPaise != new.amountPaise || old.type != new.type || old.billing != new.billing ||
                 old.dueDay != new.dueDay || old.chargeAbsent != new.chargeAbsent
             )

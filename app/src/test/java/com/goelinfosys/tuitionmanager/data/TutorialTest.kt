@@ -107,4 +107,44 @@ class TutorialTest {
             assertEquals(500000, snap.ledgerFor("s", today).duePaise)
         } finally { updated.close() }
     }
+
+    /** BR-31: from a fixed fee to none and back; earlier fees and payments stay as they were. */
+    @Test fun noFixedFeeAsksForNothing() = runBlocking {
+        val t = repo.tutorialByNameOrNew("Bright Tutorials")
+        val e = course("Test Student") { it.copy(tutorialId = t.id) }
+        repo.recordPayment(e.studentId, 250000, "cash", LocalDate.parse("2026-11-01"), "")
+        repo.changeFee(e, e.copy(feeType = "NOT_FIXED", amountPaise = 0), emptyList(), LocalDate.parse("2026-12-01"))
+        val open = repo.snapshotNow().notFixedCourses(e.studentId).single()
+        assertEquals("NOT_FIXED", open.feeType)
+        assertEquals(0, repo.snapshotNow().ledgerFor(e.studentId, today).duePaise)
+        repo.recordPayment(e.studentId, 180000, "upi", today, "", open.id, today)
+        var ledger = repo.snapshotNow().ledgerFor(e.studentId, today)
+        assertEquals(0, ledger.duePaise)
+        assertEquals(0, ledger.advancePaise)
+        assertEquals(430000, ledger.totalPaidPaise)
+        // A fixed fee from the new year: money received before does not pay it.
+        val fixed = open.copy(feeType = "MONTHLY", amountPaise = 200000)
+        repo.changeFee(open, fixed, emptyList(), LocalDate.parse("2027-01-01"))
+        ledger = repo.snapshotNow().ledgerFor(e.studentId, LocalDate.parse("2027-01-02"))
+        assertEquals(200000, ledger.duePaise)
+    }
+
+    /** BR-31: a student with only such a course needs no choice; the payment sheet shows the course. */
+    @Test fun unmarkedPaymentGoesToTheOnlyCourse() = runBlocking {
+        val e = course("Test Student") { it.copy(feeType = "NOT_FIXED", amountPaise = 0) }
+        val snap = repo.snapshotNow()
+        val preview = snap.previewCovers(e.studentId, 90000, today, null, null, today).single()
+        assertEquals(90000, preview.second)
+        assertEquals("Received 22 Dec 2026", preview.first.detail)
+        assertEquals(false, snap.hasFixedFee(e.studentId))
+    }
+
+    /** BR-32: half for the first month, the full fee after it, also once the fee changes. */
+    @Test fun firstMonthKeepsItsOwnFee() = runBlocking {
+        val e = course("Test Student") { it.copy(firstMonthPaise = 125000) }
+        fun fees(on: LocalDate) = runBlocking { repo.snapshotNow().ledgerFor(e.studentId, on).charges.filter { !it.charge.dueOn.isAfter(on) }.map { it.charge.amountPaise } }
+        assertEquals(listOf(125000L, 250000L), fees(today))
+        repo.changeFee(e, e.copy(amountPaise = 300000), emptyList(), LocalDate.parse("2027-01-01"))
+        assertEquals(listOf(125000L, 250000L, 300000L), fees(LocalDate.parse("2027-01-05")))
+    }
 }

@@ -54,7 +54,7 @@ flowchart LR
 | Compose screens | All UI, themes, animations |
 | ViewModels | Screen state |
 | Repositories | Students, courses, enrolments, schedules, classes, payments, enquiries |
-| FeeEngine | Works out what is due per enrolment for all three fee types (BR-03, BR-06, BR-07). Pure Kotlin, fully unit tested |
+| FeeEngine | Works out what is due per enrolment for all three fee types (BR-03, BR-06, BR-07), and for courses with no fixed fee (BR-31). Pure Kotlin, fully unit tested |
 | ScheduleEngine | Builds today's and the week's classes from schedules; clash check (FR-12); the regular week (FR-78, BR-30) |
 | BackupManager | Writes and restores a single backup file (database plus settings), daily auto backup, keeps last 7 |
 | ReportWriter | PDF and CSV for RP-01 to RP-04 (not built yet) |

@@ -13,6 +13,7 @@ import com.goelinfosys.tuitionmanager.data.db.PaymentEntity
 import com.goelinfosys.tuitionmanager.data.db.ScheduleSlotEntity
 import com.goelinfosys.tuitionmanager.data.db.StudentEntity
 import com.goelinfosys.tuitionmanager.data.db.TutorialEntity
+import com.goelinfosys.tuitionmanager.domain.fee.Account
 import com.goelinfosys.tuitionmanager.domain.fee.Billing
 import com.goelinfosys.tuitionmanager.domain.fee.Charge
 import com.goelinfosys.tuitionmanager.domain.fee.ClassMark
@@ -105,6 +106,7 @@ data class Snapshot(
         feesFrom = e.feesFrom?.let(LocalDate::parse),
         shifts = shiftsOf(e.id),
         breaks = breaksOf(e.id),
+        firstPaise = e.firstMonthPaise,
     )
 
     private val classMarks by lazy {
@@ -119,16 +121,27 @@ data class Snapshot(
         }
     }
 
+    /** BR-31: a student's fees and payments up to [paidUpTo], with [extra] as one more payment. */
+    fun accountFor(studentId: String, today: LocalDate, paidUpTo: LocalDate? = null, extra: PaymentIn? = null): Account = FeeEngine.account(
+        enrolments.filter { it.studentId == studentId }.map(::planOf),
+        chargesFor(studentId, today),
+        activePayments.filter { it.studentId == studentId && (paidUpTo == null || !LocalDate.parse(it.paidOn).isAfter(paidUpTo)) }
+            .map { PaymentIn(it.id, LocalDate.parse(it.paidOn), it.amountPaise, it.enrolmentId, it.forPeriod?.let(LocalDate::parse)) } +
+            listOfNotNull(extra),
+    )
+
+    /** BR-31: a student's courses without a fixed fee, the running one first. Stopped ones stay, as a tutorial can pay late. */
+    fun notFixedCourses(studentId: String): List<EnrolmentEntity> =
+        enrolments.filter { it.studentId == studentId && it.feeType == "NOT_FIXED" && it.status != "changed" }
+            .sortedWith(compareBy<EnrolmentEntity> { it.status != "active" }.thenByDescending { it.startOn })
+
+    fun hasFixedFee(studentId: String): Boolean = enrolments.any { it.studentId == studentId && it.feeType != "NOT_FIXED" }
+
     /** [today] is the day the ledger is for; with [paidUpTo], later payments are left out (F12, past months). */
     fun ledgerFor(studentId: String, today: LocalDate, paidUpTo: LocalDate? = null): Ledger =
         ledgerCache.getOrPut(Triple(studentId, today, paidUpTo)) { ledgerUncached(studentId, today, paidUpTo) }
 
-    private fun ledgerUncached(studentId: String, today: LocalDate, paidUpTo: LocalDate?): Ledger = FeeEngine.ledger(
-        chargesFor(studentId, today),
-        activePayments.filter { it.studentId == studentId && (paidUpTo == null || !LocalDate.parse(it.paidOn).isAfter(paidUpTo)) }
-            .map { PaymentIn(it.id, LocalDate.parse(it.paidOn), it.amountPaise, it.enrolmentId, it.forPeriod?.let(LocalDate::parse)) },
-        today,
-    )
+    private fun ledgerUncached(studentId: String, today: LocalDate, paidUpTo: LocalDate?): Ledger = FeeEngine.ledger(accountFor(studentId, today, paidUpTo), today)
 
     /**
      * BR-20: what a new payment would pay, before it is saved, so the teacher sees it on the payment sheet.
@@ -138,9 +151,7 @@ data class Snapshot(
         studentId: String, amountPaise: Long, paidOn: LocalDate, forEnrolmentId: String?, forPeriod: LocalDate?, today: LocalDate,
     ): List<Pair<Charge, Long>> {
         val probe = PaymentIn("\u0000new", paidOn, amountPaise, forEnrolmentId, forPeriod)
-        val existing = activePayments.filter { it.studentId == studentId }
-            .map { PaymentIn(it.id, LocalDate.parse(it.paidOn), it.amountPaise, it.enrolmentId, it.forPeriod?.let(LocalDate::parse)) }
-        return FeeEngine.ledger(chargesFor(studentId, today), existing + probe, today).charges
+        return FeeEngine.ledger(accountFor(studentId, today, extra = probe), today).charges
             .mapNotNull { c -> c.paidBy.firstOrNull { it.paymentId == probe.id }?.let { c.charge to it.amountPaise } }
     }
 
@@ -312,7 +323,7 @@ class TuitionRepository(private val db: AppDatabase) {
             val now = Dates.nowUtc()
             val start = FeeEngine.restartOn(old.endOn?.let(LocalDate::parse), LocalDate.parse(edited.startOn), Dates.today())
             val fresh = edited.copy(
-                id = Ids.new(), status = "active", startOn = start.toString(), endOn = null, feesFrom = null,
+                id = Ids.new(), status = "active", startOn = start.toString(), endOn = null, feesFrom = null, firstMonthPaise = null,
                 createdAt = now, updatedAt = now,
             )
             // Shifts and breaks from before it stopped belong to the old course.
@@ -335,7 +346,9 @@ class TuitionRepository(private val db: AppDatabase) {
         if (!from.isAfter(LocalDate.parse(old.startOn))) { saveEnrolment(edited, slots, changes); return@withTransaction }
         val now = Dates.nowUtc()
         val newId = Ids.new()
-        db.enrolments().upsert(old.copy(status = "changed", endOn = from.minusDays(1).toString(), updatedAt = now))
+        // BR-32: the first month stays with the old fee.
+        db.enrolments().upsert(old.copy(status = "changed", endOn = from.minusDays(1).toString(),
+            firstMonthPaise = if (old.feeType == "MONTHLY" && edited.feeType == "MONTHLY") edited.firstMonthPaise else old.firstMonthPaise, updatedAt = now))
         db.slots().closeAll(old.id, from.minusDays(1).toString(), now)
         // BR-24, BR-25: earlier shifts and breaks stay with the old fee; the new one goes on with the day they set.
         val (stay, go, payDay) = FeeEngine.splitChanges(snapshotNow().planOf(old), changes, from)
@@ -347,7 +360,7 @@ class TuitionRepository(private val db: AppDatabase) {
         }
         val fresh = edited.copy(
             id = newId, status = "active", startOn = from.toString(), endOn = null, dueDay = keepDay,
-            feesFrom = old.feesFrom?.takeIf { LocalDate.parse(it).isAfter(from) },
+            feesFrom = old.feesFrom?.takeIf { LocalDate.parse(it).isAfter(from) }, firstMonthPaise = null,
             createdAt = now, updatedAt = now,
         )
         saveEnrolment(fresh, slots, go)

@@ -60,4 +60,14 @@
     <string name="held">Held</string>
     <string name="absent">Absent</string>
     <string name="no_class">No class</string>
+    <string name="tutorial_label">Tutorial, if any</string>
+    <string name="tutorial_fixed_fee">The tutorial pays a fixed fee</string>
+    <string name="tutorial_fixed_fee_on">Turn off if the amount is different each time.</string>
+    <string name="tutorial_fixed_fee_off">No fee is asked for. Enter each amount when the tutorial pays.</string>
+    <string name="first_month_fee">Fee you get for the first month (₹)</string>
+    <string name="first_month_hint">Usually half. Leave empty if you get the full fee.</string>
+    <string name="no_fixed_fee">No fixed fee</string>
+    <string name="received_so_far">Received so far</string>
+    <string name="paid_for_course">For %1$s</string>
+    <string name="paid_for_course_change">For %1$s\nTap to change</string>
 </resources>
