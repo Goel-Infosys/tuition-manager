@@ -107,7 +107,9 @@ Home shows today's classes in time order. Under each class tap **Held**, **Absen
 
 **Class history:** each student's page shows the date of every class held, month by month, with attendance in %. Tap a month to see each class with its time, and the ones marked absent or no class. The last 6 months show first; tap **Show all** for the rest.
 
-Timetable shows the week. Tap a day to see and mark its classes. Use the arrows to move between weeks.
+**Regular week:** on the Timetable, tap **Every week** to see all seven days together with the usual classes of each day. A class moved, missed or added for one date does not change this list. A student on a break stays in the list in grey with "On break". Tap a class to open the student; to change the days or times, open their course. Tap **By date** to go back.
+
+**By date** shows one week. Tap a day to see and mark its classes. Use the arrows to move between weeks.
 
 ### Automatic attendance
 For classes at a student's home, the app can mark the class for you.

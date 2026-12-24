@@ -13,6 +13,7 @@
 | Version | Date | Changes | By |
 |---|---|---|---|
 | 0.1 | 19-12-2026 | First draft from the first request. Decided: v1 is single user, offline | Ankur / Claude |
+| 0.22 | 22-12-2026 | Ankur: the app should also show the general schedule for all seven days. Timetable has a second view, "Every week", with the regular classes of all seven days (FR-78, BR-30) | Ankur / Claude |
 | 0.21 | 22-12-2026 | Ankur: a class moved to another time or date is the same box at its new place, with "Moved from" and the old time; nothing stays on the old time or day (BR-21). The student page shows the date of every class held, under its month, and a month opens to show times (FR-22) | Ankur / Claude |
 | 0.20 | 22-12-2026 | Ankur: a fee is shown as the course name and the days it covers, "From 15 Nov 2026 to 14 Dec 2026", instead of the month name (BR-28). Cancelling a receipt no longer asks for a reason (FR-35, BR-02). Fee details and Payments on the student page are one list (BR-29) | Ankur / Claude |
 | 0.19 | 22-12-2026 | Ankur: some tuitions come through a tutorial that takes a commission. A course can be linked to a tutorial with a share of each fee or a one-time amount, and the app tracks what is owed and paid (FR-76, FR-77, BR-26, BR-27, open question 13) | Ankur / Claude |
@@ -102,6 +103,7 @@ Priority: M = must have, S = should have, C = could have
 | FR-12 | Warn when a new schedule clashes with another student's class | M |
 | FR-13 | Mark syllabus topics completed per student, with a short note of what was taught | S |
 | FR-14 | Weekly timetable view of all classes | M |
+| FR-78 | Regular week: all seven days in one list, Monday to Sunday, with the student, course, start and end time of each regular class. Opened with "Every week" at the top of Timetable; "By date" goes back to the date view. A day without classes says so, today is outlined, and a tap on a class opens the student | M |
 
 ### 3.3 Attendance
 
@@ -192,6 +194,7 @@ Priority: M = must have, S = should have, C = could have
 | BR-27 | One-time commission comes up in full with the first fee the student pays, once. A later fee change (BR-18) or restart (BR-17) of the course does not add it again. If a student is deleted, commission already come up stays owed under their name | Rs. 1,000 one time, first fee paid 04-10: Rs. 1,000 owed from 04-10 |
 | BR-29 | On the student page fees and payments are one list. Under each fee are the payments that paid it, with date, mode and a menu (change fee it paid, correct, cancel). A payment that paid several fees shows under each with its part ("₹2,500 of ₹5,000"); money no fee has used yet is at the top as Advance; cancelled receipts are behind "Show cancelled". No payment is ever left out | ₹6,000 paid for two fees of ₹2,500: "₹2,500 of ₹6,000" under both, Advance ₹1,000 |
 | BR-28 | A fee is named by its course and, on the next line, the first and last day it covers; a month name is not used. The days follow the student's own fee dates, and a part month after a payment date shift (BR-24) or before a break (BR-25) shows its real days. A per class fee shows the class date, a full course fee shows the part. In reports it is one line | Computer science, started 15-11: "From 15 Nov 2026 to 14 Dec 2026". Break from 25-12: "From 15 Dec 2026 to 24 Dec 2026" |
+| BR-30 | The regular week shows the class days as set in the course, not what happened on one date: extra, moved, held, absent and called off classes do not change it. A student on a break stays in their place, greyed, with "On break" and the restart date if known. A course not started yet shows "Starts" and the date. Students who left or completed are not listed. A fee change from a later date does not list the class twice | Mon 5 PM moved to Tue 6 PM for one week: the regular week still says Monday 5 PM |
 | BR-20 | When collecting, the teacher can choose which fee the payment is for ("Paid for"); it starts on the oldest unpaid fee. A chosen payment pays that fee, then the next fees of the same course; anything left joins the oldest-first rule. The choice can be changed later from the payment ("Paid for"); amount and date do not change. Each fee lists the date it was paid, and each payment lists the fees it paid | Joined 06-08, Aug settled outside the app. Payment of 14-09 marked for Sep pays Sep; Aug stays due until recorded |
 | BR-19 | A full course stopped early (left, completed or student left) does not charge parts that start after the stop date. Parts already due stay due (decided by Ankur 21-12-2026) | 3 parts from 12-01, stopped 20-02: parts 1 and 2 charged, part 3 not |
 | BR-05 | A student can be in more than one course at the same time | Tally and MS Office together |

@@ -29,6 +29,7 @@ import com.goelinfosys.tuitionmanager.domain.schedule.DayClass
 import com.goelinfosys.tuitionmanager.domain.schedule.MarkedSession
 import com.goelinfosys.tuitionmanager.domain.schedule.ScheduleEngine
 import com.goelinfosys.tuitionmanager.domain.schedule.Slot
+import com.goelinfosys.tuitionmanager.domain.schedule.WeeklyClass
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.time.LocalDate
@@ -155,6 +156,19 @@ data class Snapshot(
                 LocalDate.parse(it.validFrom), to)
         }.flatMap { ScheduleEngine.outsideBreaks(it, breaksOf(it.enrolmentId)) }
     }
+
+    /** FR-78: the regular week of running courses, Monday (1) to Sunday (7), as it stands on [today]. */
+    fun regularWeek(today: LocalDate): Map<Int, List<WeeklyClass>> = ScheduleEngine.regularWeek(
+        today,
+        slots.mapNotNull {
+            // A course whose fee changes on a later date runs under the old enrolment until then (BR-18).
+            val e = enrolmentById[it.enrolmentId]?.takeIf { e -> e.status == "active" || e.status == "changed" } ?: return@mapNotNull null
+            val end = if (e.status == "active") null else (e.endOn?.let(LocalDate::parse) ?: return@mapNotNull null)
+            Slot(it.id, it.enrolmentId, it.weekday, LocalTime.parse(it.startTime), LocalTime.parse(it.endTime),
+                LocalDate.parse(it.validFrom), listOfNotNull(it.validTo?.let(LocalDate::parse), end).minOrNull())
+        },
+        breaksByEnrolment,
+    ) { id -> enrolmentById[id]?.let { it.studentId + "/" + it.courseId } ?: id }
 
     private val marked by lazy {
         ScheduleEngine.linkMoves(sessions.map { it.toMarked() })

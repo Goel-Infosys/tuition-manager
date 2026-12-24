@@ -44,7 +44,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.goelinfosys.tuitionmanager.data.repo.Snapshot
 import com.goelinfosys.tuitionmanager.data.settings.Settings
-import com.goelinfosys.tuitionmanager.feature.classes.TimetableScreen
+import com.goelinfosys.tuitionmanager.feature.classes.TimetableTab
 import com.goelinfosys.tuitionmanager.feature.fees.FeesScreen
 import com.goelinfosys.tuitionmanager.feature.home.HomeScreen
 import com.goelinfosys.tuitionmanager.feature.settings.SettingsScreen
@@ -145,7 +145,7 @@ fun AppNav(vm: AppViewModel, snap: Snapshot, settings: Settings) {
         ) {
             composable("home") { HomeScreen(vm, snap, settings, padding, openStudent = { nav.navigate("student/$it") }, openFees = { openDues() }, openSummary = { nav.navigate("summary") }) }
             composable("students") { StudentsScreen(snap, padding) { nav.navigate("student/$it") } }
-            composable("timetable") { TimetableScreen(vm, snap, padding) { nav.navigate("student/$it") } }
+            composable("timetable") { TimetableTab(vm, snap, padding) { nav.navigate("student/$it") } }
             composable("fees") { FeesScreen(vm, snap, padding) { nav.navigate("student/$it") } }
             composable("summary") { com.goelinfosys.tuitionmanager.feature.summary.SummaryScreen(snap, padding, openReports = { nav.navigate("reports") }) }
             composable("settings") { SettingsScreen(vm, settings, padding, openReports = { nav.navigate("reports") }) }

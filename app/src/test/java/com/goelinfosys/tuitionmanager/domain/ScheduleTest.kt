@@ -1,5 +1,6 @@
 package com.goelinfosys.tuitionmanager.domain
 
+import com.goelinfosys.tuitionmanager.domain.fee.CourseBreak
 import com.goelinfosys.tuitionmanager.domain.schedule.AutoAttendance
 import com.goelinfosys.tuitionmanager.domain.schedule.AutoCandidate
 import com.goelinfosys.tuitionmanager.domain.schedule.Fix
@@ -183,5 +184,54 @@ class ScheduleTest {
         assertEquals(listOf(1, 1, 1, 1), days())
         assertEquals(listOf(1, 0, 0, 1), days(com.goelinfosys.tuitionmanager.domain.fee.CourseBreak(from, LocalDate.parse("2027-03-08"))))
         assertEquals(listOf(1, 0, 0, 0), days(com.goelinfosys.tuitionmanager.domain.fee.CourseBreak(from)))
+    }
+
+    private fun week(slots: List<Slot>, breaks: Map<String, List<CourseBreak>> = emptyMap(), key: (String) -> String = { it }) =
+        ScheduleEngine.regularWeek(mon, slots, breaks, key)
+
+    @Test fun `regular week lists all seven days in time order`() {
+        val w = week(listOf(slot("s1", "riya", 1, "17:00", "18:00"), slot("s2", "aman", 1, "09:00", "10:00"), slot("s3", "riya", 7, "11:00", "12:00")))
+        assertEquals((1..7).toList(), w.keys.toList())
+        assertEquals(listOf("aman", "riya"), w.getValue(1).map { it.enrolmentId })
+        assertEquals(listOf("riya"), w.getValue(7).map { it.enrolmentId })
+        assertTrue((2..6).all { w.getValue(it).isEmpty() })
+        assertTrue(w.getValue(1).all { it.from == null && it.until == null && !it.onBreak })
+    }
+
+    @Test fun `regular week leaves out replaced days and dates the coming and ending ones`() {
+        val w = week(listOf(
+            slot("old", "riya", 1, "16:00", "17:00").copy(validTo = mon.minusDays(1)),
+            slot("now", "riya", 1, "17:00", "18:00"),
+            slot("new", "aman", 2, "16:00", "17:00").copy(validFrom = mon.plusDays(8)),
+            slot("end", "kabir", 3, "16:00", "17:00").copy(validTo = mon.plusDays(9)),
+        ))
+        assertEquals(listOf(t("17:00")), w.getValue(1).map { it.start })
+        assertEquals(mon.plusDays(8), w.getValue(2).single().from)
+        assertEquals(mon.plusDays(9), w.getValue(3).single().until)
+    }
+
+    @Test fun `regular week keeps a course on a break and says when it is back`() {
+        val slots = listOf(slot("s1", "riya", 1, "17:00", "18:00"), slot("s2", "aman", 2, "17:00", "18:00"), slot("s3", "kabir", 3, "17:00", "18:00"))
+        val w = week(slots, mapOf(
+            "riya" to listOf(CourseBreak(mon.minusDays(7), mon.plusDays(7))),
+            "aman" to listOf(CourseBreak(mon)),
+            "kabir" to listOf(CourseBreak(mon.minusDays(14), mon), CourseBreak(mon.plusDays(1))), // back today, next one not begun
+        ))
+        assertTrue(w.getValue(1).single().onBreak)
+        assertEquals(mon.plusDays(7), w.getValue(1).single().backOn)
+        assertTrue(w.getValue(2).single().onBreak)
+        assertEquals(null, w.getValue(2).single().backOn)
+        assertTrue(!w.getValue(3).single().onBreak)
+    }
+
+    @Test fun `regular week shows a class once when only its fee changes later`() {
+        val slots = listOf(
+            slot("s1", "old", 1, "17:00", "18:00").copy(validTo = mon.plusDays(20)),
+            slot("s2", "new", 1, "17:00", "18:00").copy(validFrom = mon.plusDays(21)),
+        )
+        val c = week(slots, key = { "riya/python" }).getValue(1).single()
+        assertEquals("old", c.enrolmentId)
+        assertEquals(null, c.from)
+        assertEquals(null, c.until)
     }
 }

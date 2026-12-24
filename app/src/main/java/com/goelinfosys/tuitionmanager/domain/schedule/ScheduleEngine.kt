@@ -46,6 +46,21 @@ data class MarkedSession(
     val hidden: Boolean = false,
 )
 
+/**
+ * A class in the regular week: the same every week, whatever happened on one date.
+ * [from] is set when it has not started yet, [until] when its last day is known, [onBreak] during a break (BR-25).
+ */
+data class WeeklyClass(
+    val enrolmentId: String,
+    val weekday: Int, // 1 = Monday ... 7 = Sunday
+    val start: LocalTime,
+    val end: LocalTime,
+    val from: LocalDate? = null,
+    val until: LocalDate? = null,
+    val onBreak: Boolean = false,
+    val backOn: LocalDate? = null,
+)
+
 object ScheduleEngine {
     /** D15/D16: a stored extra or moved class that has not happened yet. */
     const val PLANNED = "planned"
@@ -154,6 +169,31 @@ object ScheduleEngine {
             DayClass(it.enrolmentId, day, it.start, it.end, it.id, it.status.takeIf { s -> s != PLANNED }, it.isExtra, it.movedFrom)
         }
         return (planned + others).sortedBy { it.start }
+    }
+
+    /**
+     * FR-78: the regular week as it stands on [today], by weekday (1 to 7, always all seven) in time order.
+     * Extra, moved and marked classes are of one date only, so they play no part. Class days already
+     * replaced are left out. [slots] are the class days before breaks are taken out: a course on a break
+     * keeps its place and is flagged. [courseKey] is the same for two enrolments of one student's course,
+     * so a fee change from a later date (BR-18) does not list the class twice.
+     */
+    fun regularWeek(
+        today: LocalDate, slots: List<Slot>, breaks: Map<String, List<CourseBreak>>, courseKey: (String) -> String,
+    ): Map<Int, List<WeeklyClass>> {
+        val rows = slots.filter { it.validTo == null || (!it.validTo.isBefore(today) && !it.validTo.isBefore(it.validFrom)) }
+            .groupBy { listOf(courseKey(it.enrolmentId), it.weekday, it.start, it.end) }.values
+            .map { same ->
+                val s = same.minBy { it.validFrom }
+                val pause = breaks[s.enrolmentId].orEmpty().firstOrNull { it.covers(today) }
+                WeeklyClass(
+                    s.enrolmentId, s.weekday, s.start, s.end,
+                    from = s.validFrom.takeIf { it.isAfter(today) },
+                    until = if (same.any { it.validTo == null }) null else same.maxOf { it.validTo!! },
+                    onBreak = pause != null, backOn = pause?.backOn,
+                )
+            }
+        return (1..7).associateWith { d -> rows.filter { it.weekday == d }.sortedWith(compareBy({ it.start }, { it.end })) }
     }
 
     /** BR-23: how long after a class ends its fee reminder stays, so the fee can be taken on the way out. */

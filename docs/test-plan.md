@@ -96,6 +96,10 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-75 | Move a class twice, including one moved twice before v0.3.7, then Undo move | FR-20, BR-21 | One box naming the first time; Undo move puts it back there | Automated |
 | TC-76 | Undo a move after the class was marked | BR-21 | The mark is undone first, then Undo move shows, so the class is never there twice | Automated |
 | TC-77 | Open a student with classes held in several months | FR-22 | Every held date shows under its month; a tap on the month lists times, absent and no class | Automated + manual |
+| TC-78 | Classes on some days, two on the same day; open Timetable, Every week | FR-78, BR-30 | All seven days Monday to Sunday, classes in time order, days without classes say "No classes" | Automated (engine, screenshot) |
+| TC-79 | One course on a break with a restart date, one without, one whose break is over | BR-30 | "On break, back 18 Jan"; "On break"; no note | Automated (engine) |
+| TC-80 | Change a course's days; add a course starting next week; change a fee from a later date | BR-18, BR-30 | Only the new days; "Starts" with the date; the class listed once | Automated (engine) |
+| TC-81 | On By date pick another day, switch to Every week and back; tap a class in Every week | FR-78 | The picked day is still selected; the student page opens | Manual |
 | TC-46 | Full course in 3 parts from 12-01, stopped 20-02 | BR-19 | Parts 1 and 2 charged, part 3 not | Automated (engine) |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 

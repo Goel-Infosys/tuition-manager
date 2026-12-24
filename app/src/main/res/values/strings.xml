@@ -36,6 +36,16 @@
     <string name="payment_change_fee">Change fee it paid</string>
     <string name="payment_correct">Correct amount or date</string>
     <string name="payment_cancel">Cancel receipt</string>
+    <string name="timetable_by_date">By date</string>
+    <string name="timetable_every_week">Every week</string>
+    <string name="week_today">Today</string>
+    <string name="week_free">No classes</string>
+    <string name="week_on_break">On break</string>
+    <string name="week_on_break_until">On break, back %1$s</string>
+    <string name="week_from">Starts %1$s</string>
+    <string name="week_until">Until %1$s</string>
+    <string name="week_empty_title">No weekly classes yet</string>
+    <string name="week_empty_hint">Add a course to a student with its days and times, and it shows here.</string>
     <string name="moved_from">Moved from %1$s</string>
     <string name="undo_move">Undo move</string>
     <string name="class_history">Class history</string>
