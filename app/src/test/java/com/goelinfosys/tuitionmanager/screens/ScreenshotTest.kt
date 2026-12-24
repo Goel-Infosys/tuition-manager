@@ -233,7 +233,8 @@ class ScreenshotTest {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         compose.mainClock.autoAdvance = false
         compose.onAllNodes(hasContentDescription("Change this month's fee")).onFirst().performClick()
-        compose.mainClock.advanceTimeBy(1000)
+        // The dialog opens in its own window, which needs a few rounds to appear.
+        repeat(5) { compose.mainClock.advanceTimeBy(200); compose.waitForIdle() }
         compose.onNodeWithText("Only this month changes. The usual fee is", substring = true, useUnmergedTree = true).assertExists()
         compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/tutorial_5_month_fee.png")
     }
