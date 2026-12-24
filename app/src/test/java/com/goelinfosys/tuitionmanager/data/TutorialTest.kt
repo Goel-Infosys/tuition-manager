@@ -8,8 +8,6 @@ import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.data.db.AppDatabase
 import com.goelinfosys.tuitionmanager.data.db.EnrolmentEntity
 import com.goelinfosys.tuitionmanager.data.repo.TuitionRepository
-import com.goelinfosys.tuitionmanager.data.repo.commissionIn
-import com.goelinfosys.tuitionmanager.data.repo.tutorialAccounts
 import com.goelinfosys.tuitionmanager.screens.TestTuitionApp
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -23,13 +21,12 @@ import org.robolectric.annotation.Config
 import java.io.File
 import java.time.Clock
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.ZoneId
 
-/** FR-76, FR-77 through the real database, and the update from schema 5. */
+/** FR-76 through the real database, and the update from schema 5. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = TestTuitionApp::class)
-class CommissionTest {
+class TutorialTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private lateinit var db: AppDatabase
     private lateinit var repo: TuitionRepository
@@ -53,46 +50,30 @@ class CommissionTest {
         return e
     }
 
-    @Test fun shareIsOwedPaidAndKeptWhenTheStudentIsDeleted() = runBlocking {
+    @Test fun nameStaysAfterFeeChangeAndRestart() = runBlocking {
         val t = repo.tutorialByNameOrNew("Bright Tutorials")
         assertEquals(t.id, repo.tutorialByNameOrNew(" bright tutorials ").id)
-        val e = course("Test Student") { it.copy(tutorialId = t.id, commissionShare = 2000) }
-        course("Direct Student") { it }.also { repo.recordPayment(it.studentId, 250000, "cash", today, "") }
-        repo.recordPayment(e.studentId, 250000, "cash", LocalDate.parse("2026-11-02"), "")
-        repo.recordPayment(e.studentId, 250000, "cash", LocalDate.parse("2026-12-02"), "")
-        repo.payCommission(t.id, 30000, "upi", today)
-
-        var snap = repo.snapshotNow()
-        assertEquals(70000, snap.tutorialAccounts(today).single().balancePaise)
-        assertEquals(50000, snap.commissionIn(YearMonth.of(2026, 12), today))
-
-        repo.deleteStudent(e.studentId)
-        snap = repo.snapshotNow()
-        assertEquals(70000, snap.tutorialAccounts(today).single().balancePaise)
-        assertEquals(50000, snap.commissionIn(YearMonth.of(2026, 12), today))
-
-        repo.removeCommissionPayment(snap.commissionPayments.single { it.kind == "paid" }.id)
-        assertEquals(100000, repo.snapshotNow().tutorialAccounts(today).single().balancePaise)
+        val e = course("Test Student") { it.copy(tutorialId = t.id) }
+        val direct = course("Direct Student") { it }
+        repo.changeFee(e, e.copy(amountPaise = 300000), emptyList(), LocalDate.parse("2026-12-01"))
+        val running = repo.snapshotNow().enrolments.single { it.studentId == e.studentId && it.status == "active" }
+        val stopped = running.copy(status = "left", endOn = "2026-12-20").also { repo.saveEnrolment(it, emptyList()) }
+        repo.restartEnrolment(stopped, stopped.copy(status = "active"), emptyList())
+        val snap = repo.snapshotNow()
+        assertEquals("Bright Tutorials", snap.tutorialName(snap.enrolments.single { it.studentId == e.studentId && it.status == "active" }))
+        assertEquals(null, snap.tutorialName(snap.enrolments.single { it.studentId == direct.studentId }))
     }
 
-    @Test fun cancelledReceiptTakesItsCommissionBack() = runBlocking {
+    /** Commission details saved by 0.3.4 to 0.3.8 change nothing about the fees. */
+    @Test fun oldCommissionDetailsDoNotChangeFees() = runBlocking {
         val t = repo.tutorialByNameOrNew("Bright Tutorials")
         val e = course("Test Student") { it.copy(tutorialId = t.id, commissionShare = 2000) }
         repo.recordPayment(e.studentId, 250000, "cash", today, "")
-        repo.cancelPayment(repo.snapshotNow().payments.single().id)
-        assertEquals(0, repo.snapshotNow().tutorialAccounts(today).single().balancePaise)
-    }
-
-    @Test fun oneTimeCommissionCountsOnceAfterFeeChangeAndRestart() = runBlocking {
-        val t = repo.tutorialByNameOrNew("Bright Tutorials")
-        val e = course("Test Student") { it.copy(tutorialId = t.id, commissionOncePaise = 100000, commissionKey = "k") }
-        repo.changeFee(e, e.copy(amountPaise = 300000), emptyList(), LocalDate.parse("2026-12-01"))
-        repo.recordPayment(e.studentId, 550000, "cash", today, "")
-        val running = repo.snapshotNow().enrolments.single { it.status == "active" }
-        val stopped = running.copy(status = "left", endOn = "2026-12-20").also { repo.saveEnrolment(it, emptyList()) }
-        repo.restartEnrolment(stopped, stopped.copy(status = "active"), emptyList())
-        repo.recordPayment(e.studentId, 300000, "cash", today, "")
-        assertEquals(100000, repo.snapshotNow().tutorialAccounts(today).single().balancePaise)
+        val snap = repo.snapshotNow()
+        assertEquals(250000, snap.ledgerFor(e.studentId, today).duePaise)
+        assertEquals("Bright Tutorials", snap.tutorialName(snap.enrolments.single()))
+        repo.deleteStudent(e.studentId)
+        assertEquals(1, repo.snapshotNow().payments.size)
     }
 
     /** DB-01: a phone on version 0.3.3 (schema 5) opens with its data after the update. */

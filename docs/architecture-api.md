@@ -55,7 +55,6 @@ flowchart LR
 | ViewModels | Screen state |
 | Repositories | Students, courses, enrolments, schedules, classes, payments, enquiries |
 | FeeEngine | Works out what is due per enrolment for all three fee types (BR-03, BR-06, BR-07). Pure Kotlin, fully unit tested |
-| CommissionEngine | Works out what is owed to a tutorial from the fees a student has paid (BR-26, BR-27). Pure Kotlin, unit tested |
 | ScheduleEngine | Builds today's and the week's classes from schedules; clash check (FR-12); the regular week (FR-78, BR-30) |
 | BackupManager | Writes and restores a single backup file (database plus settings), daily auto backup, keeps last 7 |
 | ReportWriter | PDF and CSV for RP-01 to RP-04 (not built yet) |
@@ -78,7 +77,7 @@ Base package: com.goelinfosys.tuitionmanager
 |---|---|
 | data.db | Room database, entities, DAOs, migrations |
 | data.repo | Repositories |
-| domain.fee | FeeEngine, CommissionEngine |
+| domain.fee | FeeEngine |
 | domain.schedule | ScheduleEngine |
 | feature.home | Dashboard |
 | feature.students | Students, profile, enquiries |

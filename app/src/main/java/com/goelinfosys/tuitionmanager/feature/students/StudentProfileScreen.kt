@@ -55,7 +55,6 @@ import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.core.Money
 import com.goelinfosys.tuitionmanager.data.db.EnrolmentEntity
 import com.goelinfosys.tuitionmanager.data.repo.Snapshot
-import com.goelinfosys.tuitionmanager.data.repo.commissionText
 import com.goelinfosys.tuitionmanager.data.repo.classHistory
 import com.goelinfosys.tuitionmanager.data.repo.feeHistory
 import com.goelinfosys.tuitionmanager.feature.fees.PaymentSheet
@@ -225,7 +224,7 @@ fun StudentProfileScreen(
                         Text("Pays on the ${ordinal(moved.dayOfMonth)} of each month" + (if (moved.isAfter(today)) " from ${Dates.show(moved)}" else ""),
                             style = MaterialTheme.typography.bodyMedium)
                     }
-                    snap.commissionText(e)?.let { Text("Through $it", style = MaterialTheme.typography.bodyMedium) }
+                    snap.tutorialName(e)?.let { Text("Through $it", style = MaterialTheme.typography.bodyMedium) }
                     Text(scheduleText(snap, e), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (e.mode == "home" && e.status == "active") {
                         val savePlace: () -> Unit = {

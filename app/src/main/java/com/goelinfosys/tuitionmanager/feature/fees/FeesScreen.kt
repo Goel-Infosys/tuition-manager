@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.core.Money
 import com.goelinfosys.tuitionmanager.data.repo.Snapshot
-import com.goelinfosys.tuitionmanager.data.repo.tutorialAccounts
 import com.goelinfosys.tuitionmanager.feature.students.CancelReceiptDialog
 import com.goelinfosys.tuitionmanager.ui.AppViewModel
 import com.goelinfosys.tuitionmanager.ui.components.AnimatedMoney
@@ -47,7 +46,7 @@ import com.goelinfosys.tuitionmanager.ui.theme.StatusColors
 import com.goelinfosys.tuitionmanager.work.remindersFor
 import java.time.LocalDate
 
-/** FR-33 dues list, the payments register and, when a course came through a tutorial, commission (FR-77). */
+/** FR-33 dues list and the payments register. */
 @Composable
 fun FeesScreen(vm: AppViewModel, snap: Snapshot, padding: PaddingValues, openStudent: (String) -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -57,18 +56,14 @@ fun FeesScreen(vm: AppViewModel, snap: Snapshot, padding: PaddingValues, openStu
     var month by rememberSaveable { mutableStateOf<String?>(null) }
     val today = Dates.today()
 
-    val accounts = remember(snap, today) { snap.tutorialAccounts(today) }
-    if (tab == 2 && accounts.isEmpty()) tab = 0
 
     Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
         PrimaryTabRow(selectedTabIndex = tab) {
             Tab(tab == 0, { tab = 0 }, text = { Text("Dues") })
             Tab(tab == 1, { tab = 1 }, text = { Text("Payments") })
-            if (accounts.isNotEmpty()) Tab(tab == 2, { tab = 2 }, text = { Text("Commission") })
         }
         val bottom = padding.calculateBottomPadding() + 88.dp
-        if (tab == 2) CommissionTab(vm, accounts, bottom)
-        else if (tab == 0) {
+        if (tab == 0) {
             val list = remindersFor(snap, today)
             LazyColumn(contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, bottom), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
