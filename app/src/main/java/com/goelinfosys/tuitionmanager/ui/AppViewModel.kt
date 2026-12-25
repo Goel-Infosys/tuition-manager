@@ -3,6 +3,7 @@ package com.goelinfosys.tuitionmanager.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.goelinfosys.tuitionmanager.R
 import com.goelinfosys.tuitionmanager.TuitionApp
 import com.goelinfosys.tuitionmanager.data.db.EnrolmentEntity
 import com.goelinfosys.tuitionmanager.data.db.StudentEntity
@@ -120,6 +121,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun reschedule(dc: DayClass, on: LocalDate, start: LocalTime) = viewModelScope.launch(errors) {
         repo.reschedule(dc, on, start)
         toast("Class moved to ${com.goelinfosys.tuitionmanager.core.Dates.show(on)}, ${com.goelinfosys.tuitionmanager.core.Dates.showTime(start)}")
+    }
+
+    /** FR-80: a class of the regular week changed, added or removed on the Timetable. */
+    fun changeWeek(enrolmentId: String, remove: TuitionRepository.SlotInput?, add: List<TuitionRepository.SlotInput>) = viewModelScope.launch(errors) {
+        val from = repo.changeWeek(enrolmentId, remove, add) ?: return@launch
+        val today = com.goelinfosys.tuitionmanager.core.Dates.today()
+        toast(
+            if (from.isAfter(today)) app.getString(R.string.week_saved_from, com.goelinfosys.tuitionmanager.core.Dates.showShort(from))
+            else app.getString(R.string.week_saved),
+        )
     }
 
     fun addExtra(enrolmentId: String, on: LocalDate, start: LocalTime, end: LocalTime) = viewModelScope.launch(errors) {

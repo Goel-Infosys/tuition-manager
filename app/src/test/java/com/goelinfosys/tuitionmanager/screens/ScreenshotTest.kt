@@ -26,10 +26,13 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.goelinfosys.tuitionmanager.TuitionApp
 import com.goelinfosys.tuitionmanager.core.Dates
+import com.goelinfosys.tuitionmanager.data.repo.TuitionRepository.SlotInput
 import com.goelinfosys.tuitionmanager.data.settings.DarkMode
 import com.goelinfosys.tuitionmanager.data.settings.Palette
 import com.goelinfosys.tuitionmanager.data.repo.TuitionRepository
 import com.goelinfosys.tuitionmanager.demo.DemoData
+import com.goelinfosys.tuitionmanager.domain.fee.CourseBreak
+import com.goelinfosys.tuitionmanager.domain.fee.DateChanges
 import com.goelinfosys.tuitionmanager.domain.fee.Charge
 import com.goelinfosys.tuitionmanager.feature.students.MonthFeeForm
 import com.goelinfosys.tuitionmanager.ui.AppViewModel
@@ -47,6 +50,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Clock
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 
 /**
@@ -104,12 +108,30 @@ class ScreenshotTest {
         compose.waitForIdle()
         compose.onNodeWithText("Every week").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Monday").assertIsDisplayed()
+        // Sunday is on the page without scrolling.
+        compose.onNodeWithContentDescription("Sunday, Ishita Verma", substring = true).assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_3b_week.png")
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Sunday"))
+        // FR-80: change a class, or add one, right there.
+        compose.onNodeWithContentDescription("Tuesday, Rohan Gupta", substring = true).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Sunday").assertIsDisplayed()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_3c_week_end.png")
+        compose.onNodeWithText("Open student").assertExists()
+        compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/${prefix}_3c_week_change.png")
+        // FR-81: or only one of its coming dates.
+        compose.onNodeWithText("One date").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Tue, 22 Dec").assertExists()
+        compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/${prefix}_3e_week_date.png")
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Add").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Choose student").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Aarav Mehta · Python - Class 11").performClick()
+        compose.waitForIdle()
+        compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/${prefix}_3d_week_add.png")
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitForIdle()
         compose.onAllNodesWithText("Students").onFirst().performClick()
         compose.onAllNodesWithText("Aarav Mehta").onFirst().performClick()
         compose.waitForIdle()
@@ -151,6 +173,46 @@ class ScreenshotTest {
         compose.waitForIdle()
         compose.onAllNodesWithText("Fee type").assertCountEquals(0)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_9d_not_fixed.png")
+    }
+
+    // FR-78: a full week, with classes side by side, a short one, a break and two students with one first name.
+    @Test fun busyWeek() {
+        val snap = runBlocking {
+            val before = app.repo.snapshotNow()
+            val model = before.enrolments.first { it.status == "active" }
+            val now = Dates.nowUtc()
+            listOf(
+                Triple("Aarav Singh", listOf(1, 2, 3, 4, 5, 6), "15:00" to "16:00"), Triple("Meera Nair", listOf(1, 3, 5), "17:15" to "18:15"),
+                Triple("Venkatesh Rao", listOf(2, 4, 6, 7), "08:00" to "09:30"), Triple("Zoya Ali", listOf(1, 3, 5, 7), "19:30" to "20:00"),
+            ).forEachIndexed { i, (name, days, time) ->
+                val s = app.repo.newStudent(name).also { app.repo.saveStudent(it) }
+                val e = model.copy(id = "busy-$i", studentId = s.id, tutorialId = null, firstMonthPaise = null, createdAt = now, updatedAt = now)
+                app.repo.saveEnrolment(e, days.map { SlotInput(it, LocalTime.parse(time.first), LocalTime.parse(time.second)) },
+                    if (i == 1) DateChanges(breaks = listOf(CourseBreak(Dates.today()))) else DateChanges())
+            }
+            // One class off and one moved, for one date only.
+            val today = Dates.today()
+            app.repo.mark(app.repo.snapshotNow().classesOn(today.plusDays(2)).first { it.enrolmentId == "busy-0" }, "cancelled")
+            app.repo.reschedule(app.repo.snapshotNow().classesOn(today.plusDays(3)).first { it.enrolmentId == "busy-2" }, today.plusDays(4), LocalTime.of(9, 0))
+            app.repo.snapshotNow()
+        }
+        val vm = AppViewModel(app)
+        val settings = runBlocking { app.settings.current() }.copy(palette = Palette.INDIGO, darkMode = DarkMode.LIGHT)
+        compose.setContent { TuitionTheme(Palette.INDIGO, DarkMode.LIGHT) { AppNav(vm, snap, settings) } }
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Timetable").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Every week").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Sunday, Venkatesh Rao", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Friday, Zoya Ali", substring = true).assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/busy_week.png")
+        compose.onNodeWithContentDescription("Wednesday, Aarav Singh", substring = true).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("One date").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Undo").assertExists()
+        compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/busy_week_date.png")
     }
 
     // BR-21: a class moved within the day has one box, at the new time, on Home and Timetable.

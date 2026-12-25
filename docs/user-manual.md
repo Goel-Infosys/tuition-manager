@@ -108,7 +108,14 @@ Home shows today's classes in time order. Under each class tap **Held**, **Absen
 
 **Class history:** each student's page shows the date of every class held, month by month, with attendance in %. Tap a month to see each class with its time, and the ones marked absent or no class. The last 6 months show first; tap **Show all** for the rest.
 
-**Regular week:** on the Timetable, tap **Every week** to see all seven days together with the usual classes of each day. A class moved, missed or added for one date does not change this list. A student on a break stays in the list in grey with "On break". Tap a class to open the student; to change the days or times, open their course. Tap **By date** to go back.
+**Regular week:** on the Timetable, tap **Every week** to see the whole week on one page, Monday to Sunday, with the usual classes at their times. A class moved, missed or added for one date does not change this page. A student on a break is faded and says "Break".
+
+- **Change a class:** tap it, pick another day, time or length, and tap **Save**.
+- **Add a class:** tap a free time, or **Add** at the top. Pick the student, one or more days, the time and the length.
+- **Remove a class:** tap it, then **Remove**. The fee does not change.
+- **Change one date only:** tap the class, then **One date**. Next to the date tap **Move** or **No class**. **Undo** puts it back. The class shows "Moved" or "Off" on the page when its next date is changed.
+
+Other changes are for every week from today. If you have already marked today's class, it starts tomorrow. Days already past keep the old times.
 
 **By date** shows one week. Tap a day to see and mark its classes. Use the arrows to move between weeks.
 
