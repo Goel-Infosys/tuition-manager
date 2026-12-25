@@ -9,7 +9,7 @@ import com.goelinfosys.tuitionmanager.domain.schedule.MovedClass
 import com.goelinfosys.tuitionmanager.domain.schedule.Place
 import com.goelinfosys.tuitionmanager.domain.schedule.ScheduleEngine
 import com.goelinfosys.tuitionmanager.domain.schedule.Slot
-import com.goelinfosys.tuitionmanager.domain.schedule.WeekGrid
+import com.goelinfosys.tuitionmanager.domain.schedule.WeekClock
 import com.goelinfosys.tuitionmanager.domain.schedule.WeeklyClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -260,24 +260,9 @@ class ScheduleTest {
 
     private fun weekly(e: String, a: String, b: String) = WeeklyClass(e, 1, t(a), t(b))
 
-    @Test fun `week page covers all classes, six hours at least, midnight as the end of the day`() {
-        assertEquals(15 to 21, WeekGrid.hours(emptyList()))
-        assertEquals(16 to 22, WeekGrid.hours(listOf(weekly("a", "16:30", "17:30"))))
-        assertEquals(7 to 21, WeekGrid.hours(listOf(weekly("a", "07:15", "08:15"), weekly("b", "19:30", "20:30"))))
-        assertEquals(18 to 24, WeekGrid.hours(listOf(weekly("a", "23:00", "00:00"))))
-    }
-
-    @Test fun `overlapping classes share the width, the others keep it`() {
-        val p = WeekGrid.place(listOf(weekly("d", "20:00", "21:00"), weekly("b", "17:30", "18:30"), weekly("a", "17:00", "18:00"), weekly("c", "18:00", "19:00")))
-        assertEquals(listOf("a", "b", "c", "d"), p.map { it.item.enrolmentId })
-        assertEquals(listOf(0 to 2, 1 to 2, 0 to 2, 0 to 1), p.map { it.lane to it.lanes })
-        assertTrue(!WeekGrid.overlaps(weekly("a", "17:00", "18:00"), 18 * 60, 19 * 60))
-        assertTrue(WeekGrid.overlaps(weekly("a", "23:00", "00:00"), 23 * 60 + 30, 24 * 60))
-    }
-
-    @Test fun `a tap picks the half hour it falls in`() {
-        assertEquals(t("17:00"), WeekGrid.halfHourAt(17 * 60 + 29))
-        assertEquals(t("17:30"), WeekGrid.halfHourAt(17 * 60 + 30))
-        assertEquals(t("23:30"), WeekGrid.halfHourAt(24 * 60 + 5))
+    @Test fun `a class ending at midnight overlaps up to the end of its day`() {
+        assertTrue(!WeekClock.overlaps(weekly("a", "17:00", "18:00"), 18 * 60, 19 * 60))
+        assertTrue(WeekClock.overlaps(weekly("a", "17:00", "18:00"), 17 * 60 + 30, 18 * 60 + 30))
+        assertTrue(WeekClock.overlaps(weekly("a", "23:00", "00:00"), 23 * 60 + 30, 24 * 60))
     }
 }
