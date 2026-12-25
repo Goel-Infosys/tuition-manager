@@ -46,6 +46,7 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.abs
 
 private fun dayName(d: Int, style: TextStyle = TextStyle.SHORT) = DayOfWeek.of(d).getDisplayName(style, Locale.ENGLISH)
 
@@ -149,7 +150,7 @@ private fun ComingDates(vm: AppViewModel, snap: Snapshot, c: WeeklyClass) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(Dates.showWeekdayShort(on), style = MaterialTheme.typography.titleSmall)
-                if (state != null) Text(state, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                if (state != null) Text(state, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (state == null) {
                 TextButton(onClick = { moving = now }) { Text(stringResource(R.string.week_date_move)) }
@@ -175,7 +176,10 @@ internal fun AddWeeklyClassDialog(
     var picked by remember { mutableStateOf<EnrolmentEntity?>(null) }
     var days by remember { mutableStateOf(setOf(weekday)) }
     var minutes by remember { mutableStateOf(60) }
-    var start by remember { mutableStateOf(at ?: snap.freeStarts(weekday, 60, null).firstOrNull() ?: LocalTime.of(17, 0)) }
+    var start by remember {
+        // Without a tapped time: the free time nearest to 5 PM.
+        mutableStateOf(at ?: snap.freeStarts(weekday, 60, null).minByOrNull { abs(it.toSecondOfDay() - 17 * 3600) } ?: LocalTime.of(17, 0))
+    }
     val taken = picked?.let { e -> snap.weeklySlots(e.id).map { it.weekday }.toSet() }.orEmpty()
     val chosen = days - taken
     val fits = endsByMidnight(start, minutes)
