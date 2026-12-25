@@ -108,11 +108,10 @@ class ScreenshotTest {
         compose.waitForIdle()
         compose.onNodeWithText("Every week").performClick()
         compose.waitForIdle()
-        // Sunday is on the page without scrolling.
-        compose.onNodeWithContentDescription("Sunday, Ishita Verma", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Monday").assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_3b_week.png")
         // FR-80: change a class, or add one, right there.
-        compose.onNodeWithContentDescription("Tuesday, Rohan Gupta", substring = true).performClick()
+        compose.onAllNodesWithText("Rohan Gupta").onFirst().performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Open student").assertExists()
         compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/${prefix}_3c_week_change.png")
@@ -123,7 +122,7 @@ class ScreenshotTest {
         compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/${prefix}_3e_week_date.png")
         compose.onNodeWithText("Done").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Add").performClick()
+        compose.onNodeWithContentDescription("Add class on Tuesday").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Choose student").performClick()
         compose.waitForIdle()
@@ -132,6 +131,11 @@ class ScreenshotTest {
         compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/${prefix}_3d_week_add.png")
         compose.onNodeWithText("Cancel").performClick()
         compose.waitForIdle()
+        // All seven days are in the list, down to Sunday.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Sunday"))
+        compose.waitForIdle()
+        compose.onNodeWithText("Sunday").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_3f_week_end.png")
         compose.onAllNodesWithText("Students").onFirst().performClick()
         compose.onAllNodesWithText("Aarav Mehta").onFirst().performClick()
         compose.waitForIdle()
@@ -175,7 +179,7 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${prefix}_9d_not_fixed.png")
     }
 
-    // FR-78: a full week, with classes side by side, a short one, a break and two students with one first name.
+    // FR-78: a full week, with a break, and one class off and one moved for one date.
     @Test fun busyWeek() {
         val snap = runBlocking {
             val before = app.repo.snapshotNow()
@@ -204,10 +208,12 @@ class ScreenshotTest {
         compose.waitForIdle()
         compose.onNodeWithText("Every week").performClick()
         compose.waitForIdle()
-        compose.onNodeWithContentDescription("Sunday, Venkatesh Rao", substring = true).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Friday, Zoya Ali", substring = true).assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/busy_week_top.png")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Off 23 Dec"))
+        compose.waitForIdle()
+        compose.onNodeWithText("Off 23 Dec").assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/busy_week.png")
-        compose.onNodeWithContentDescription("Wednesday, Aarav Singh", substring = true).performClick()
+        compose.onNodeWithText("Off 23 Dec").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("One date").performClick()
         compose.waitForIdle()

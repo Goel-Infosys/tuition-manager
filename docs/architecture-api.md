@@ -56,7 +56,7 @@ flowchart LR
 | Repositories | Students, courses, enrolments, schedules, classes, payments, enquiries |
 | FeeEngine | Works out what is due per enrolment for all three fee types (BR-03, BR-06, BR-07), and for courses with no fixed fee (BR-31). Pure Kotlin, fully unit tested |
 | ScheduleEngine | Builds today's and the week's classes from schedules; clash check (FR-12); the regular week (FR-78, BR-30) |
-| WeekGrid | Lays the regular week out on one page: hours shown, overlapping classes side by side (FR-78). Pure Kotlin, unit tested |
+| WeekClock | Overlap of a regular class with a time, for the clash warning when managing the week (FR-80). Pure Kotlin, unit tested |
 | BackupManager | Writes and restores a single backup file (database plus settings), daily auto backup, keeps last 7 |
 | ReportWriter | PDF and CSV for RP-01 to RP-04 (not built yet) |
 | AutoAttendance | Pure rule: which running class (if any) to mark from one location fix (BR-10 to BR-12) |
@@ -88,7 +88,7 @@ Base package: com.goelinfosys.tuitionmanager
 | domain.report | Report table model (data.repo.ReportData builds RP-01 to RP-04) |
 | feature.settings | Settings, themes, app lock, backup |
 | ui.theme | Colour themes, typography, motion specs |
-| domain.schedule | ScheduleEngine, WeekGrid, AutoAttendance |
+| domain.schedule | ScheduleEngine, WeekClock, AutoAttendance |
 | work | Workers, Scheduler, Notifier, PhoneLocation |
 | backup | BackupManager |
 | demo | DemoData |
