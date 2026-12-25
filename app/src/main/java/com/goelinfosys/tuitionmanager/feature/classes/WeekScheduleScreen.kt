@@ -173,7 +173,7 @@ private fun DayColumn(
             val from = WeekGrid.startMinute(p.item)
             val lane = width / p.lanes
             ClassBlock(
-                p.item, snap, names, hour * ((WeekGrid.endMinute(p.item) - from) / 60f),
+                p.item, p.lanes > 1, snap, names, hour * ((WeekGrid.endMinute(p.item) - from) / 60f),
                 Modifier.offset(lane * p.lane, hour * ((from - first * 60) / 60f)).width(lane),
             ) { onClass(p.item) }
         }
@@ -181,7 +181,9 @@ private fun DayColumn(
 }
 
 @Composable
-private fun ClassBlock(c: WeeklyClass, snap: Snapshot, names: Map<String, String>, height: Dp, modifier: Modifier, onOpen: () -> Unit) {
+private fun ClassBlock(
+    c: WeeklyClass, narrow: Boolean, snap: Snapshot, names: Map<String, String>, height: Dp, modifier: Modifier, onOpen: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val student = snap.studentFor(c.enrolmentId)
     val course = snap.enrolmentById[c.enrolmentId]?.let { snap.enrolmentLabel(it) }.orEmpty()
@@ -211,14 +213,16 @@ private fun ClassBlock(c: WeeklyClass, snap: Snapshot, names: Map<String, String
         Column(Modifier.padding(start = 2.dp, top = 2.dp)) {
             Text(
                 names[student?.id].orEmpty(), fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurface,
-                maxLines = if (height > 52.dp) 2 else 1, overflow = TextOverflow.Ellipsis,
+                // Side by side there is room for a few letters only; the place on the page tells the time.
+                maxLines = if (!narrow && height > (if (changed == null) 40.dp else 54.dp)) 2 else 1, softWrap = !narrow,
+                overflow = if (narrow) TextOverflow.Clip else TextOverflow.Ellipsis,
             )
-            if (height > 28.dp && (changed == null || height > 42.dp)) Text(
+            if (!narrow && height > 28.dp && (changed == null || height > 42.dp)) Text(
                 if (c.onBreak) stringResource(R.string.week_break_short) else c.start.format(shortTime),
                 fontSize = 10.sp, lineHeight = 12.sp, color = colors.onSurfaceVariant, maxLines = 1,
             )
             if (changed != null && height > 28.dp) Text(
-                changed, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.error, maxLines = 1,
+                changed, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.error, maxLines = 1, softWrap = false,
             )
         }
     }
