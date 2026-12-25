@@ -271,7 +271,7 @@ class TuitionRepository(private val db: AppDatabase) {
      * and the new ones start today (or on the start date); see ScheduleEngine.newSlotsFrom.
      * [changes] replaces the course's payment date shifts and breaks (BR-24, BR-25).
      */
-    suspend fun saveEnrolment(e: EnrolmentEntity, slots: List<SlotInput>, changes: DateChanges = DateChanges()) = db.withTransaction {
+    suspend fun saveEnrolment(e: EnrolmentEntity, slots: List<SlotInput>, changes: DateChanges = DateChanges()): Unit = db.withTransaction {
         val now = Dates.nowUtc()
         val before = db.enrolments().get(e.id)
         val isNew = before == null
@@ -296,6 +296,7 @@ class TuitionRepository(private val db: AppDatabase) {
             }
         }
         saveSlots(e, isNew, slots, now)
+        Unit
     }
 
     /**
