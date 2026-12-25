@@ -23,6 +23,9 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          # Save downloads on every branch: work happens off main, and Maven Central refuses repeated full downloads (429).
+          cache-read-only: false
       - name: Unit and screenshot tests
         run: ./gradlew --no-daemon recordRoborazziDebug
       - name: Lint
