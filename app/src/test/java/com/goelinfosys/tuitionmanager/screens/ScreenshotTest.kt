@@ -209,7 +209,8 @@ class ScreenshotTest {
         compose.onNodeWithText("Every week").performClick()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/busy_week_top.png")
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Off 23 Dec"))
+        // Wednesday at the top (after the hint, Monday and Tuesday), clear of the bottom bar.
+        compose.onNode(hasScrollToNodeAction()).performScrollToIndex(3)
         compose.waitForIdle()
         compose.onNodeWithText("Off 23 Dec").assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/busy_week.png")
