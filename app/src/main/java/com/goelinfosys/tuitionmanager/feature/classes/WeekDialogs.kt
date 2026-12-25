@@ -39,7 +39,7 @@ import com.goelinfosys.tuitionmanager.data.repo.Snapshot
 import com.goelinfosys.tuitionmanager.data.repo.TuitionRepository.SlotInput
 import com.goelinfosys.tuitionmanager.data.repo.freeStarts
 import com.goelinfosys.tuitionmanager.domain.schedule.DayClass
-import com.goelinfosys.tuitionmanager.domain.schedule.WeekGrid
+import com.goelinfosys.tuitionmanager.domain.schedule.WeekClock
 import com.goelinfosys.tuitionmanager.domain.schedule.WeeklyClass
 import com.goelinfosys.tuitionmanager.ui.AppViewModel
 import java.time.DayOfWeek
@@ -55,7 +55,7 @@ private fun Snapshot.weeklySlots(enrolmentId: String): List<SlotInput> = slots.f
     .map { SlotInput(it.weekday, LocalTime.parse(it.startTime), LocalTime.parse(it.endTime)) }
 
 private fun minutesOf(s: SlotInput): Int =
-    ((s.end.toSecondOfDay() - s.start.toSecondOfDay()) / 60).let { if (it <= 0) it + WeekGrid.MINUTES_IN_DAY else it }
+    ((s.end.toSecondOfDay() - s.start.toSecondOfDay()) / 60).let { if (it <= 0) it + WeekClock.MINUTES_IN_DAY else it }
 
 /** FR-80: change the day, time or length of one regular class, or remove it. */
 @Composable
@@ -170,15 +170,15 @@ private fun ComingDates(vm: AppViewModel, snap: Snapshot, c: WeeklyClass) {
 /** FR-80: add a regular class to a running course, on one or more days at the same time. */
 @Composable
 internal fun AddWeeklyClassDialog(
-    vm: AppViewModel, snap: Snapshot, week: Map<Int, List<WeeklyClass>>, weekday: Int, at: LocalTime?, onDismiss: () -> Unit,
+    vm: AppViewModel, snap: Snapshot, week: Map<Int, List<WeeklyClass>>, weekday: Int, onDismiss: () -> Unit,
 ) {
     val courses = remember(snap) { snap.enrolments.filter { it.status == "active" }.sortedBy { snap.studentFor(it.id)?.name.orEmpty().lowercase() } }
     var picked by remember { mutableStateOf<EnrolmentEntity?>(null) }
     var days by remember { mutableStateOf(setOf(weekday)) }
     var minutes by remember { mutableStateOf(60) }
     var start by remember {
-        // Without a tapped time: the free time nearest to 5 PM.
-        mutableStateOf(at ?: snap.freeStarts(weekday, 60, null).minByOrNull { abs(it.toSecondOfDay() - 17 * 3600) } ?: LocalTime.of(17, 0))
+        // The free time nearest to 5 PM.
+        mutableStateOf(snap.freeStarts(weekday, 60, null).minByOrNull { abs(it.toSecondOfDay() - 17 * 3600) } ?: LocalTime.of(17, 0))
     }
     val taken = picked?.let { e -> snap.weeklySlots(e.id).map { it.weekday }.toSet() }.orEmpty()
     val chosen = days - taken
@@ -211,7 +211,7 @@ internal fun AddWeeklyClassDialog(
     )
 }
 
-private fun endsByMidnight(start: LocalTime, minutes: Int) = start.toSecondOfDay() / 60 + minutes <= WeekGrid.MINUTES_IN_DAY
+private fun endsByMidnight(start: LocalTime, minutes: Int) = start.toSecondOfDay() / 60 + minutes <= WeekClock.MINUTES_IN_DAY
 
 @Composable
 private fun CoursePicker(snap: Snapshot, courses: List<EnrolmentEntity>, picked: EnrolmentEntity?, onPick: (EnrolmentEntity) -> Unit) {
@@ -254,7 +254,7 @@ private fun Warnings(
         return
     }
     val from = start.toSecondOfDay() / 60
-    val clashes = days.sorted().flatMap { d -> week.getValue(d).filter { !own(it) && WeekGrid.overlaps(it, from, from + minutes) } }
+    val clashes = days.sorted().flatMap { d -> week.getValue(d).filter { !own(it) && WeekClock.overlaps(it, from, from + minutes) } }
     if (clashes.isNotEmpty()) Text(
         stringResource(R.string.week_clash, clashes.map { "${snap.studentFor(it.enrolmentId)?.name.orEmpty()} (${dayName(it.weekday)})" }.distinct().joinToString()),
         color = MaterialTheme.colorScheme.error,
