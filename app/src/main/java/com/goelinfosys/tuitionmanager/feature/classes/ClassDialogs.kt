@@ -53,9 +53,9 @@ fun TimeButton(label: String, value: LocalTime, onChange: (LocalTime) -> Unit, m
     }
 }
 
-private val lengths = listOf(30, 45, 60, 75, 90, 120, 150, 180)
+internal val lengths = listOf(30, 45, 60, 75, 90, 120, 150, 180)
 
-private fun lengthLabel(m: Int) = if (m < 60) "$m min" else if (m % 60 == 0) "${m / 60} h" else "${m / 60} h ${m % 60} min"
+internal fun lengthLabel(m: Int) = if (m < 60) "$m min" else if (m % 60 == 0) "${m / 60} h" else "${m / 60} h ${m % 60} min"
 
 /** D16: move one class to another day or time. */
 @Composable

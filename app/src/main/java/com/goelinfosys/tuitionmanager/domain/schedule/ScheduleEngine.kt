@@ -59,6 +59,8 @@ data class WeeklyClass(
     val until: LocalDate? = null,
     val onBreak: Boolean = false,
     val backOn: LocalDate? = null,
+    /** The enrolment whose class days change when this class is changed; null when it is only running out. */
+    val editId: String? = null,
 )
 
 object ScheduleEngine {
@@ -181,19 +183,46 @@ object ScheduleEngine {
     fun regularWeek(
         today: LocalDate, slots: List<Slot>, breaks: Map<String, List<CourseBreak>>, courseKey: (String) -> String,
     ): Map<Int, List<WeeklyClass>> {
-        val rows = slots.filter { it.validTo == null || (!it.validTo.isBefore(today) && !it.validTo.isBefore(it.validFrom)) }
+        val current = slots.filter { it.validTo == null || (!it.validTo.isBefore(today) && !it.validTo.isBefore(it.validFrom)) }
+        // BR-34: days changed after today's class was marked start tomorrow. The new days are the regular ones already.
+        val tomorrow = today.plusDays(1)
+        val changedToday = current.groupBy { courseKey(it.enrolmentId) }
+            .filterValues { list -> list.any { it.validTo == today } && list.any { it.validTo == null && it.validFrom == tomorrow } }.keys
+        val rows = current.filter { it.validTo != today || courseKey(it.enrolmentId) !in changedToday }
             .groupBy { listOf(courseKey(it.enrolmentId), it.weekday, it.start, it.end) }.values
             .map { same ->
                 val s = same.minBy { it.validFrom }
                 val pause = breaks[s.enrolmentId].orEmpty().firstOrNull { it.covers(today) }
                 WeeklyClass(
                     s.enrolmentId, s.weekday, s.start, s.end,
-                    from = s.validFrom.takeIf { it.isAfter(today) },
+                    from = s.validFrom.takeIf { it.isAfter(if (courseKey(s.enrolmentId) in changedToday) tomorrow else today) },
                     until = if (same.any { it.validTo == null }) null else same.maxOf { it.validTo!! },
                     onBreak = pause != null, backOn = pause?.backOn,
+                    editId = same.firstOrNull { it.validTo == null }?.enrolmentId,
                 )
             }
         return (1..7).associateWith { d -> rows.filter { it.weekday == d }.sortedWith(compareBy({ it.start }, { it.end })) }
+    }
+
+    /** One coming date of a regular class: [now] is the class as it stands, at its own time, marked, or where it was moved to. */
+    data class ComingDate(val on: LocalDate, val now: DayClass)
+
+    /**
+     * FR-81: the next [count] dates of a regular class from [from], at most [weeks] weeks ahead. Dates inside a
+     * break or before the course starts are not listed. [enrolmentIds] are all the enrolments of the course, as
+     * a fee change makes a new one (BR-18). [slots] have the breaks taken out; [sessions] come from [linkMoves].
+     */
+    fun comingDates(
+        weekday: Int, start: LocalTime, enrolmentIds: Set<String>, from: LocalDate, slots: List<Slot>, sessions: List<MarkedSession>,
+        count: Int = 4, weeks: Int = 10,
+    ): List<ComingDate> {
+        val first = from.plusDays(((weekday - from.dayOfWeek.value + 7) % 7).toLong())
+        return (0 until weeks).asSequence().map { first.plusWeeks(it.toLong()) }.mapNotNull { d ->
+            val own = classesOn(d, slots, sessions).firstOrNull { it.enrolmentId in enrolmentIds && !it.isExtra && it.start == start }
+                ?: sessions.firstOrNull { !it.hidden && it.enrolmentId in enrolmentIds && it.movedFrom == MovedClass(d, start) }
+                    ?.let { DayClass(it.enrolmentId, it.on, it.start, it.end, it.id, it.status.takeIf { s -> s != PLANNED }, it.isExtra, it.movedFrom) }
+            own?.let { ComingDate(d, it) }
+        }.take(count).toList()
     }
 
     /** BR-23: how long after a class ends its fee reminder stays, so the fee can be taken on the way out. */
