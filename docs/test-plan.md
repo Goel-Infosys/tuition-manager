@@ -94,14 +94,19 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-75 | Move a class twice, including one moved twice before v0.3.7, then Undo move | FR-20, BR-21 | One box naming the first time; Undo move puts it back there | Automated |
 | TC-76 | Undo a move after the class was marked | BR-21 | The mark is undone first, then Undo move shows, so the class is never there twice | Automated |
 | TC-77 | Open a student with classes held in several months | FR-22 | Every held date shows under its month; a tap on the month lists times, absent and no class | Automated + manual |
-| TC-78 | Classes on some days, two on the same day; open Timetable, Every week | FR-78, BR-30 | All seven days Monday to Sunday, classes in time order, days without classes say "No classes" | Automated (engine, screenshot) |
-| TC-79 | One course on a break with a restart date, one without, one whose break is over | BR-30 | "On break, back 18 Jan"; "On break"; no note | Automated (engine) |
-| TC-80 | Change a course's days; add a course starting next week; change a fee from a later date | BR-18, BR-30 | Only the new days; "Starts" with the date; the class listed once | Automated (engine) |
-| TC-81 | On By date pick another day, switch to Every week and back; tap a class in Every week | FR-78 | The picked day is still selected; the student page opens | Manual |
+| TC-78 | Classes on some days, two at the same time; open Timetable, Every week | FR-78, BR-30 | All seven days on one page without scrolling, classes at their hours, overlapping ones side by side | Automated (engine, screenshot) |
+| TC-79 | One course on a break with a restart date, one without, one whose break is over | BR-30 | Faded with "Break", a tap shows "On break, back 18 Jan" or "On break"; the third as usual | Automated (engine) + manual |
+| TC-80 | Change a course's days; add a course starting next week; change a fee from a later date | BR-18, BR-30 | Only the new days; the coming course faded, a tap shows "Starts" with the date; the class listed once | Automated (engine) |
+| TC-81 | On By date pick another day, switch to Every week and back; tap a class in Every week, then Open student | FR-78 | The picked day is still selected; the student page opens | Manual |
 | TC-82 | New monthly course through a tutorial, fee 2,500; then a fee change to 3,000 | FR-79, BR-32 | First month filled in as 1,250 and can be typed over; later months 2,500, then 3,000 | Automated (engine, database) + manual |
 | TC-83 | Tutorial course with no fixed fee: two payments on one day, one later; a second course with a monthly fee | FR-79, BR-31 | Nothing due, no advance; each payment is its own paid fee; the monthly course is paid only by its own payments | Automated (engine, database, screenshot) |
 | TC-84 | Change a course from a fixed fee to no fixed fee and back | BR-18, BR-31 | Earlier fees stay; money received before does not pay the new fee | Automated (database) |
 | TC-85 | Monthly tutorial course: change one month from the student page, then change the monthly fee from a later date | FR-79, BR-33 | Only that month changes and keeps its amount; 0 shows "No fee"; no pencil for direct students | Automated (engine, database, screenshot) + manual |
+| TC-86 | In Every week change a class's time, move it to another day, add one on two days, remove one | FR-80, BR-34 | The page shows the new week at once; last week in By date keeps the old times; fees and payment dates unchanged | Automated (database) + manual |
+| TC-87 | Mark today's class Held, then change its weekly time | BR-34 | Today keeps one box, Held at the old time; the new time starts next week; the message says from which date | Automated (engine, database) |
+| TC-88 | Add a class over another student's; add on a day the course already has; end after midnight | FR-12, FR-80 | Clash warning, can still be saved; that day cannot be picked; Save stays off | Automated (engine, database) + manual |
+| TC-89 | Every week: tap a class, One date; set one date to No class, move another, undo both | FR-81 | Only those dates change in By date and on Home; the page says Off or Moved for the next one; Undo puts them back | Automated (database, screenshot) + manual |
+| TC-90 | With one date off and one moved, change the regular day and time; move a date to 6 PM, then change the week to 6 PM; remove the class | BR-35 | No class shows twice; the off date stays off; the moved one stays moved, or is an ordinary class when it matches | Automated (database) |
 | TC-46 | Full course in 3 parts from 12-01, stopped 20-02 | BR-19 | Parts 1 and 2 charged, part 3 not | Automated (engine) |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 

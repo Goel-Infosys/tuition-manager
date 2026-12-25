@@ -199,6 +199,13 @@ data class Snapshot(
 
     fun classesOn(day: LocalDate): List<DayClass> = dayCache.getOrPut(day) { ScheduleEngine.classesOn(day, domainSlots, marked) }
 
+    /** FR-81: the next dates of a regular class, each as it stands: planned, off, or moved. */
+    fun comingDates(c: WeeklyClass, today: LocalDate, count: Int = 4, weeks: Int = 10): List<ScheduleEngine.ComingDate> {
+        val e = enrolmentById[c.enrolmentId] ?: return emptyList()
+        val same = enrolments.filter { it.studentId == e.studentId && it.courseId == e.courseId }.map { it.id }.toSet()
+        return ScheduleEngine.comingDates(c.weekday, c.start, same, today, domainSlots, marked, count, weeks)
+    }
+
     /**
      * FR-71: planned classes of the last [days] days (not today) that were never marked, oldest first.
      * Classes before the course was added to the app are not asked for.
@@ -288,15 +295,24 @@ class TuitionRepository(private val db: AppDatabase) {
                 }
             }
         }
+        saveSlots(e, isNew, slots, now)
+    }
+
+    /**
+     * Replaces the regular class days of a course. Past days keep the old ones. With [afterToday] the change
+     * starts tomorrow. Returns the first day of the new ones, or null when nothing changed.
+     */
+    private suspend fun saveSlots(e: EnrolmentEntity, isNew: Boolean, slots: List<SlotInput>, now: String, afterToday: Boolean = false): LocalDate? {
         val open = db.slots().openFor(e.id)
         val same = open.map { Triple(it.weekday, it.startTime, it.endTime) }.toSet() ==
             slots.map { Triple(it.weekday, it.start.toString(), it.end.toString()) }.toSet()
-        if (!isNew && same) return@withTransaction
+        if (!isNew && same) return null
         val today = Dates.today()
         // Days set earlier today are a correction, not a change: replace them, keeping their first day.
-        val madeToday = open.isNotEmpty() && open.all { Dates.localDateOf(it.createdAt) == today }
+        val madeToday = open.isNotEmpty() && open.all { Dates.localDateOf(it.createdAt) == today } &&
+            (!afterToday || open.all { LocalDate.parse(it.validFrom).isAfter(today) })
         val from = if (madeToday) open.minOf { LocalDate.parse(it.validFrom) }
-        else ScheduleEngine.newSlotsFrom(isNew, LocalDate.parse(e.startOn), today)
+        else ScheduleEngine.newSlotsFrom(isNew, LocalDate.parse(e.startOn), if (afterToday) today.plusDays(1) else today)
         if (madeToday) open.forEach { db.slots().upsert(it.copy(isDeleted = true, updatedAt = now)) }
         else db.slots().closeAll(e.id, from.minusDays(1).toString(), now)
         slots.forEach {
@@ -304,6 +320,53 @@ class TuitionRepository(private val db: AppDatabase) {
                 ScheduleSlotEntity(Ids.new(), e.id, it.weekday, it.start.toString(), it.end.toString(),
                     validFrom = from.toString(), createdAt = now, updatedAt = now),
             )
+        }
+        return from
+    }
+
+    /**
+     * FR-80: changes the regular week of a running course from the Timetable: takes out [remove] and puts in [add].
+     * Fees, breaks and marked classes stay as they are. When today's class is already marked the change starts
+     * tomorrow, so today never shows the class twice (BR-34). A course has one class a day (FR-11).
+     * Returns the first day of the new days, or null when nothing changed.
+     */
+    suspend fun changeWeek(enrolmentId: String, remove: SlotInput?, add: List<SlotInput>): LocalDate? = db.withTransaction {
+        val e = db.enrolments().get(enrolmentId)?.takeIf { it.status == "active" && !it.isDeleted } ?: error("Course not running")
+        val before = db.slots().openFor(e.id).map { SlotInput(it.weekday, LocalTime.parse(it.startTime), LocalTime.parse(it.endTime)) }
+        val after = before.filter { it != remove } + add
+        require(after.distinctBy { it.weekday }.size == after.size) { "One class a day for a course" }
+        val today = Dates.today()
+        val marked = db.sessions().onDate(today.toString())
+            .any { it.enrolmentId == e.id && !it.isExtra && !it.isDeleted && it.status != ScheduleEngine.PLANNED }
+        val from = saveSlots(e, isNew = false, after, Dates.nowUtc(), afterToday = marked)
+        if (from != null && remove != null) carryOneDateChanges(e.id, remove, add.singleOrNull(), from)
+        from
+    }
+
+    /**
+     * BR-35: coming dates already called off or moved stay so when the regular class changes: the change goes with
+     * the class of the same week. When the class is removed, called off dates are not needed any more and a
+     * moved class stays where it was put.
+     */
+    private suspend fun carryOneDateChanges(enrolmentId: String, old: SlotInput, new: SlotInput?, from: LocalDate) {
+        val now = Dates.nowUtc()
+        val all = db.sessions().allNow()
+        val marked = all.map { it.toMarked() }
+        all.filter {
+            it.enrolmentId == enrolmentId && !it.isExtra && LocalTime.parse(it.startTime) == old.start &&
+                (it.status == "cancelled" || it.status == ScheduleEngine.MOVED) &&
+                LocalDate.parse(it.onDate).let { d -> !d.isBefore(from) && d.dayOfWeek.value == old.weekday }
+        }.forEach { s ->
+            val on = new?.let { LocalDate.parse(s.onDate).plusDays((it.weekday - old.weekday).toLong()) }?.takeIf { !it.isBefore(from) }
+            val movedTo = if (s.status != ScheduleEngine.MOVED) null
+            else ScheduleEngine.moveChain(s.id, marked).lastOrNull()?.takeIf { it != s.id }?.let { db.sessions().byId(it) }
+            when {
+                new == null || on == null -> if (s.status == "cancelled") db.sessions().remove(s.id, now)
+                // Moved by hand to what is now the regular day and time: just the regular class again.
+                movedTo != null && movedTo.status == ScheduleEngine.PLANNED && movedTo.onDate == on.toString() &&
+                    LocalTime.parse(movedTo.startTime) == new.start -> undoMove(s.id)
+                else -> db.sessions().upsert(s.copy(onDate = on.toString(), startTime = new.start.toString(), endTime = new.end.toString(), updatedAt = now))
+            }
         }
     }
 

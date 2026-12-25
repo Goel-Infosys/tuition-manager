@@ -78,7 +78,9 @@ val feeTypeLabel = mapOf("MONTHLY" to "Monthly", "FULL_COURSE" to "Full course",
 
 fun scheduleText(snap: Snapshot, e: EnrolmentEntity): String {
     val today = Dates.today()
-    val slots = snap.slots.filter { it.enrolmentId == e.id && (it.validTo == null || !LocalDate.parse(it.validTo).isBefore(today)) }
+    val current = snap.slots.filter { it.enrolmentId == e.id && (it.validTo == null || !LocalDate.parse(it.validTo).isBefore(today)) }
+    // Days that end today because they were changed give way to the new ones.
+    val slots = current.filter { it.validTo == null }.ifEmpty { current }
     if (slots.isEmpty()) return "No fixed days"
     return slots.groupBy { it.startTime to it.endTime }.entries.joinToString("; ") { (t, list) ->
         val days = list.sortedBy { it.weekday }.joinToString(", ") { DayOfWeek.of(it.weekday).getDisplayName(TextStyle.SHORT, Locale.ENGLISH) }

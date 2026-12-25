@@ -9,6 +9,8 @@ import com.goelinfosys.tuitionmanager.domain.schedule.MovedClass
 import com.goelinfosys.tuitionmanager.domain.schedule.Place
 import com.goelinfosys.tuitionmanager.domain.schedule.ScheduleEngine
 import com.goelinfosys.tuitionmanager.domain.schedule.Slot
+import com.goelinfosys.tuitionmanager.domain.schedule.WeekGrid
+import com.goelinfosys.tuitionmanager.domain.schedule.WeeklyClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -233,5 +235,49 @@ class ScheduleTest {
         assertEquals("old", c.enrolmentId)
         assertEquals(null, c.from)
         assertEquals(null, c.until)
+    }
+
+    @Test fun `regular week shows days changed after today's class was marked, once and as running`() {
+        val c = week(listOf(
+            slot("old", "riya", 1, "17:00", "18:00").copy(validTo = mon),
+            slot("kept", "riya", 3, "17:00", "18:00").copy(validTo = mon),
+            slot("new", "riya", 1, "18:00", "19:00").copy(validFrom = mon.plusDays(1)),
+            slot("kept2", "riya", 3, "17:00", "18:00").copy(validFrom = mon.plusDays(1)),
+        )).values.flatten()
+        assertEquals(listOf(1 to t("18:00"), 3 to t("17:00")), c.map { it.weekday to it.start })
+        assertTrue(c.all { it.from == null && it.until == null && it.editId == "riya" })
+    }
+
+    @Test fun `a class that is running out cannot be changed, one with a later fee changes under the new one`() {
+        val ending = week(listOf(slot("s", "kabir", 3, "16:00", "17:00").copy(validTo = mon.plusDays(9)))).getValue(3).single()
+        assertEquals(null, ending.editId)
+        val fee = week(listOf(
+            slot("s1", "old", 1, "17:00", "18:00").copy(validTo = mon.plusDays(20)),
+            slot("s2", "new", 1, "17:00", "18:00").copy(validFrom = mon.plusDays(21)),
+        ), key = { "riya/python" }).getValue(1).single()
+        assertEquals("new", fee.editId)
+    }
+
+    private fun weekly(e: String, a: String, b: String) = WeeklyClass(e, 1, t(a), t(b))
+
+    @Test fun `week page covers all classes, six hours at least, midnight as the end of the day`() {
+        assertEquals(15 to 21, WeekGrid.hours(emptyList()))
+        assertEquals(16 to 22, WeekGrid.hours(listOf(weekly("a", "16:30", "17:30"))))
+        assertEquals(7 to 21, WeekGrid.hours(listOf(weekly("a", "07:15", "08:15"), weekly("b", "19:30", "20:30"))))
+        assertEquals(18 to 24, WeekGrid.hours(listOf(weekly("a", "23:00", "00:00"))))
+    }
+
+    @Test fun `overlapping classes share the width, the others keep it`() {
+        val p = WeekGrid.place(listOf(weekly("d", "20:00", "21:00"), weekly("b", "17:30", "18:30"), weekly("a", "17:00", "18:00"), weekly("c", "18:00", "19:00")))
+        assertEquals(listOf("a", "b", "c", "d"), p.map { it.item.enrolmentId })
+        assertEquals(listOf(0 to 2, 1 to 2, 0 to 2, 0 to 1), p.map { it.lane to it.lanes })
+        assertTrue(!WeekGrid.overlaps(weekly("a", "17:00", "18:00"), 18 * 60, 19 * 60))
+        assertTrue(WeekGrid.overlaps(weekly("a", "23:00", "00:00"), 23 * 60 + 30, 24 * 60))
+    }
+
+    @Test fun `a tap picks the half hour it falls in`() {
+        assertEquals(t("17:00"), WeekGrid.halfHourAt(17 * 60 + 29))
+        assertEquals(t("17:30"), WeekGrid.halfHourAt(17 * 60 + 30))
+        assertEquals(t("23:30"), WeekGrid.halfHourAt(24 * 60 + 5))
     }
 }
