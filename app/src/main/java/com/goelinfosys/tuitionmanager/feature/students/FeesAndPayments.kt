@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -149,6 +150,31 @@ private fun PaymentLine(part: PaymentPart, actions: PaymentActions) {
         }
     }
 }
+
+/** BR-36: shown above the list when a payment sits on a later month while an older one is due. */
+@Composable
+fun OutOfOrderNote(onFix: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer)) {
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
+            Text(stringResource(R.string.order_note), Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = onFix, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.order_fix)) }
+        }
+    }
+}
+
+/** BR-36: says what changes before anything does. */
+@Composable
+fun DateOrderDialog(dueNow: Long, dueAfter: Long, onDismiss: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(R.string.order_title)) },
+    text = {
+        Text(stringResource(R.string.order_text) + "\n\n" +
+            if (dueNow == dueAfter) stringResource(R.string.order_due_same, Money.rupees(dueNow))
+            else stringResource(R.string.order_due, Money.rupees(dueNow), Money.rupees(dueAfter)))
+    },
+    confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.order_fix)) } },
+    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.order_keep)) } },
+)
 
 @Composable
 private fun CancelledLine(p: PaymentEntity) {

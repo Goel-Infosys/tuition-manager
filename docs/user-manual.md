@@ -143,6 +143,8 @@ Tap **Collect**. The amount due is filled in (in rupees, ₹). Change it if need
 
 **Fees and payments** on the student's page lists every fee with the days it covers, and under it the payment that paid it, with date and mode. One payment for two fees shows under both. Money paid ahead is at the top as **Advance**. If a payment went to the wrong fee, tap the three dots on it, choose **Change fee it paid** and pick the right one. The amount and date stay the same.
 
+If a later month is paid while an older one is still due, a note says so above the list. Tap **Put in date order** and the payments pay the months one after another, oldest first. You see how the due amount changes before you agree. If you chose the month on purpose, leave it as it is.
+
 ### Finding a payment
 Open **Fees > Payments**. Type a name in the search box, or tap a month to see only that month's payments with their total. Each payment shows the course and the days it paid for.
 
