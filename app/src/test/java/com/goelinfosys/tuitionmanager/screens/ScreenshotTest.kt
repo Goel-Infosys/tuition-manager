@@ -6,9 +6,11 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -264,9 +266,11 @@ class ScreenshotTest {
         compose.onNodeWithText("Left 1").assertIsDisplayed()
         compose.onNodeWithContentDescription("Filter").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("C Programming").assertExists()
+        // Once on the student's card, once as a course to filter by.
+        compose.onAllNodesWithText("C Programming").assertCountEquals(2)
         compose.onNodeWithText("Fee due").performClick()
         compose.waitForIdle()
+        compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/outputs/roborazzi/students_2_filter_choices.png")
         compose.onNode(hasText("Show ", substring = true) and hasText("student", substring = true)).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("of 4 · Fee due", substring = true).assertIsDisplayed()
