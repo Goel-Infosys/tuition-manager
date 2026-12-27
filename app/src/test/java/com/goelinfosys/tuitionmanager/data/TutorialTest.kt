@@ -173,7 +173,7 @@ class TutorialTest {
         val running = snap.enrolments.single { it.studentId == e.studentId && it.status == "active" }
         assertEquals(running.id to "2027-01-01", snap.payments.single().let { it.enrolmentId to it.forPeriod })
         assertEquals(550000, snap.ledgerFor(e.studentId, today).duePaise)
-        assertEquals(300000, snap.inDateOrder(e.studentId, today)?.duePaise)
+        assertEquals(300000L, snap.inDateOrder(e.studentId, today)?.duePaise)
         repo.payOldestFirst(e.studentId)
         snap = repo.snapshotNow()
         assertEquals(300000, snap.ledgerFor(e.studentId, today).duePaise)
