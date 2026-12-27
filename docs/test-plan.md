@@ -110,6 +110,9 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-91 | Rs. 2,500 a month from 03-07, postpaid; five payments, the first two marked for December and January; open the student page and tap Put in date order | BR-36 | Note shown; the dialog says due goes from Rs. 5,000 to Rs. 0; payments then pay July to November; the note goes. No note without chosen months or with two courses | Automated (engine, database, screenshot) + manual |
 | TC-92 | Two payments marked for the same month; one payment for two months next to one marked for the second | BR-20 | The second goes to the oldest due; the marked month keeps its own payment, the rest goes to the month after | Automated (engine) |
 | TC-93 | Payment marked for a month, then the fee changes from before it; no fixed fee changed to a monthly fee | BR-18, BR-20 | The mark stays on its month; money received earlier pays the oldest month | Automated (database) |
+| TC-94 | Students of every status; look at the count on top and on the status buttons, also while searching | FR-82 | Active count matches; numbers stay the same while searching or filtering | Automated |
+| TC-95 | Filter by Fee due, Paid in advance, Nothing due, and by course, alone and together; then Clear | FR-82 | Only matching students; the line shows "2 of 5"; Clear brings everyone back | Automated |
+| TC-96 | Pick each order; close and open the app | FR-83 | List in that order; the order is still chosen, filters are off | Automated (order) + manual |
 | TC-46 | Full course in 3 parts from 12-01, stopped 20-02 | BR-19 | Parts 1 and 2 charged, part 3 not | Automated (engine) |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 

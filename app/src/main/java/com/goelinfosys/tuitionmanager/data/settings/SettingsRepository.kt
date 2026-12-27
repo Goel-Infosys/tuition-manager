@@ -29,6 +29,8 @@ data class Settings(
     val autoAttendanceOn: Boolean = false,
     val driveBackupOn: Boolean = false,
     val driveLastBackupAt: String = "",
+    /** FR-83: the order last chosen for the Students list (StudentSort). */
+    val studentSort: String = "",
 )
 
 class SettingsRepository(private val context: Context) {
@@ -45,6 +47,7 @@ class SettingsRepository(private val context: Context) {
         val autoAttendanceOn = booleanPreferencesKey("auto_attendance_on")
         val driveBackupOn = booleanPreferencesKey("drive_backup_on")
         val driveLastBackupAt = stringPreferencesKey("drive_last_backup_at")
+        val studentSort = stringPreferencesKey("student_sort")
     }
 
     private fun read(p: Preferences) = Settings(
@@ -60,6 +63,7 @@ class SettingsRepository(private val context: Context) {
             autoAttendanceOn = p[K.autoAttendanceOn] ?: false,
             driveBackupOn = p[K.driveBackupOn] ?: false,
             driveLastBackupAt = p[K.driveLastBackupAt] ?: "",
+            studentSort = p[K.studentSort] ?: "",
         )
 
     val settings: Flow<Settings> = context.store.data.map { read(it) }
@@ -82,6 +86,7 @@ class SettingsRepository(private val context: Context) {
             p[K.autoAttendanceOn] = s.autoAttendanceOn
             p[K.driveBackupOn] = s.driveBackupOn
             p[K.driveLastBackupAt] = s.driveLastBackupAt
+            p[K.studentSort] = s.studentSort
         }
     }
 }

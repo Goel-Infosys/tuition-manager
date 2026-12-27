@@ -246,6 +246,41 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/moved_2_timetable.png")
     }
 
+    // FR-82, FR-83: the active count, a filter and another order.
+    @Test fun studentFilters() {
+        runBlocking {
+            val s = app.repo.snapshotNow().students.single { it.name == "Rohan Gupta" }
+            app.repo.saveStudent(s.copy(status = "left"))
+        }
+        val vm = AppViewModel(app)
+        val snap = runBlocking { app.repo.snapshot.first() }
+        val settings = runBlocking { app.settings.current() }.copy(palette = Palette.INDIGO, darkMode = DarkMode.LIGHT)
+        compose.setContent { TuitionTheme(Palette.INDIGO, DarkMode.LIGHT) { AppNav(vm, snap, settings) } }
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Students").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("active students").assertIsDisplayed()
+        compose.onNodeWithText("Active 4").assertIsDisplayed()
+        compose.onNodeWithText("Left 1").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Filter").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("C Programming").assertExists()
+        compose.onNodeWithText("Fee due").performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText("Show ", substring = true) and hasText("student", substring = true)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("of 4 · Fee due", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Newest first").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Most fee due").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Most fee due").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/students_1_filtered.png")
+        compose.onNodeWithText("Clear").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("of 4 · Fee due", substring = true).assertCountEquals(0)
+    }
+
     // BR-31: a tutorial student without a fixed fee: the page, the payment sheet and the course.
     @Test fun noFixedFee() {
         val today = Dates.today()

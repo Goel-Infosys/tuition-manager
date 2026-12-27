@@ -144,7 +144,7 @@ fun AppNav(vm: AppViewModel, snap: Snapshot, settings: Settings) {
             popExitTransition = { fadeOut(tween(180)) + slideOutHorizontally(tween(260)) { it / 8 } },
         ) {
             composable("home") { HomeScreen(vm, snap, settings, padding, openStudent = { nav.navigate("student/$it") }, openFees = { openDues() }, openSummary = { nav.navigate("summary") }) }
-            composable("students") { StudentsScreen(snap, padding) { nav.navigate("student/$it") } }
+            composable("students") { StudentsScreen(vm, snap, settings, padding) { nav.navigate("student/$it") } }
             composable("timetable") { TimetableTab(vm, snap, padding) { nav.navigate("student/$it") } }
             composable("fees") { FeesScreen(vm, snap, padding) { nav.navigate("student/$it") } }
             composable("summary") { com.goelinfosys.tuitionmanager.feature.summary.SummaryScreen(snap, padding, openReports = { nav.navigate("reports") }) }
