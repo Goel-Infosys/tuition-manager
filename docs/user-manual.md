@@ -21,12 +21,12 @@ Tap **Add photo** to pick a photo from the gallery. Tap **Add birthday** to set 
 ### Finding students
 The top of the Students page shows how many active students you have. The buttons under the search box show the number in each group: Active, Completed, Left and All.
 
-Tap the **filter** button next to them to see only students with a fee due, paid in advance or with nothing due, or only those of one course. A line then shows how many match, such as "2 of 5". Tap **Clear** to see everyone again.
+Tap the **filter** button at the top right to see only students with a fee due, paid in advance or with nothing due, or only those of one course. A line then shows how many match, such as "2 of 5". Tap **Clear** to see everyone again.
 
 ### Order of the list
 The Students list shows the newest starting date first. The starting date is the **Started on** date of the student's first course. A student with no course yet is placed by their **Joined on** date.
 
-To change the order, tap it at the top right and pick **Newest first**, **Oldest first**, **Name A to Z** or **Most fee due**. The app remembers your choice.
+To change the order, tap it at the top, beside the filter button, and pick **Newest first**, **Oldest first**, **Name A to Z** or **Most fee due**. The app remembers your choice.
 
 ### Adding a course and class days
 On the student's page tap **Add course**.

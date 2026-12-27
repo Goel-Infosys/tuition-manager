@@ -42,6 +42,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -106,6 +107,11 @@ fun StudentsScreen(vm: AppViewModel, snap: Snapshot, settings: Settings, padding
                 listState.requestScrollToItem(0)
                 vm.updateSettings { s -> s.copy(studentSort = it.name) }
             }
+            IconButton(onClick = { filtering = true }) {
+                BadgedBox(badge = { if (filters.isNotEmpty()) Badge { Text("${filters.size}") } }) {
+                    Icon(Icons.Default.FilterList, "Filter")
+                }
+            }
         }
         OutlinedTextField(
             value = query, onValueChange = { query = it },
@@ -115,22 +121,15 @@ fun StudentsScreen(vm: AppViewModel, snap: Snapshot, settings: Settings, padding
             shape = MaterialTheme.shapes.large,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                listOf("active" to "Active", "completed" to "Completed", "left" to "Left", "all" to "All").forEach { (k, v) ->
-                    FilterChip(
-                        selected = status == k, onClick = { status = k; listState.requestScrollToItem(0) },
-                        label = { Text("$v ${counts[k] ?: 0}") },
-                    )
-                }
-            }
-            IconButton(onClick = { filtering = true }) {
-                BadgedBox(badge = { if (filters.isNotEmpty()) Badge { Text("${filters.size}") } }) {
-                    Icon(Icons.Default.FilterList, "Filter")
-                }
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf("active" to "Active", "completed" to "Completed", "left" to "Left", "all" to "All").forEach { (k, v) ->
+                FilterChip(
+                    selected = status == k, onClick = { status = k; listState.requestScrollToItem(0) },
+                    label = { Text("$v ${counts[k] ?: 0}") },
+                )
             }
         }
         AnimatedVisibility(filters.isNotEmpty()) {
@@ -179,7 +178,9 @@ fun StudentsScreen(vm: AppViewModel, snap: Snapshot, settings: Settings, padding
             }
         }
     }
-    if (filtering) ModalBottomSheet(onDismissRequest = { filtering = false }) {
+    if (filtering) ModalBottomSheet(
+        onDismissRequest = { filtering = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
         FilterChoices(
             fee, course, remember(snap, status) { snap.coursesToFilter(status) }, course?.let { snap.courseById[it]?.name },
             onFee = { fee = it; listState.requestScrollToItem(0) }, onCourse = { courseId = it; listState.requestScrollToItem(0) },
