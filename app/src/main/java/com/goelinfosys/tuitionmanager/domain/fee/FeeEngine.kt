@@ -337,6 +337,8 @@ object FeeEngine {
      * BR-20: a payment the teacher marked for a fee goes to that fee first, then to the next fees of the
      * same course; anything left over joins the oldest-first pool. Marked payments are placed before the
      * rest, so an unmarked payment never takes a fee that a marked one was meant for.
+     * When other payments already paid the marked fee in full, the payment is placed like an unmarked one:
+     * it never moves on to a later month by itself while an older one is due.
      * Charges dated after [today] are listed but never counted as due.
      */
     fun ledger(charges: List<Charge>, payments: List<PaymentIn>, today: LocalDate): Ledger {
@@ -350,20 +352,18 @@ object FeeEngine {
             if (take > 0) { left[i] -= take; parts[i] += PaidPart(p.id, p.paidOn, take) }
             return amount - take
         }
+        // The fees each marked payment may pay: the marked one first, then the later ones of that course.
+        val own = byDate.associate { p -> p.id to marked(p, sorted) }
+        val rest = byDate.associate { it.id to it.amountPaise }.toMutableMap()
+        // Every marked fee is paid first, so money left over from one payment never takes the fee marked for another.
+        for (p in byDate) own.getValue(p.id).firstOrNull()?.let { rest[p.id] = put(it, p, p.amountPaise) }
         for (p in byDate) {
-            var rest = p.amountPaise
-            if (p.forEnrolmentId != null && p.forPeriod != null) {
-                val own = sorted.filter { it.enrolmentId == p.forEnrolmentId }.map { it.periodOn }
-                // BR-24: when a shift moved the periods, the payment stays with the one its date now falls in.
-                val start = if (p.forPeriod in own || own.none { it.isAfter(p.forPeriod) }) p.forPeriod
-                else own.filter { it.isBefore(p.forPeriod) }.maxOrNull() ?: p.forPeriod
-                for (i in sorted.indices) {
-                    val c = sorted[i]
-                    if (rest == 0L) break
-                    if (c.enrolmentId == p.forEnrolmentId && !c.periodOn.isBefore(start)) rest = put(i, p, rest)
-                }
+            val fees = own.getValue(p.id)
+            // A marked fee set to nothing (BR-33) passes the money on to the next fees.
+            if (fees.isNotEmpty() && (rest.getValue(p.id) < p.amountPaise || sorted[fees.first()].amountPaise == 0L)) {
+                for (i in fees.drop(1)) rest[p.id] = put(i, p, rest.getValue(p.id))
             }
-            if (rest > 0) leftover += p to rest
+            if (rest.getValue(p.id) > 0) leftover += p to rest.getValue(p.id)
         }
         for ((p, amount) in leftover) {
             var rest = amount
@@ -384,6 +384,30 @@ object FeeEngine {
             oldestDueOn = dueNow.minOfOrNull { it.charge.dueOn },
             covers = covers,
         )
+    }
+
+    /** BR-20: where in [sorted] the fee [p] is marked for is, followed by the later fees of the same course. */
+    private fun marked(p: PaymentIn, sorted: List<Charge>): List<Int> {
+        if (p.forEnrolmentId == null || p.forPeriod == null) return emptyList()
+        val own = sorted.filter { it.enrolmentId == p.forEnrolmentId }.map { it.periodOn }
+        // BR-24: when a shift moved the periods, the payment stays with the one its date now falls in.
+        val start = if (p.forPeriod in own || own.none { it.isAfter(p.forPeriod) }) p.forPeriod
+        else own.filter { it.isBefore(p.forPeriod) }.maxOrNull() ?: p.forPeriod
+        return sorted.indices.filter { sorted[it].enrolmentId == p.forEnrolmentId && !sorted[it].periodOn.isBefore(start) }
+    }
+
+    /**
+     * BR-36: the ledger as it would be with every payment on the oldest fee first, when a marked payment sits on
+     * a later fee while an older one is due. Null when there is nothing to put in order, and for a student with
+     * more than one course, where the money of one course could end up on the other.
+     */
+    fun inDateOrder(a: Account, today: LocalDate): Ledger? {
+        if (a.receivedPayments.isNotEmpty() || a.charges.distinctBy { it.course }.size != 1) return null
+        val marked = a.payments.filter { it.forPeriod != null }.map { it.id }.toSet()
+        val now = ledger(a, today)
+        val oldest = now.oldestDueOn ?: return null
+        if (now.charges.none { st -> st.charge.dueOn.isAfter(oldest) && st.paidBy.any { it.paymentId in marked } }) return null
+        return ledger(a.charges, a.payments.map { it.copy(forEnrolmentId = null, forPeriod = null) }, today)
     }
 
     /**

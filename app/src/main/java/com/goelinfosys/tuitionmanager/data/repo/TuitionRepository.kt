@@ -137,6 +137,9 @@ data class Snapshot(
             listOfNotNull(extra),
     )
 
+    /** BR-36: the student's ledger with every payment on the oldest fee first; null when the payments are in order. */
+    fun inDateOrder(studentId: String, today: LocalDate): Ledger? = FeeEngine.inDateOrder(accountFor(studentId, today), today)
+
     /** BR-31: a student's courses without a fixed fee, the running one first. Stopped ones stay, as a tutorial can pay late. */
     fun notFixedCourses(studentId: String): List<EnrolmentEntity> =
         enrolments.filter { it.studentId == studentId && it.feeType == "NOT_FIXED" && it.status != "changed" }
@@ -276,6 +279,10 @@ class TuitionRepository(private val db: AppDatabase) {
         val before = db.enrolments().get(e.id)
         val isNew = before == null
         db.enrolments().upsert(e.copy(updatedAt = now))
+        // BR-20: money received while there was no fixed fee was never marked for a month, so it pays the oldest fee first.
+        if (before?.feeType == "NOT_FIXED" && e.feeType != "NOT_FIXED") {
+            db.payments().allNow().filter { it.enrolmentId == e.id }.forEach { db.payments().setFor(it.id, null, null, now) }
+        }
         val starts = LocalDate.parse(e.startOn)
         saveChanges(e.id, DateChanges(
             if (e.feeType == "MONTHLY") changes.shifts.filter { it.on.isAfter(starts) } else emptyList(),
@@ -440,6 +447,10 @@ class TuitionRepository(private val db: AppDatabase) {
         // BR-33: amounts agreed for months from this date on go with the new fee.
         if (edited.feeType == "MONTHLY") db.monthFees().allNow().filter { it.enrolmentId == old.id && it.periodOn >= from.toString() }
             .forEach { db.monthFees().upsert(it.copy(enrolmentId = newId, updatedAt = now)) }
+        // BR-20: so do payments marked for those months.
+        if (old.feeType == "MONTHLY" && edited.feeType == "MONTHLY") db.payments().allNow()
+            .filter { it.enrolmentId == old.id && it.forPeriod != null && it.forPeriod >= from.toString() }
+            .forEach { db.payments().setFor(it.id, newId, it.forPeriod, now) }
     }
 
     /**
@@ -660,6 +671,12 @@ class TuitionRepository(private val db: AppDatabase) {
     /** BR-20: change which fee a payment is for (null = oldest unpaid first). */
     suspend fun setPaymentFor(id: String, enrolmentId: String?, period: LocalDate?) =
         db.payments().setFor(id, enrolmentId, period?.toString(), Dates.nowUtc())
+
+    /** BR-36: takes the chosen month off every payment of a student, so they pay the oldest fee first. */
+    suspend fun payOldestFirst(studentId: String) = db.withTransaction {
+        val now = Dates.nowUtc()
+        db.payments().allNow().filter { it.studentId == studentId && it.forPeriod != null }.forEach { db.payments().setFor(it.id, null, null, now) }
+    }
 
     /** BR-02: receipts are never deleted, only cancelled. No reason is asked. */
     suspend fun cancelPayment(id: String) =

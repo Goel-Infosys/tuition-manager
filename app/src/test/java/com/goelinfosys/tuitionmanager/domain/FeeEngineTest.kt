@@ -1,5 +1,7 @@
 package com.goelinfosys.tuitionmanager.domain
 
+import com.goelinfosys.tuitionmanager.domain.fee.Ledger
+import com.goelinfosys.tuitionmanager.domain.fee.Account
 import com.goelinfosys.tuitionmanager.domain.fee.Billing
 import com.goelinfosys.tuitionmanager.domain.fee.ClassMark
 import com.goelinfosys.tuitionmanager.domain.fee.CourseBreak
@@ -150,6 +152,36 @@ class FeeEngineTest {
         val l2 = FeeEngine.ledger(ahead, listOf(PaymentIn("p3", d("2027-03-24"), 1000000, "e1", d("2027-03-12"))), d("2027-03-25"))
         assertEquals(listOf(d("2027-03-12"), d("2027-04-12")), l2.covers.getValue("p3").map { it.periodOn })
         assertEquals(1000000, l2.duePaise)
+    }
+
+    // Ankur's student, 27-12-2026: Rs. 2,500 a month from 3 Jul, paid after each month.
+    private val lateFees = FeeEngine.charges(plan(FeeType.MONTHLY, 250000, Billing.POSTPAID).copy(startOn = d("2026-07-03")), emptyList(), d("2027-01-27"))
+    private fun latePays(vararg marks: String?) = listOf("2026-08-06", "2026-09-06", "2026-10-05", "2026-11-03", "2026-12-07")
+        .mapIndexed { i, on -> PaymentIn("p$i", d(on), 250000, marks.getOrNull(i)?.let { "e1" }, marks.getOrNull(i)?.let(::d)) }
+    private fun Ledger.paidMonths() = charges.filter { it.paidPaise > 0 }.associate { it.charge.periodOn.toString() to it.paidBy.single().paymentId }
+
+    @Test fun `TC-91 payments marked for later months are put in date order`() {
+        val today = d("2026-12-27")
+        val a = Account(lateFees, emptyList(), latePays("2026-12-03", "2027-01-03"), emptyList())
+        val wrong = FeeEngine.ledger(a, today)
+        assertEquals(mapOf("2026-07-03" to "p2", "2026-08-03" to "p3", "2026-09-03" to "p4", "2026-12-03" to "p0", "2027-01-03" to "p1"), wrong.paidMonths())
+        assertEquals(500000, wrong.duePaise)
+        val right = FeeEngine.inDateOrder(a, today)!!
+        assertEquals(mapOf("2026-07-03" to "p0", "2026-08-03" to "p1", "2026-09-03" to "p2", "2026-10-03" to "p3", "2026-11-03" to "p4"), right.paidMonths())
+        assertEquals(0, right.duePaise)
+        // Nothing to put in order: no marks, or the marked months are the oldest ones, or two courses.
+        assertEquals(null, FeeEngine.inDateOrder(a.copy(payments = latePays()), today))
+        assertEquals(null, FeeEngine.inDateOrder(a.copy(payments = latePays("2026-07-03", "2026-08-03")), today))
+        val other = FeeEngine.charges(plan(FeeType.MONTHLY, 100000).copy(enrolmentId = "e2", label = "Java"), emptyList(), today.plusMonths(1))
+        assertEquals(null, FeeEngine.inDateOrder(a.copy(charges = lateFees + other), today))
+    }
+
+    @Test fun `TC-92 a second payment marked for a paid month pays the oldest due, not a later month`() {
+        val l = FeeEngine.ledger(lateFees, latePays("2026-12-03", "2026-12-03"), d("2026-12-27"))
+        assertEquals(mapOf("2026-07-03" to "p1", "2026-08-03" to "p2", "2026-09-03" to "p3", "2026-10-03" to "p4", "2026-12-03" to "p0"), l.paidMonths())
+        // Two months paid at once from Aug, and Sep marked for another payment: Sep keeps its own, the rest goes to Oct.
+        val two = listOf(PaymentIn("a", d("2026-09-06"), 500000, "e1", d("2026-08-03")), PaymentIn("b", d("2026-10-05"), 250000, "e1", d("2026-09-03")))
+        assertEquals(mapOf("2026-08-03" to "a", "2026-09-03" to "b", "2026-10-03" to "a"), FeeEngine.ledger(lateFees, two, d("2026-12-27")).paidMonths())
     }
 
     // BR-24: started 16-12, the parent pays on the 1st of every month.

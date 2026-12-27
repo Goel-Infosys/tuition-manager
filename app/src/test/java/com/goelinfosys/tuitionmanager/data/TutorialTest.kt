@@ -162,4 +162,27 @@ class TutorialTest {
         repo.changeFee(now, now.copy(amountPaise = 300000), emptyList(), LocalDate.parse("2027-01-01"))
         assertEquals(listOf(90000L, 110000L, 300000L, 150000L), fees(LocalDate.parse("2027-02-05")))
     }
+
+    /** BR-20, BR-36: marks follow a fee change, go when a course gets a fixed fee, and can be cleared. */
+    @Test fun marksOnPaymentsStayRight() = runBlocking {
+        val e = course("Test Student") { it }
+        val jan = LocalDate.parse("2027-01-01")
+        repo.recordPayment(e.studentId, 250000, "upi", today, "", e.id, jan)
+        repo.changeFee(e, e.copy(amountPaise = 300000), emptyList(), LocalDate.parse("2026-12-01"))
+        var snap = repo.snapshotNow()
+        val running = snap.enrolments.single { it.studentId == e.studentId && it.status == "active" }
+        assertEquals(running.id to "2027-01-01", snap.payments.single().let { it.enrolmentId to it.forPeriod })
+        assertEquals(550000, snap.ledgerFor(e.studentId, today).duePaise)
+        assertEquals(300000, snap.inDateOrder(e.studentId, today)?.duePaise)
+        repo.payOldestFirst(e.studentId)
+        snap = repo.snapshotNow()
+        assertEquals(300000, snap.ledgerFor(e.studentId, today).duePaise)
+        assertEquals(null, snap.inDateOrder(e.studentId, today))
+
+        val open = course("Second Student") { it.copy(feeType = "NOT_FIXED", amountPaise = 0) }
+        repo.recordPayment(open.studentId, 250000, "upi", LocalDate.parse("2026-11-05"), "", open.id, today)
+        repo.saveEnrolment(open.copy(feeType = "MONTHLY", amountPaise = 250000), emptyList())
+        val paid = repo.snapshotNow().ledgerFor(open.studentId, today).charges.single { it.paidPaise > 0 }
+        assertEquals("2026-11-01", paid.charge.periodOn.toString())
+    }
 }
