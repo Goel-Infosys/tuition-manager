@@ -100,6 +100,9 @@ fun StudentProfileScreen(
     val ledger = snap.ledgerFor(studentId, today)
     val enrolments = snap.enrolments.filter { it.studentId == studentId }
     val payments = snap.payments.filter { it.studentId == studentId }
+    // BR-36: set when a payment sits on a later month while an older one is due.
+    val ordered = remember(snap, studentId, today) { snap.inDateOrder(studentId, today) }
+    var askOrder by remember { mutableStateOf(false) }
     val classes = remember(snap, studentId) { snap.classHistory(studentId) }
     var showPay by remember { mutableStateOf(false) }
     var placeFor by remember { mutableStateOf<String?>(null) }
@@ -309,6 +312,7 @@ fun StudentProfileScreen(
             item { ClassHistory(classes) }
         }
         item { SectionTitle(stringResource(R.string.fees_and_payments)) }
+        if (ordered != null) item { OutOfOrderNote(onFix = { askOrder = true }) }
         item {
             // BR-29: each fee with the payments that paid it, in one list.
             val history = remember(ledger, payments, today) { feeHistory(ledger, payments, today) }
@@ -319,6 +323,9 @@ fun StudentProfileScreen(
         }
     }
 
+    if (askOrder && ordered != null) DateOrderDialog(ledger.duePaise, ordered.duePaise, onDismiss = { askOrder = false }) {
+        askOrder = false; vm.payOldestFirst(st.id)
+    }
     if (showPay) PaymentSheet(vm, snap, st.id, ledger.duePaise, onDismiss = { showPay = false })
     feeOf?.let { c ->
         MonthFeeDialog(c, snap.enrolmentById[c.enrolmentId]?.amountPaise ?: 0, onDismiss = { feeOf = null }) {

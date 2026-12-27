@@ -18,8 +18,15 @@ Tap **Add student**, fill in the name (the only required field) and anything els
 
 Tap **Add photo** to pick a photo from the gallery. Tap **Add birthday** to set their date of birth; on the day, Home shows "Birthday today". For a student who joined before you started using the app, tap **Joined on** and pick the real date. A mobile number pasted with +91 or a leading 0 is saved as its 10 digits.
 
+### Finding students
+The top of the Students page shows how many active students you have. The buttons under the search box show the number in each group: Active, Completed, Left and All.
+
+Tap the **filter** button at the top right to see only students with a fee due, paid in advance or with nothing due, or only those of one course. A line then shows how many match, such as "2 of 5". Tap **Clear** to see everyone again.
+
 ### Order of the list
 The Students list shows the newest starting date first. The starting date is the **Started on** date of the student's first course. A student with no course yet is placed by their **Joined on** date.
+
+To change the order, tap it at the top, beside the filter button, and pick **Newest first**, **Oldest first**, **Name A to Z** or **Most fee due**. The app remembers your choice.
 
 ### Adding a course and class days
 On the student's page tap **Add course**.
@@ -142,6 +149,8 @@ On a student's page you see what is due now, or their advance, and one list of f
 Tap **Collect**. The amount due is filled in (in rupees, ₹). Change it if needed, choose Cash, UPI or Bank. For an old payment, tap **Paid today** and pick the real date. The **Pays** line shows the course and the days the payment will pay for, such as "From 15 Nov 2026 to 14 Dec 2026". It starts on the oldest unpaid fee; tap it to choose another. Tap **Save payment**.
 
 **Fees and payments** on the student's page lists every fee with the days it covers, and under it the payment that paid it, with date and mode. One payment for two fees shows under both. Money paid ahead is at the top as **Advance**. If a payment went to the wrong fee, tap the three dots on it, choose **Change fee it paid** and pick the right one. The amount and date stay the same.
+
+If a later month is paid while an older one is still due, a note says so above the list. Tap **Put in date order** and the payments pay the months one after another, oldest first. You see how the due amount changes before you agree. If you chose the month on purpose, leave it as it is.
 
 ### Finding a payment
 Open **Fees > Payments**. Type a name in the search box, or tap a month to see only that month's payments with their total. Each payment shows the course and the days it paid for.

@@ -18,6 +18,13 @@
         <item quantity="other">Total till today, %1$d students</item>
     </plurals>
     <string name="fees_and_payments">Fees and payments</string>
+    <string name="order_note">A later month is paid while an older one is still due.</string>
+    <string name="order_fix">Put in date order</string>
+    <string name="order_title">Put payments in date order?</string>
+    <string name="order_text">The first payment will pay the oldest month, the next one the month after, and so on. Months you picked for payments are cleared. Amounts and dates stay the same.</string>
+    <string name="order_due">Due now changes from %1$s to %2$s.</string>
+    <string name="order_due_same">Due now stays %1$s.</string>
+    <string name="order_keep">Keep as it is</string>
     <string name="fees_none">Nothing charged yet</string>
     <string name="fees_advance">Advance</string>
     <string name="fees_due">Due %1$s</string>

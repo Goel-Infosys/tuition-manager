@@ -6,9 +6,11 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -245,6 +248,43 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/moved_2_timetable.png")
     }
 
+    // FR-82, FR-83: the active count, a filter and another order.
+    @Test fun studentFilters() {
+        runBlocking {
+            val s = app.repo.snapshotNow().students.single { it.name == "Rohan Gupta" }
+            app.repo.saveStudent(s.copy(status = "left"))
+        }
+        val vm = AppViewModel(app)
+        val snap = runBlocking { app.repo.snapshot.first() }
+        val settings = runBlocking { app.settings.current() }.copy(palette = Palette.INDIGO, darkMode = DarkMode.LIGHT)
+        compose.setContent { TuitionTheme(Palette.INDIGO, DarkMode.LIGHT) { AppNav(vm, snap, settings) } }
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Students").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("active students").assertIsDisplayed()
+        compose.onNodeWithText("Active 4").assertIsDisplayed()
+        compose.onNodeWithText("Left 1").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Filter").performClick()
+        compose.waitForIdle()
+        // Once on the student's card, once as a course to filter by.
+        compose.onAllNodesWithText("C Programming").assertCountEquals(2)
+        compose.onNodeWithText("Fee due").performClick()
+        compose.waitForIdle()
+        compose.onAllNodes(isRoot()).onLast().captureRoboImage("build/outputs/roborazzi/students_2_filter_choices.png")
+        compose.onNode(hasText("Show ", substring = true) and hasText("student", substring = true)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("of 4 · Fee due", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Newest first").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Most fee due").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Most fee due").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/students_1_filtered.png")
+        compose.onNodeWithText("Clear").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("of 4 · Fee due", substring = true).assertCountEquals(0)
+    }
+
     // BR-31: a tutorial student without a fixed fee: the page, the payment sheet and the course.
     @Test fun noFixedFee() {
         val today = Dates.today()
@@ -304,6 +344,41 @@ class ScreenshotTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Change this month's fee"))
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/tutorial_4_months.png")
+    }
+
+    // BR-36: payments on later months while older ones are due, before and after "Put in date order".
+    @Test fun paymentsOutOfOrder() {
+        runBlocking {
+            val today = Dates.today()
+            val start = today.withDayOfMonth(1).minusMonths(3)
+            val snap = app.repo.snapshotNow()
+            val e = snap.enrolments.single { it.studentId == snap.students.single { s -> s.name == "Rohan Gupta" }.id }
+            val slots = snap.slots.filter { it.enrolmentId == e.id && it.validTo == null }
+                .map { TuitionRepository.SlotInput(it.weekday, java.time.LocalTime.parse(it.startTime), java.time.LocalTime.parse(it.endTime)) }
+            snap.payments.filter { it.studentId == e.studentId }.forEach { app.repo.cancelPayment(it.id) }
+            app.repo.saveEnrolment(e.copy(feeType = "MONTHLY", billing = "PREPAID", amountPaise = 250000, dueDay = null, startOn = start.toString()), slots)
+            app.repo.recordPayment(e.studentId, 250000, "upi", start.plusDays(4), "", e.id, start.plusMonths(3))
+            app.repo.recordPayment(e.studentId, 250000, "upi", start.plusMonths(1).plusDays(4), "")
+        }
+        val vm = AppViewModel(app)
+        val settings = runBlocking { app.settings.current() }.copy(palette = Palette.INDIGO, darkMode = DarkMode.LIGHT)
+        compose.setContent {
+            val snap by app.repo.snapshot.collectAsState(runBlocking { app.repo.snapshot.first() })
+            TuitionTheme(Palette.INDIGO, DarkMode.LIGHT) { AppNav(vm, snap, settings) }
+        }
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Students").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Rohan Gupta"))
+        compose.onAllNodesWithText("Rohan Gupta").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Put in date order"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/order_1_note.png")
+        compose.onNodeWithText("Put in date order").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Put payments in date order?").assertIsDisplayed()
+        compose.onNodeWithText("Keep as it is").performClick()
     }
 
     /** What the pencil opens. Shown without its dialog, as the test tool never comes to rest with a text box in one. */

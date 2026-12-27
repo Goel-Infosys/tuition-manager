@@ -163,6 +163,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         repo.setPaymentFor(id, enrolmentId, period); toast("Payment moved")
     }
 
+    /** BR-36. */
+    fun payOldestFirst(studentId: String) = viewModelScope.launch(errors) {
+        repo.payOldestFirst(studentId); toast("Payments put in date order")
+    }
+
     fun cancelPayment(id: String) = viewModelScope.launch(errors) {
         repo.cancelPayment(id); toast("Receipt cancelled")
     }

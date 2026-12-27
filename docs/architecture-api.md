@@ -18,7 +18,7 @@ All parts are free and allowed for commercial use. The app itself is open source
 | UI | Jetpack Compose, Material 3 | Apache-2.0 | Native speed, built-in animation and dynamic theming |
 | Navigation | Navigation Compose | Apache-2.0 | Type-safe routes, animated screen transitions |
 | Database | Room over SQLite | Apache-2.0 / public domain | Offline data, compile-time checked queries |
-| Settings | DataStore Preferences | Apache-2.0 | Teacher details, theme, reminder hour, auto attendance switch |
+| Settings | DataStore Preferences | Apache-2.0 | Teacher details, theme, reminder hour, auto attendance switch, order of the Students list |
 | App lock | AndroidX Biometric | Apache-2.0 | Fingerprint or device PIN |
 | Background work | WorkManager | Apache-2.0 | Daily fee reminder (FR-34), 15 minute attendance check (FR-23), later auto backup (FR-65) |
 | Location | Android LocationManager via AndroidX Core (built in) | Part of Android / Apache-2.0 | One fix when a class is running; no Play Services |
