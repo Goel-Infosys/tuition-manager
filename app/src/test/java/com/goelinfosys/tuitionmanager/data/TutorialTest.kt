@@ -8,6 +8,7 @@ import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.data.db.AppDatabase
 import com.goelinfosys.tuitionmanager.data.db.EnrolmentEntity
 import com.goelinfosys.tuitionmanager.data.repo.TuitionRepository
+import com.goelinfosys.tuitionmanager.data.repo.TutorialShare
 import com.goelinfosys.tuitionmanager.screens.TestTuitionApp
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -184,5 +185,56 @@ class TutorialTest {
         repo.saveEnrolment(open.copy(feeType = "MONTHLY", amountPaise = 250000), emptyList())
         val paid = repo.snapshotNow().ledgerFor(open.studentId, today).charges.single { it.paidPaise > 0 }
         assertEquals("2026-11-01", paid.charge.periodOn.toString())
+    }
+
+    /** FR-84, BR-37: unpaid commission is listed by tutorial until it is marked paid; fees do not change. */
+    @Test fun unpaidCommissionByTutorial() = runBlocking {
+        val a = repo.tutorialByNameOrNew("Bright Tutorials")
+        val b = repo.tutorialByNameOrNew("City Classes")
+        val one = course("Student One") { it.copy(tutorialId = a.id) }
+        val two = course("Student Two") { it.copy(tutorialId = a.id) }
+        val three = course("Student Three") { it.copy(tutorialId = b.id) }
+        val direct = course("Direct Student") { it }
+        repo.addCommission(one.id, 125000, LocalDate.parse("2026-11-01"))
+        repo.addCommission(two.id, 100000, LocalDate.parse("2026-12-01"))
+        repo.addCommission(three.id, 50000, LocalDate.parse("2026-10-01"))
+        repo.addCommission(direct.id, 50000, today)
+        var snap = repo.snapshotNow()
+        assertEquals(listOf("City Classes" to 50000L, "Bright Tutorials" to 225000L), snap.unpaidCommission().map { it.name to it.totalPaise })
+        assertEquals(500000, snap.ledgerFor(one.studentId, today).duePaise)
+
+        val first = snap.commissions.single { it.enrolmentId == one.id }
+        repo.setCommissionPaid(first.id, today)
+        snap = repo.snapshotNow()
+        assertEquals(100000L, snap.unpaidCommission().single { it.tutorialId == a.id }.totalPaise)
+        assertEquals("2026-12-22", snap.paidCommission().single().items.single().paidOn)
+        repo.setCommissionPaid(first.id, null)
+        assertEquals(225000L, repo.snapshotNow().unpaidCommission().single { it.tutorialId == a.id }.totalPaise)
+
+        // The tutorial was typed wrong: the unpaid part follows. A paid one stays when the student is deleted.
+        repo.saveEnrolment(two.copy(tutorialId = b.id), emptyList())
+        assertEquals(150000L, repo.snapshotNow().unpaidCommission().single { it.tutorialId == b.id }.totalPaise)
+        repo.setCommissionPaid(first.id, today)
+        repo.deleteStudent(one.studentId)
+        repo.deleteStudent(two.studentId)
+        snap = repo.snapshotNow()
+        assertEquals(1, snap.paidCommission().size)
+        assertEquals(50000L, snap.unpaidCommission().single().totalPaise)
+    }
+
+    /** BR-38: parent paid, commission, and what the teacher got, whoever collects the fee. */
+    @Test fun shareWhoeverCollects() = runBlocking {
+        val t = repo.tutorialByNameOrNew("Bright Tutorials")
+        // The teacher collects 2,500 twice and owes 1,250.
+        val mine = course("Student One") { it.copy(tutorialId = t.id, collectedBy = "me") }
+        repo.addCommission(mine.id, 125000, LocalDate.parse("2026-11-01"))
+        repo.recordPayment(mine.studentId, 500000, "cash", today, "")
+        // The tutorial collects, keeps half of November, and has not paid for December.
+        val theirs = course("Student Two") { it.copy(tutorialId = t.id, collectedBy = "tutorial", firstMonthPaise = 125000) }
+        repo.recordPayment(theirs.studentId, 125000, "upi", today, "")
+        val snap = repo.snapshotNow()
+        assertEquals(TutorialShare(500000, 125000, 375000), snap.shareOf(mine.studentId, today))
+        assertEquals(TutorialShare(250000, 125000, 125000), snap.shareOf(theirs.studentId, today))
+        assertEquals(listOf("Student One", "Student Two"), snap.tutorialStudents().map { it.name })
     }
 }

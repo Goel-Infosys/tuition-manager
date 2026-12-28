@@ -5,6 +5,7 @@ import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.core.Ids
 import com.goelinfosys.tuitionmanager.data.db.AppDatabase
 import com.goelinfosys.tuitionmanager.data.db.ClassSessionEntity
+import com.goelinfosys.tuitionmanager.data.db.CommissionEntity
 import com.goelinfosys.tuitionmanager.data.db.CourseBreakEntity
 import com.goelinfosys.tuitionmanager.data.db.CourseEntity
 import com.goelinfosys.tuitionmanager.data.db.EnrolmentEntity
@@ -53,6 +54,7 @@ data class Snapshot(
     val courseBreaks: List<CourseBreakEntity> = emptyList(),
     val tutorials: List<TutorialEntity> = emptyList(),
     val monthFees: List<MonthFeeEntity> = emptyList(),
+    val commissions: List<CommissionEntity> = emptyList(),
 ) {
     fun nameOf(studentId: String): String = studentById[studentId]?.name ?: names[studentId] ?: ""
 
@@ -92,6 +94,35 @@ data class Snapshot(
 
     /** FR-76: the tutorial a course came through; null for a direct student. */
     fun tutorialName(e: EnrolmentEntity): String? = tutorials.firstOrNull { it.id == e.tutorialId }?.name
+
+    /** FR-84: unpaid commission by tutorial, the one owed longest first. */
+    fun unpaidCommission(): List<TutorialCommission> = byTutorial(commissions.filter { it.paidOn == null })
+        .sortedBy { t -> t.items.minOf { it.owedOn } }
+
+    /** FR-84: paid commission by tutorial, the last paid first. */
+    fun paidCommission(): List<TutorialCommission> = byTutorial(commissions.filter { it.paidOn != null })
+        .map { t -> t.copy(items = t.items.sortedByDescending { it.paidOn }) }.sortedByDescending { it.items.first().paidOn }
+
+    /** BR-38: what the parent of a tutorial student paid, the tutorial's commission, and what is left for the teacher. */
+    fun shareOf(studentId: String, today: LocalDate): TutorialShare {
+        val ledger = ledgerFor(studentId, today)
+        val kept = enrolments.filter { it.studentId == studentId && collectorOf(it) == "tutorial" }
+            .sumOf { FeeEngine.keptByTutorial(planOf(it), ledger.charges, today) }
+        val owed = commissions.filter { it.studentId == studentId }.sumOf { it.amountPaise }
+        return TutorialShare(ledger.totalPaidPaise + kept, kept + owed, (ledger.totalPaidPaise - owed).coerceAtLeast(0))
+    }
+
+    /** BR-37: "me" or "tutorial"; null for a direct student. */
+    fun collectorOf(e: EnrolmentEntity): String? = if (e.tutorialId == null) null else e.collectedBy ?: "tutorial"
+
+    /** Students who have, or had, a course through a tutorial, by name. */
+    fun tutorialStudents(): List<StudentEntity> {
+        val ids = (enrolments.filter { it.tutorialId != null }.map { it.studentId } + commissions.map { it.studentId }).toSet()
+        return students.filter { it.id in ids }.sortedBy { it.name.lowercase() }
+    }
+
+    private fun byTutorial(list: List<CommissionEntity>) = list.groupBy { it.tutorialId }
+        .map { (id, items) -> TutorialCommission(id, tutorials.firstOrNull { it.id == id }?.name ?: "", items) }
 
     fun enrolmentLabel(e: EnrolmentEntity): String = courseById[e.courseId]?.name ?: "Course"
 
@@ -221,6 +252,14 @@ data class Snapshot(
     fun sessionById(id: String?): ClassSessionEntity? = id?.let { sid -> sessions.firstOrNull { it.id == sid } }
 }
 
+/** FR-84: the commission of one tutorial. */
+data class TutorialCommission(val tutorialId: String, val name: String, val items: List<CommissionEntity>) {
+    val totalPaise: Long get() = items.sumOf { it.amountPaise }
+}
+
+/** BR-38. */
+data class TutorialShare(val parentPaidPaise: Long, val commissionPaise: Long, val gotPaise: Long)
+
 private fun ClassSessionEntity.toMarked() = MarkedSession(
     id, enrolmentId, LocalDate.parse(onDate), LocalTime.parse(startTime), LocalTime.parse(endTime), status, isExtra, note,
 )
@@ -237,6 +276,7 @@ class TuitionRepository(private val db: AppDatabase) {
         .combine(db.courseBreaks().all()) { s, b -> s.copy(courseBreaks = b) }
         .combine(db.tutorials().all()) { s, t -> s.copy(tutorials = t) }
         .combine(db.monthFees().all()) { s, m -> s.copy(monthFees = m) }
+        .combine(db.commissions().all()) { s, c -> s.copy(commissions = c) }
 
     suspend fun snapshotNow(): Snapshot = Snapshot(
         students = db.students().allNow(), courses = db.courses().allNow(),
@@ -244,6 +284,7 @@ class TuitionRepository(private val db: AppDatabase) {
         sessions = db.sessions().allNow(), payments = db.payments().allNow(),
         feeShifts = db.feeShifts().allNow(), courseBreaks = db.courseBreaks().allNow(),
         tutorials = db.tutorials().allNow(), monthFees = db.monthFees().allNow(),
+        commissions = db.commissions().allNow(),
     )
 
     fun student(id: String) = db.students().byId(id)
@@ -279,6 +320,11 @@ class TuitionRepository(private val db: AppDatabase) {
         val before = db.enrolments().get(e.id)
         val isNew = before == null
         db.enrolments().upsert(e.copy(updatedAt = now))
+        // BR-37: a corrected tutorial takes the unpaid commission with it.
+        if (before?.tutorialId != null && e.tutorialId != null && before.tutorialId != e.tutorialId) {
+            db.commissions().allNow().filter { it.enrolmentId == e.id && it.paidOn == null && it.tutorialId == before.tutorialId }
+                .forEach { db.commissions().upsert(it.copy(tutorialId = e.tutorialId, updatedAt = now)) }
+        }
         // BR-20: money received while there was no fixed fee was never marked for a month, so it pays the oldest fee first.
         if (before?.feeType == "NOT_FIXED" && e.feeType != "NOT_FIXED") {
             db.payments().allNow().filter { it.enrolmentId == e.id }.forEach { db.payments().setFor(it.id, null, null, now) }
@@ -483,6 +529,29 @@ class TuitionRepository(private val db: AppDatabase) {
         else db.enrolments().upsert(e.copy(status = "left", endOn = Dates.today().toString(), updatedAt = Dates.nowUtc()))
     }
 
+    /** FR-84: a commission to pay the tutorial of this course. Nothing happens for a direct student. */
+    suspend fun addCommission(enrolmentId: String, amountPaise: Long, owedOn: LocalDate) = db.withTransaction {
+        require(amountPaise > 0)
+        val e = db.enrolments().get(enrolmentId) ?: return@withTransaction
+        val tutorialId = e.tutorialId ?: return@withTransaction
+        val now = Dates.nowUtc()
+        db.commissions().upsert(CommissionEntity(Ids.new(), e.studentId, e.id, tutorialId, amountPaise, owedOn.toString(), createdAt = now, updatedAt = now))
+    }
+
+    suspend fun editCommission(id: String, amountPaise: Long, owedOn: LocalDate) = changeCommission(id) {
+        require(amountPaise > 0)
+        it.copy(amountPaise = amountPaise, owedOn = owedOn.toString())
+    }
+
+    /** BR-37: paid in full on [paidOn]; null = not paid after all. */
+    suspend fun setCommissionPaid(id: String, paidOn: LocalDate?) = changeCommission(id) { it.copy(paidOn = paidOn?.toString()) }
+
+    suspend fun deleteCommission(id: String) = changeCommission(id) { it.copy(isDeleted = true) }
+
+    private suspend fun changeCommission(id: String, change: (CommissionEntity) -> CommissionEntity) = db.withTransaction {
+        db.commissions().allNow().firstOrNull { it.id == id }?.let { db.commissions().upsert(change(it).copy(updatedAt = Dates.nowUtc())) }
+    }
+
     /** D3: removes a course added by mistake: its class days, marked classes and charges go. Payments stay. */
     suspend fun deleteEnrolment(id: String) = db.withTransaction {
         val now = Dates.nowUtc()
@@ -490,6 +559,8 @@ class TuitionRepository(private val db: AppDatabase) {
         db.sessions().removeAll(id, now)
         db.slots().removeAll(id, now)
         saveChanges(id, DateChanges(), now)
+        // BR-37: what was already paid to a tutorial stays.
+        db.commissions().allNow().filter { it.enrolmentId == id && it.paidOn == null }.forEach { db.commissions().upsert(it.copy(isDeleted = true, updatedAt = now)) }
         db.monthFees().allNow().filter { it.enrolmentId == id }.forEach { db.monthFees().upsert(it.copy(isDeleted = true, updatedAt = now)) }
         db.enrolments().upsert(e.copy(isDeleted = true, updatedAt = now))
     }

@@ -75,7 +75,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun saveEnrolment(
         e: EnrolmentEntity, courseName: String, slots: List<TuitionRepository.SlotInput>, feeFrom: LocalDate?,
-        changes: com.goelinfosys.tuitionmanager.domain.fee.DateChanges, tutorialName: String?, done: () -> Unit,
+        changes: com.goelinfosys.tuitionmanager.domain.fee.DateChanges, tutorialName: String?, commissionPaise: Long?, done: () -> Unit,
     ) = viewModelScope.launch(errors) {
         @Suppress("NAME_SHADOWING")
         val e = e.copy(tutorialId = tutorialName?.let { repo.tutorialByNameOrNew(it).id })
@@ -96,6 +96,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             toast("Started again from ${com.goelinfosys.tuitionmanager.core.Dates.show(start)}. The break is not charged.")
         } else {
             repo.saveEnrolment(e.copy(courseId = course.id), slots, changes)
+            // FR-84: entered with a new course, owed from its first day.
+            if (before == null && commissionPaise != null && commissionPaise > 0) repo.addCommission(e.id, commissionPaise, LocalDate.parse(e.startOn))
         }
         done()
     }
@@ -154,6 +156,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun editPayment(id: String, amount: Long, mode: String, on: LocalDate) = viewModelScope.launch(errors) {
         repo.editPayment(id, amount, mode, on); toast("Receipt corrected")
     }
+
+    fun addCommission(enrolmentId: String, amount: Long, owedOn: LocalDate) = viewModelScope.launch(errors) {
+        repo.addCommission(enrolmentId, amount, owedOn); toast("Commission added")
+    }
+
+    fun editCommission(id: String, amount: Long, owedOn: LocalDate) = viewModelScope.launch(errors) {
+        repo.editCommission(id, amount, owedOn); toast("Commission changed")
+    }
+
+    fun setCommissionPaid(id: String, on: LocalDate?) = viewModelScope.launch(errors) {
+        repo.setCommissionPaid(id, on); toast(if (on != null) "Commission marked paid" else "Commission is unpaid again")
+    }
+
+    fun deleteCommission(id: String) = viewModelScope.launch(errors) { repo.deleteCommission(id); toast("Commission deleted") }
 
     fun setMonthFee(enrolmentId: String, period: LocalDate, amount: Long) = viewModelScope.launch(errors) {
         repo.setMonthFee(enrolmentId, period, amount); toast("Fee changed for this month only")

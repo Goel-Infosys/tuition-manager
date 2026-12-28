@@ -318,6 +318,18 @@ object FeeEngine {
     fun isFirstMonth(plan: FeePlan, periodOn: LocalDate): Boolean =
         plan.type == FeeType.MONTHLY && periods(plan, periodOn).first.firstOrNull()?.let { it.from == periodOn && it.part == null } == true
 
+    /**
+     * BR-38: what a tutorial that collects the fee kept for itself: for each settled month, the usual fee less
+     * what the teacher got (BR-32, BR-33). [fees] are the student's fees from the ledger.
+     */
+    fun keptByTutorial(plan: FeePlan, fees: List<ChargeStatus>, today: LocalDate): Long {
+        val settled = fees.filter { it.charge.enrolmentId == plan.enrolmentId && it.outstandingPaise == 0L && (it.paidPaise > 0 || !it.charge.dueOn.isAfter(today)) }
+        if (plan.type != FeeType.MONTHLY || settled.isEmpty()) return 0
+        val usual = charges(plan.copy(firstPaise = null, monthPaise = emptyMap()), emptyList(), settled.maxOf { it.charge.periodOn })
+            .associate { it.periodOn to it.amountPaise }
+        return settled.sumOf { ((usual[it.charge.periodOn] ?: 0L) - it.charge.amountPaise).coerceAtLeast(0) }
+    }
+
     /** BR-32: the usual deal: the tutorial keeps half of the first month. Whole rupees. */
     fun usualFirstMonth(amountPaise: Long): Long = Math.round(amountPaise / 200.0) * 100
 

@@ -394,4 +394,14 @@ class FeeEngineTest {
         val l = FeeEngine.ledger(FeeEngine.charges(p, emptyList(), d("2027-03-20")), listOf(PaymentIn("a", d("2027-02-12"), 225000)), d("2027-03-20"))
         assertEquals(0, l.duePaise)
     }
+
+    @Test fun `BR-38 a tutorial that collects keeps the difference on settled months only`() {
+        val p = plan(FeeType.MONTHLY, 250000).copy(firstPaise = 125000, monthPaise = mapOf(d("2027-02-12") to 100000L))
+        val today = d("2027-03-20")
+        fun kept(paid: Long) = FeeEngine.keptByTutorial(p, FeeEngine.ledger(FeeEngine.charges(p, emptyList(), today), listOf(PaymentIn("a", today, paid)), today).charges, today)
+        assertEquals(0, kept(100000))
+        assertEquals(125000, kept(125000))
+        assertEquals(275000, kept(225000))
+        assertEquals(275000, kept(475000))
+    }
 }

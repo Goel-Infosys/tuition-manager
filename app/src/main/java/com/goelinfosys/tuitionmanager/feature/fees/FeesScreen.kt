@@ -31,8 +31,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import com.goelinfosys.tuitionmanager.R
 import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.core.Money
 import com.goelinfosys.tuitionmanager.data.repo.Snapshot
@@ -55,15 +57,19 @@ fun FeesScreen(vm: AppViewModel, snap: Snapshot, padding: PaddingValues, openStu
     var search by rememberSaveable { mutableStateOf("") }
     var month by rememberSaveable { mutableStateOf<String?>(null) }
     val today = Dates.today()
-
+    // FR-84: the tab is there only for teachers with students from a tutorial.
+    val hasCommission = snap.commissions.isNotEmpty() || snap.enrolments.any { it.tutorialId != null }
+    if (tab == 2 && !hasCommission) tab = 0
 
     Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
         PrimaryTabRow(selectedTabIndex = tab) {
             Tab(tab == 0, { tab = 0 }, text = { Text("Dues") })
             Tab(tab == 1, { tab = 1 }, text = { Text("Payments") })
+            if (hasCommission) Tab(tab == 2, { tab = 2 }, text = { Text(stringResource(R.string.commission)) })
         }
         val bottom = padding.calculateBottomPadding() + 88.dp
-        if (tab == 0) {
+        if (tab == 2) CommissionTab(vm, snap, bottom, openStudent)
+        else if (tab == 0) {
             val list = remindersFor(snap, today)
             LazyColumn(contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, bottom), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {

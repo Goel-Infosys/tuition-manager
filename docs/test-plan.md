@@ -113,6 +113,9 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-94 | Students of every status; look at the count on top and on the status buttons, also while searching | FR-82 | Active count matches; numbers stay the same while searching or filtering | Automated |
 | TC-95 | Filter by Fee due, Paid in advance, Nothing due, and by course, alone and together; then Clear | FR-82 | Only matching students; the line shows "2 of 5"; Clear brings everyone back | Automated |
 | TC-96 | Pick each order; close and open the app | FR-83 | List in that order; the order is still chosen, filters are off | Automated (order) + manual |
+| TC-97 | Unpaid commission for three students of two tutorials; mark one paid, undo, correct a tutorial's name, delete a student | FR-84, BR-37 | Listed by tutorial with totals; fees and dues do not change; the unpaid part follows the name; the paid one stays | Automated (database, screenshot) |
+| TC-98 | One student whose fee the teacher collects and one whose fee the tutorial collects | FR-85, BR-38 | Parent paid, commission and got add up for both | Automated (engine, database) |
+| TC-99 | New course with a tutorial: switch between I do and The tutorial | BR-37 | I do: full fee and half as commission. The tutorial: half as the first month's fee, no commission box | Manual |
 | TC-46 | Full course in 3 parts from 12-01, stopped 20-02 | BR-19 | Parts 1 and 2 charged, part 3 not | Automated (engine) |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
 

@@ -59,7 +59,10 @@ import com.goelinfosys.tuitionmanager.data.repo.classHistory
 import com.goelinfosys.tuitionmanager.data.repo.feeHistory
 import com.goelinfosys.tuitionmanager.feature.fees.PaymentSheet
 import com.goelinfosys.tuitionmanager.feature.fees.PaidFor
+import com.goelinfosys.tuitionmanager.feature.fees.CommissionDialog
+import com.goelinfosys.tuitionmanager.feature.fees.CommissionRows
 import com.goelinfosys.tuitionmanager.feature.fees.PaidForDialog
+import com.goelinfosys.tuitionmanager.feature.fees.ShareLine
 import com.goelinfosys.tuitionmanager.ui.AppViewModel
 import com.goelinfosys.tuitionmanager.ui.components.AnimatedMoney
 import com.goelinfosys.tuitionmanager.ui.components.Avatar
@@ -107,6 +110,9 @@ fun StudentProfileScreen(
     var showPay by remember { mutableStateOf(false) }
     var placeFor by remember { mutableStateOf<String?>(null) }
     var cancelId by remember { mutableStateOf<String?>(null) }
+    var addCommission by remember { mutableStateOf(false) }
+    val viaTutorial = enrolments.filter { it.tutorialId != null && it.status != "changed" }
+        .sortedWith(compareBy<EnrolmentEntity> { it.status != "active" }.thenByDescending { it.startOn }).firstOrNull()
     var feeOf by remember { mutableStateOf<com.goelinfosys.tuitionmanager.domain.fee.Charge?>(null) }
     var moveId by remember { mutableStateOf<String?>(null) }
     var endId by remember { mutableStateOf<String?>(null) }
@@ -318,13 +324,35 @@ fun StudentProfileScreen(
             val history = remember(ledger, payments, today) { feeHistory(ledger, payments, today) }
             FeesAndPayments(history, today, PaymentActions(changeFee = { moveId = it }, correct = { editId = it }, cancel = { cancelId = it }),
                 // BR-33: a tutorial can pay less for any month.
-                canChangeFee = { c -> snap.enrolmentById[c.enrolmentId]?.let { it.feeType == "MONTHLY" && it.tutorialId != null } == true },
+                canChangeFee = { c -> snap.enrolmentById[c.enrolmentId]?.let { it.feeType == "MONTHLY" && snap.collectorOf(it) == "tutorial" } == true },
                 onChangeFee = { feeOf = it })
+        }
+        // FR-84: what the teacher owes the tutorial for this student.
+        val commissions = snap.commissions.filter { it.studentId == studentId }
+        if (viaTutorial != null || commissions.isNotEmpty()) item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionTitle(stringResource(R.string.commission)) {
+                    if (viaTutorial != null) TextButton(onClick = { addCommission = true }) { Icon(Icons.Default.Add, null); Text(stringResource(R.string.commission_add)) }
+                }
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                    ShareLine(snap.shareOf(studentId, today), Modifier.padding(16.dp))
+                    if (commissions.isEmpty()) Text(stringResource(R.string.commission_none_owed), Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    else CommissionRows(vm, commissions.sortedWith(compareBy({ it.paidOn != null }, { it.owedOn }))) { c ->
+                        snap.tutorials.firstOrNull { it.id == c.tutorialId }?.name ?: ""
+                    }
+                }
+            }
         }
     }
 
     if (askOrder && ordered != null) DateOrderDialog(ledger.duePaise, ordered.duePaise, onDismiss = { askOrder = false }) {
         askOrder = false; vm.payOldestFirst(st.id)
+    }
+    if (addCommission && viaTutorial != null) {
+        CommissionDialog(stringResource(R.string.commission_add_title), null, today, onDismiss = { addCommission = false }) { amount, on ->
+            vm.addCommission(viaTutorial.id, amount, on); addCommission = false
+        }
     }
     if (showPay) PaymentSheet(vm, snap, st.id, ledger.duePaise, onDismiss = { showPay = false })
     feeOf?.let { c ->
