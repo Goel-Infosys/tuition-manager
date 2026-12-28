@@ -313,20 +313,6 @@ fun StudentProfileScreen(
             }
         }
         // FR-22: every class held, month by month, with attendance.
-        if (classes.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.class_history)) }
-            item { ClassHistory(classes) }
-        }
-        item { SectionTitle(stringResource(R.string.fees_and_payments)) }
-        if (ordered != null) item { OutOfOrderNote(onFix = { askOrder = true }) }
-        item {
-            // BR-29: each fee with the payments that paid it, in one list.
-            val history = remember(ledger, payments, today) { feeHistory(ledger, payments, today) }
-            FeesAndPayments(history, today, PaymentActions(changeFee = { moveId = it }, correct = { editId = it }, cancel = { cancelId = it }),
-                // BR-33: a tutorial can pay less for any month.
-                canChangeFee = { c -> snap.enrolmentById[c.enrolmentId]?.let { it.feeType == "MONTHLY" && snap.collectorOf(it) == "tutorial" } == true },
-                onChangeFee = { feeOf = it })
-        }
         // FR-84: what the teacher owes the tutorial for this student.
         val commissions = snap.commissions.filter { it.studentId == studentId }
         if (viaTutorial != null || commissions.isNotEmpty()) item {
@@ -343,6 +329,20 @@ fun StudentProfileScreen(
                     }
                 }
             }
+        }
+        if (classes.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.class_history)) }
+            item { ClassHistory(classes) }
+        }
+        item { SectionTitle(stringResource(R.string.fees_and_payments)) }
+        if (ordered != null) item { OutOfOrderNote(onFix = { askOrder = true }) }
+        item {
+            // BR-29: each fee with the payments that paid it, in one list.
+            val history = remember(ledger, payments, today) { feeHistory(ledger, payments, today) }
+            FeesAndPayments(history, today, PaymentActions(changeFee = { moveId = it }, correct = { editId = it }, cancel = { cancelId = it }),
+                // BR-33: a tutorial can pay less for any month.
+                canChangeFee = { c -> snap.enrolmentById[c.enrolmentId]?.let { it.feeType == "MONTHLY" && snap.collectorOf(it) == "tutorial" } == true },
+                onChangeFee = { feeOf = it })
         }
     }
 
