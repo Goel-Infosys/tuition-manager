@@ -172,6 +172,10 @@ class ScreenshotTest {
         compose.onNodeWithText("Course or subject *").performScrollTo()
         compose.onNodeWithText("Bright Tutorials").performClick()
         compose.waitForIdle()
+        // BR-37: a direct course that gets a tutorial starts with "I do".
+        compose.onAllNodesWithText("Turn off if the amount is different each time.", useUnmergedTree = true).assertCountEquals(0)
+        compose.onNodeWithText("The tutorial").performClick()
+        compose.waitForIdle()
         // BR-31: this course has a fixed fee, so it stays on; turned off, the fee boxes go.
         compose.onNodeWithText("Turn off if the amount is different each time.", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Usually half. Leave empty if you get the full fee.", useUnmergedTree = true).assertExists()
@@ -395,6 +399,50 @@ class ScreenshotTest {
         compose.onNodeWithText("1250").assertIsDisplayed()
         compose.onNodeWithText("Only this month changes. The usual fee is", substring = true, useUnmergedTree = true).assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/tutorial_5_month_fee.png")
+    }
+
+    // FR-84: unpaid commission by tutorial, marked paid with a date.
+    @Test fun commission() {
+        val today = Dates.today()
+        runBlocking {
+            val snap = app.repo.snapshotNow()
+            val other = app.repo.tutorialByNameOrNew("City Classes")
+            val rohan = snap.enrolments.single { it.studentId == snap.students.single { s -> s.name == "Rohan Gupta" }.id }
+            val aarav = snap.enrolments.single { it.studentId == snap.students.single { s -> s.name == "Aarav Mehta" }.id }
+            val slots = snap.slots.filter { it.enrolmentId == aarav.id && it.validTo == null }
+                .map { TuitionRepository.SlotInput(it.weekday, java.time.LocalTime.parse(it.startTime), java.time.LocalTime.parse(it.endTime)) }
+            app.repo.saveEnrolment(aarav.copy(tutorialId = other.id), slots)
+            app.repo.addCommission(rohan.id, 150000, today.minusDays(50))
+            app.repo.addCommission(rohan.id, 60000, today.minusDays(5))
+            app.repo.addCommission(aarav.id, 125000, today.minusDays(20))
+            app.repo.setCommissionPaid(app.repo.snapshotNow().commissions.first().id, today.minusDays(2))
+        }
+        val vm = AppViewModel(app)
+        val snap = runBlocking { app.repo.snapshot.first() }
+        val settings = runBlocking { app.settings.current() }.copy(palette = Palette.INDIGO, darkMode = DarkMode.LIGHT)
+        compose.setContent { TuitionTheme(Palette.INDIGO, DarkMode.LIGHT) { AppNav(vm, snap, settings) } }
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Fees").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Commission").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("City Classes").assertIsDisplayed()
+        compose.onNodeWithText("Show paid").performClick()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/commission_1_tab.png")
+        compose.onAllNodesWithText("Mark paid").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNode(isDialog()).captureRoboImage("build/outputs/roborazzi/commission_2_paid.png")
+        compose.onNodeWithText("Close").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Students").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Rohan Gupta"))
+        compose.onAllNodesWithText("Rohan Gupta").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Mark paid"))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/commission_3_student.png")
     }
 
     @Test fun indigoLight() = shoot(Palette.INDIGO, DarkMode.LIGHT, "indigo_light")

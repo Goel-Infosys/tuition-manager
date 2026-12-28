@@ -4,8 +4,8 @@
 |---|---|
 | Project | Tuition Manager (Android) |
 | Database | Room over SQLite, file tuition.db |
-| Version | 0.8 (schema version 7) |
-| Last updated | 24-12-2026 |
+| Version | 0.9 (schema version 8) |
+| Last updated | 28-12-2026 |
 
 Common columns on every table: `id` TEXT UUID primary key, `created_at` and `updated_at` TEXT (UTC ISO 8601), `is_deleted` INTEGER 0/1. Money is INTEGER paise. Dates are TEXT YYYY-MM-DD, times TEXT HH:MM (local).
 
@@ -17,6 +17,8 @@ erDiagram
     course ||--o{ enrolment : "taught in"
     enrolment ||--o{ schedule_slot : "meets on"
     enrolment ||--o{ class_session : has
+    enrolment ||--o{ commission : "owed for"
+    tutorial ||--o{ commission : "owed to"
     enrolment ||--o{ month_fee : "one month's own fee"
     enrolment ||--o{ fee_shift : "payment date moved"
     enrolment ||--o{ course_break : "on break"
@@ -73,6 +75,10 @@ erDiagram
 | tutorial_id | TEXT | Tutorial the course came through (FR-76). Null = direct. No foreign key in SQLite, so adding it did not rebuild the table. Schema 6 |
 | commission_share, commission_once_paise, commission_key | INTEGER, INTEGER, TEXT | Not used since 0.3.9 (commission removed). Old values are left as they are. Schema 6 |
 | first_month_paise | INTEGER | The teacher's fee for the first month of a monthly tutorial course (BR-32). Null = same as every month. Schema 7 |
+| collected_by | TEXT | Who gets the fee from the parent: me or tutorial (BR-37). Null = direct student, or a course saved before 0.3.14 (counts as tutorial). Schema 8 |
+
+### commission
+What the teacher owes or paid a tutorial for one student (FR-84). Schema 8. Columns: student_id, enrolment_id, tutorial_id TEXT (foreign keys, indexed), amount_paise INTEGER, owed_on TEXT, paid_on TEXT (null = unpaid). Not related to the old commission_payment table, which stays unused.
 
 ### month_fee
 The fee of one month when it is not the usual one (BR-33). Schema 7. Columns: enrolment_id TEXT (foreign key, indexed), period_on TEXT (the day that month's fee starts), amount_paise INTEGER. The first month is kept in enrolment.first_month_paise instead.

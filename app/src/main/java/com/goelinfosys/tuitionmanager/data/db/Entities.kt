@@ -82,6 +82,8 @@ data class EnrolmentEntity(
     @ColumnInfo(defaultValue = "NULL") val commissionKey: String? = null,
     /** BR-32: the teacher's fee for the first month of a monthly tutorial course; null = same as every month. */
     @ColumnInfo(defaultValue = "NULL") val firstMonthPaise: Long? = null,
+    /** BR-37: who gets the fee from the parent: "me" or "tutorial". Null on courses saved before 0.3.14 = tutorial, if there is one. */
+    @ColumnInfo(defaultValue = "NULL") val collectedBy: String? = null,
 )
 
 /** FR-76: a tutorial (tuition agency or centre) that sends students. Only its name is kept. */
@@ -89,6 +91,30 @@ data class EnrolmentEntity(
 data class TutorialEntity(
     @PrimaryKey val id: String,
     val name: String,
+    val createdAt: String,
+    val updatedAt: String,
+    val isDeleted: Boolean = false,
+)
+
+/** FR-84: a commission the teacher owes, or has paid, a tutorial for one student. [paidOn] is null until it is paid. */
+@Entity(
+    tableName = "commission",
+    foreignKeys = [
+        ForeignKey(StudentEntity::class, ["id"], ["studentId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(EnrolmentEntity::class, ["id"], ["enrolmentId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(TutorialEntity::class, ["id"], ["tutorialId"], onDelete = ForeignKey.RESTRICT),
+    ],
+    indices = [Index("studentId"), Index("enrolmentId"), Index("tutorialId")],
+)
+data class CommissionEntity(
+    @PrimaryKey val id: String,
+    val studentId: String,
+    val enrolmentId: String,
+    val tutorialId: String,
+    val amountPaise: Long,
+    /** The day it is owed from. */
+    val owedOn: String,
+    val paidOn: String? = null,
     val createdAt: String,
     val updatedAt: String,
     val isDeleted: Boolean = false,
