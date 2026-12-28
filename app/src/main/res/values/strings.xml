@@ -143,4 +143,12 @@
     <string name="commission_owed_date">Owed from</string>
     <string name="commission_amount">Commission (₹)</string>
     <string name="commission_delete">Delete this commission</string>
+    <string name="class_from_to">From %1$s to %2$s</string>
+    <string name="class_from">From %1$s</string>
+    <string name="class_until">Until %1$s</string>
+    <string name="class_times_running">Recording class time</string>
+    <string name="class_times_not_recorded">From and to times were not recorded. See Settings.</string>
+    <string name="class_times_on">From and to times are recorded for each class at a saved place.</string>
+    <string name="class_times_need_battery">To record from and to times by itself, the app needs unrestricted battery use. Tap below, then Battery, then Unrestricted.</string>
+    <string name="open_app_settings">Open app settings</string>
 </resources>

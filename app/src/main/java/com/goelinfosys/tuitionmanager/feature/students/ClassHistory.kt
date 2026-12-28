@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.goelinfosys.tuitionmanager.R
 import com.goelinfosys.tuitionmanager.core.Dates
 import com.goelinfosys.tuitionmanager.data.repo.ClassMonth
+import com.goelinfosys.tuitionmanager.feature.classes.classTimesText
 import com.goelinfosys.tuitionmanager.ui.components.Pill
 import com.goelinfosys.tuitionmanager.ui.theme.StatusColors
 
@@ -99,6 +100,9 @@ private fun Month(m: ClassMonth, open: Boolean, onTap: () -> Unit) {
                             Text(Dates.showWeekdayShort(c.on), style = MaterialTheme.typography.bodyMedium)
                             Text("${Dates.showTime(c.start)} - ${Dates.showTime(c.end)}" + if (severalCourses) " · ${c.course}" else "",
                                 style = MaterialTheme.typography.bodySmall, color = quiet)
+                            classTimesText(c.arrived, c.left)?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall, color = StatusColors.held)
+                            }
                         }
                         when (c.status) {
                             "held" -> Pill(stringResource(R.string.held), StatusColors.held)

@@ -20,7 +20,7 @@ All parts are free and allowed for commercial use. The app itself is open source
 | Database | Room over SQLite | Apache-2.0 / public domain | Offline data, compile-time checked queries |
 | Settings | DataStore Preferences | Apache-2.0 | Teacher details, theme, reminder hour, auto attendance switch, order of the Students list |
 | App lock | AndroidX Biometric | Apache-2.0 | Fingerprint or device PIN |
-| Background work | WorkManager | Apache-2.0 | Daily fee reminder (FR-34), 15 minute attendance check (FR-23), later auto backup (FR-65) |
+| Background work | WorkManager | Apache-2.0 | Daily fee reminder (FR-34), 15 minute attendance check (FR-23) which starts the class time service (FR-86), later auto backup (FR-65) |
 | Location | Android LocationManager via AndroidX Core (built in) | Part of Android / Apache-2.0 | One fix when a class is running; no Play Services |
 | Drive backup | Google Identity Services authorisation (play-services-auth) + Drive v3 REST over HttpURLConnection | Android SDK licence (free) | Sign in once with drive.file scope; no Drive client library needed (FR-67) |
 | Screenshot tests | Robolectric, Roborazzi | MIT / Apache-2.0 | Every screen rendered in CI with demo data |
@@ -60,8 +60,10 @@ flowchart LR
 | BackupManager | Writes and restores a single backup file (database plus settings), daily auto backup, keeps last 7 |
 | ReportWriter | PDF and CSV for RP-01 to RP-04 (not built yet) |
 | AutoAttendance | Pure rule: which running class (if any) to mark from one location fix (BR-10 to BR-12) |
+| ClassVisits | Pure rule: when the teacher reached and left, from a row of location checks (BR-39). Remembers today's classes in memory only |
 | PhoneLocation | One location fix without Play Services: a fresh good last-known fix if there is one, else asks fused (Android 12+), GPS and network together and takes the first fix within 50 m, or the best within 25 seconds. Accepts precise or approximate permission. Saving a student's place refuses fixes worse than 150 m |
-| AutoAttendanceWorker | Every 15 minutes: if a class with a saved place is running and unmarked, takes one location fix and applies AutoAttendance |
+| AutoAttendanceWorker | Every 15 minutes: starts ClassTimeService if a class with a saved place is on or starts within 20 minutes. If Android refuses, takes one location fix and applies AutoAttendance, without times |
+| ClassTimeService | Foreground service (type location) from 20 minutes before a class until the teacher leaves. Checks the place about every minute, marks the class and saves its from and to times. Also started when the app is opened near a class |
 | FeeReminderWorker | Once a day at the chosen hour: notification listing dues, overdue fees and low advances (FR-34, BR-09) |
 | Notifier | Notification channels "Fee reminders" and "Automatic attendance"; teacher only |
 | DriveBackup | Google sign-in (AuthorizationClient, drive.file), finds or creates the "Tuition Manager backups" folder, uploads a backup file, keeps the newest 7, lists and restores files |
@@ -88,7 +90,7 @@ Base package: com.goelinfosys.tuitionmanager
 | domain.report | Report table model (data.repo.ReportData builds RP-01 to RP-04) |
 | feature.settings | Settings, themes, app lock, backup |
 | ui.theme | Colour themes, typography, motion specs |
-| domain.schedule | ScheduleEngine, WeekClock, AutoAttendance |
+| domain.schedule | ScheduleEngine, WeekClock, AutoAttendance, ClassVisits |
 | work | Workers, Scheduler, Notifier, PhoneLocation |
 | backup | BackupManager |
 | demo | DemoData |
@@ -96,7 +98,7 @@ Base package: com.goelinfosys.tuitionmanager
 
 ## 4. Authentication and permissions
 
-One teacher per install, no login. Optional app lock (FR-63, not built yet). Runtime permissions, each asked only when the feature is turned on: notifications (Android 13+) for reminders; fine/coarse location when saving a student's place; background location ("Allow all the time") for automatic attendance. INTERNET is used only by the Drive backup (FR-67).
+One teacher per install, no login. Optional app lock (FR-63, not built yet). Runtime permissions, each asked only when the feature is turned on: notifications (Android 13+) for reminders; fine/coarse location when saving a student's place; background location ("Allow all the time") for automatic attendance. The class time service uses FOREGROUND_SERVICE_LOCATION and WAKE_LOCK, which Android grants by itself. INTERNET is used only by the Drive backup (FR-67).
 
 ## 5. Storage layout on the device
 
@@ -130,6 +132,7 @@ None. The app has no server in v1.
 | 20-12-2026 | Google Drive backup with drive.file scope and plain REST calls | Ankur wanted automatic Drive backup. drive.file is a non-sensitive scope (no Google verification), and the app sees only its own files. REST over HttpURLConnection avoids the large Drive client library |
 | 20-12-2026 | Shared debug keystore committed (app/debug.keystore) | Google sign-in checks the app's SHA-1; every debug build, from CI or a PC, must have the same one. It is only a debug key, not the release key |
 | 19-12-2026 | Auto attendance by periodic check, not geofencing | Geofencing needs Play Services; a 15 minute check during class time is enough and uses little battery |
+| 28-12-2026 | From and to times by a foreground service, started by the periodic check | A closed app gets a location only a few times an hour, too rough for times. Geofencing needs Play Services. The app opens its own settings page for "Unrestricted" battery use, as Google Play restricts asking for it directly |
 | 19-12-2026 | AGP 9 with built-in Kotlin | Latest stable at project start |
 | 19-12-2026 | One-to-one only, no batches | Ankur teaches one-to-one only |
 | 19-12-2026 | No messages to students or parents | Ankur's choice; receipts are for the teacher's record |

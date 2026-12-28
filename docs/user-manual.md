@@ -147,6 +147,15 @@ Both steps need **precise** location. If you allowed only "Approximate", the app
 
 During that student's class time, if your phone is at that place, the class is marked **Held** and shows an **Auto** tag. You get a quiet notification. If it is wrong, tap undo.
 
+**From and to times:** the app also notes when you reached the student's place and when you left, such as "From 4:03 PM to 5:12 PM". You see it on the class in Home and Timetable, and in Class history when you open a month. While it is noting the time, a small "Recording class time" notification shows.
+
+For this to work while the app is closed, set the app's battery use to **Unrestricted**: Settings > Automatic attendance > **Open app settings** > Battery > Unrestricted. Without it, classes are still marked, but the times are noted only if you open the app around the class.
+
+- The times are right to within a minute or two, and count from about 150 m around the saved place.
+- If you teach two children one after the other in the same house, the first class ends and the next one starts at the scheduled time.
+- If the app could not tell when you came or left, that time is left out.
+- Fees do not change with these times.
+
 - Two children in the same house are marked only at their own class times.
 - Visiting at any other time (a birthday, a meeting) marks nothing.
 - It never marks a student absent and never changes a class you already marked.
@@ -207,4 +216,5 @@ Tap **Back up now** and save the file to Google Drive, Files or a pen drive. Do 
 |---|---|
 | Does the app need internet? | No. Only the Google Drive backup uses internet, and only if you turn it on. |
 | Can parents see anything? | No. The app sends nothing to anyone. |
+| No from and to times on a class | Set battery use to Unrestricted (see Automatic attendance), and check that location is on. |
 | Automatic attendance missed a class | Phones sometimes delay background checks to save battery. Mark it by hand. |

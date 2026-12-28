@@ -4,7 +4,7 @@
 |---|---|
 | Project | Tuition Manager (Android) |
 | Database | Room over SQLite, file tuition.db |
-| Version | 0.9 (schema version 8) |
+| Version | 0.10 (schema version 9) |
 | Last updated | 28-12-2026 |
 
 Common columns on every table: `id` TEXT UUID primary key, `created_at` and `updated_at` TEXT (UTC ISO 8601), `is_deleted` INTEGER 0/1. Money is INTEGER paise. Dates are TEXT YYYY-MM-DD, times TEXT HH:MM (local).
@@ -123,7 +123,8 @@ Breaks in a course (BR-25). Schema 5.
 | on_date, start_time, end_time | TEXT | |
 | status | TEXT | held / absent / cancelled / rescheduled (moved, BR-21) / planned (an extra or moved class not marked yet; shown as unmarked) |
 | is_extra | INTEGER | Added outside the schedule (FR-21) |
-| marked_by | TEXT | teacher / auto (BR-12) |
+| marked_by | TEXT | teacher / auto (BR-12). A removed row, or an extra class back to planned, that says auto is an automatic mark the teacher undid |
+| arrived_at, left_at | TEXT | HH:MM, when the teacher reached and left the student's place (BR-39). Null = not recorded, or not left yet. Held classes only. Schema 9 |
 | note | TEXT | What was taught. A class moved away says "moved to <date> <time>"; the class at the new time has "moved:<old session id>", which it keeps if it is moved again. ScheduleEngine.linkMoves follows these links so a moved class shows once |
 
 Only marked classes, extra classes and moved classes are stored. Unmarked scheduled classes are worked out by ScheduleEngine.

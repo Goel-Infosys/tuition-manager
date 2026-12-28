@@ -13,6 +13,9 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.goelinfosys.tuitionmanager.MainActivity
 import com.goelinfosys.tuitionmanager.R
+import com.goelinfosys.tuitionmanager.core.Dates
+import com.goelinfosys.tuitionmanager.data.repo.Snapshot
+import com.goelinfosys.tuitionmanager.domain.schedule.DayClass
 
 /** Notifications go to the teacher only. Nothing is ever sent to students or parents. */
 object Notifier {
@@ -67,12 +70,26 @@ object Notifier {
         NotificationManagerCompat.from(context).notify(1002, n)
     }
 
-    fun autoMarked(context: Context, sessionKey: String, text: String) {
+    /** BR-39: shown while the from and to times of a class are being recorded. Android requires it. */
+    fun classTimes(context: Context, text: String) = NotificationCompat.Builder(context, CH_ATTENDANCE)
+        .setSmallIcon(R.drawable.ic_launcher_foreground)
+        .setContentTitle(context.getString(R.string.class_times_running))
+        .setContentText(text)
+        .setContentIntent(openApp(context, "home"))
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .build()
+
+    fun autoMarked(context: Context, snap: Snapshot, dc: DayClass, note: String? = null) {
         if (!canPost(context)) return
+        val name = snap.studentFor(dc.enrolmentId)?.name ?: "Student"
+        val sessionKey = dc.enrolmentId + dc.on + dc.start
+        val text = listOfNotNull("$name, ${Dates.showTime(dc.start)}. Open the app to undo.", note).joinToString(" ")
         val n = NotificationCompat.Builder(context, CH_ATTENDANCE)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle("Class marked as held")
             .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openApp(context, "home"))
             .setAutoCancel(true)
             .build()

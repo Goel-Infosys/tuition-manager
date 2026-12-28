@@ -71,7 +71,7 @@ fun ClassRow(
     val e = snap.enrolmentById[dc.enrolmentId]
     val st = snap.studentFor(dc.enrolmentId)
     val session = snap.sessionById(dc.sessionId)
-    val auto = session?.markedBy == "auto"
+    val auto = dc.status != null && session?.markedBy == "auto"
     val accent = when (dc.status) {
         "held" -> StatusColors.held
         "absent" -> StatusColors.absent
@@ -112,6 +112,12 @@ fun ClassRow(
                     if (dc.status == null && onUndoMove != null) {
                         TextButton(onClick = onUndoMove) { Text(stringResource(R.string.undo_move)) }
                     }
+                }
+            }
+            classTimesText(session?.arrivedAt?.let(java.time.LocalTime::parse), session?.leftAt?.let(java.time.LocalTime::parse))?.let {
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.LocationOn, null, Modifier.size(16.dp), tint = StatusColors.held)
+                    Text(it, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.bodyMedium, color = StatusColors.held)
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -156,6 +162,15 @@ fun ClassRow(
     if (moving && onMove != null) {
         MoveClassDialog(dc.on, dc.start, onDismiss = { moving = false }) { d, t -> moving = false; onMove(d, t) }
     }
+}
+
+/** BR-39: "From 4:02 PM to 5:06 PM". While the class is running only the first part; null when nothing was recorded. */
+@Composable
+fun classTimesText(arrived: java.time.LocalTime?, left: java.time.LocalTime?): String? = when {
+    arrived != null && left != null -> stringResource(R.string.class_from_to, Dates.showTime(arrived), Dates.showTime(left))
+    arrived != null -> stringResource(R.string.class_from, Dates.showTime(arrived))
+    left != null -> stringResource(R.string.class_until, Dates.showTime(left))
+    else -> null
 }
 
 /** BR-21: "Moved from 8:00 PM", with the day only when it is another one. */

@@ -1,6 +1,6 @@
 # Privacy policy - Tuition Manager
 
-Last updated: 20-12-2026
+Last updated: 28-12-2026
 
 Tuition Manager is a free, open source app by Goel Infosys, Lucknow, for tuition teachers.
 
@@ -10,7 +10,7 @@ Everything you enter (students, parents' phone numbers, classes, fees, receipts,
 
 ## Location
 
-If you turn on automatic attendance, the app checks the phone's location during a scheduled class to see if you are at the student's saved place. The location is used once and not stored. No location history is kept.
+If you turn on automatic attendance, the app checks the phone's location from 20 minutes before a scheduled class until you leave, to see if you are at the student's saved place. A notification shows while it does. Each location is used once and not stored; only the time you reached and the time you left are saved with the class. No location history is kept.
 
 ## Google Drive backup
 

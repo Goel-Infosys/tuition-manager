@@ -49,6 +49,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.goelinfosys.tuitionmanager.R
 import com.goelinfosys.tuitionmanager.BuildConfig
 import com.goelinfosys.tuitionmanager.MainActivity
 import com.goelinfosys.tuitionmanager.TuitionApp
@@ -245,6 +247,15 @@ fun SettingsScreen(vm: AppViewModel, settings: Settings, padding: PaddingValues,
                 Text("Location is set to approximate, so no class can be marked. Turn on \"Use precise location\" for this app.",
                     style = MaterialTheme.typography.bodySmall, color = StatusColors.overdue)
                 TextButton(onClick = { PhoneLocation.openAppSettings(ctx) }) { Text("Open app settings") }
+            }
+            // BR-39: Android lets the app follow a class while closed only with unrestricted battery use.
+            if (resumed >= 0 && settings.autoAttendanceOn && PhoneLocation.hasBackground(ctx) && PhoneLocation.hasPrecise(ctx)) {
+                if (PhoneLocation.batteryUnrestricted(ctx)) {
+                    Text(stringResource(R.string.class_times_on), style = MaterialTheme.typography.bodySmall, color = StatusColors.held)
+                } else {
+                    Text(stringResource(R.string.class_times_need_battery), style = MaterialTheme.typography.bodySmall, color = StatusColors.overdue)
+                    TextButton(onClick = { PhoneLocation.openAppSettings(ctx) }) { Text(stringResource(R.string.open_app_settings)) }
+                }
             }
             Text("Your location stays on this phone. The app keeps no location history.", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)

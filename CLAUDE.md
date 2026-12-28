@@ -29,7 +29,7 @@ This repository follows the Goel Infosys project standard (skill: gi-project-doc
 - Every table has a UUID text id, created_at, updated_at (UTC ISO 8601) and is_deleted, so sync can be added later without a rewrite.
 - Every schema change: raise the Room version, add a Migration, keep the exported schema. Never edit a released schema.
 - Fee rules live in domain/fee/FeeEngine.kt and schedule/location rules in domain/schedule/ (pure Kotlin, unit tested). Change rules there, with a test, never in screens.
-- Automatic attendance (BR-10 to BR-12): only inside a scheduled class, only marks held, never overrides a teacher's mark, no location history stored.
+- Automatic attendance (BR-10 to BR-12): only inside a scheduled class, only marks held, never overrides a teacher's mark, no location history stored. From and to times (BR-39) come from domain/schedule/ClassVisits.kt, run by work/ClassTimeService.kt; an unknown time stays empty.
 - Every screen supports all themes (light, dark, system, colour themes). No hard-coded colours or UI strings.
 - When a change adds or alters a table, rule, screen or build step, update the matching doc in the same change. New behaviour not in docs/srs.md: say it may be a change request before building it.
 - Upload keystore and passwords never in Git (keystore.properties is ignored). app/debug.keystore is committed on purpose: its SHA-1 is registered for Drive sign-in (deployment-operations.md section 3a). Do not regenerate it.

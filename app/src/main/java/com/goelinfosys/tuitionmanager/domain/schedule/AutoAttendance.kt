@@ -11,8 +11,8 @@ data class Place(val lat: Double, val lng: Double)
 
 data class Fix(val lat: Double, val lng: Double, val accuracyMetres: Float)
 
-/** A planned or marked class today, with the student's saved place if there is one. */
-data class AutoCandidate(val dayClass: DayClass, val place: Place?)
+/** A planned or marked class today, with the student's saved place if there is one, and the times already saved (BR-39). */
+data class AutoCandidate(val dayClass: DayClass, val place: Place?, val arrived: LocalTime? = null, val left: LocalTime? = null)
 
 /**
  * BR-10 to BR-12. Auto attendance marks a class "held" only when:
