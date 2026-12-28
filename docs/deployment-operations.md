@@ -73,3 +73,7 @@ Teachers back up from Settings > Backup (FR-64). Daily auto backup keeps the las
 ## 7. Support
 
 [Support email per email standard GI/STD/2026/13.]
+
+## Google Play declarations for location
+
+Before the first Play release, fill in the declaration for background location, and the one for the foreground service of type location (ClassTimeService, FR-86). Both ask for a short video of automatic attendance working.

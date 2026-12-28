@@ -13,11 +13,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.goelinfosys.tuitionmanager.feature.setup.SetupScreen
 import com.goelinfosys.tuitionmanager.ui.AppViewModel
 import com.goelinfosys.tuitionmanager.ui.nav.AppNav
 import com.goelinfosys.tuitionmanager.ui.theme.TuitionTheme
+import com.goelinfosys.tuitionmanager.work.ClassTimeService
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
@@ -43,6 +46,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** BR-39: opening the app near a class starts recording its times, whatever the battery setting. */
+    override fun onStart() {
+        super.onStart()
+        lifecycleScope.launch { ClassTimeService.startIfNeeded(application as TuitionApp) }
     }
 
     /** E9: a notification tapped while the app is already open. */

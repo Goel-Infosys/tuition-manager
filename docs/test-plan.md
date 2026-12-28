@@ -118,6 +118,12 @@ All M and S requirements in srs.md, the fee rules BR-01 to BR-07, backup and res
 | TC-99 | New course with a tutorial: switch between I do and The tutorial | BR-37 | I do: full fee and half as commission. The tutorial: half as the first month's fee, no commission box | Manual |
 | TC-46 | Full course in 3 parts from 12-01, stopped 20-02 | BR-19 | Parts 1 and 2 charged, part 3 not | Automated (engine) |
 | TC-16 | Reminder at 9 am with notifications allowed / denied | FR-34 | Shown / silently skipped | |
+| TC-100 | Reach at 4:03 for a 4:00 to 5:00 class, leave at 5:12 | FR-86, BR-39 | From 4:03 PM to 5:12 PM; early and late arrival, passing by, a short trip out and lost location handled | Automated |
+| TC-101 | Two classes at one place, one after the other | BR-39 | First ends and second starts at the scheduled time if the teacher stayed; real times if they left in between | Automated |
+| TC-102 | Phone closes the app during a class | BR-39 | From time kept; To recorded if seen leaving, else empty | Automated |
+| TC-103 | Undo an automatic mark, then the next check runs | BR-12 | Not marked again; the teacher can still mark it | Automated (database) |
+| TC-104 | Real phone, battery Unrestricted, app closed, drive to a class and leave | FR-86 | Notification during the class; both times right within about 2 minutes |  |
+| TC-105 | Real phone, battery Optimised | FR-86 | Class marked as before; the notification says times were not recorded; Settings shows how to allow it |  |
 
 ## 4. Database and data tests
 

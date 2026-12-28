@@ -252,6 +252,34 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/moved_2_timetable.png")
     }
 
+    // BR-39: from and to times on the class, and in the student's class history.
+    @Test fun classTimes() {
+        val today = Dates.today()
+        val dc = runBlocking {
+            val c = app.repo.snapshotNow().classesOn(today).first()
+            app.repo.mark(c, "held")
+            app.repo.setClassTimes(c, c.start.plusMinutes(3), c.end.plusMinutes(6))
+            c
+        }
+        val vm = AppViewModel(app)
+        val snap = runBlocking { app.repo.snapshot.first() }
+        val settings = runBlocking { app.settings.current() }.copy(palette = Palette.INDIGO, darkMode = DarkMode.LIGHT)
+        val times = "From ${Dates.showTime(dc.start.plusMinutes(3))} to ${Dates.showTime(dc.end.plusMinutes(6))}"
+        compose.setContent { TuitionTheme(Palette.INDIGO, DarkMode.LIGHT) { AppNav(vm, snap, settings) } }
+        compose.waitForIdle()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(times))
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/times_1_home.png")
+        compose.onNodeWithText(times).performClick()
+        compose.waitForIdle()
+        val month = Dates.showMonth(java.time.YearMonth.from(today))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(month))
+        compose.onNodeWithText(month).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(times).performScrollTo().assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/times_2_history.png")
+    }
+
     // FR-82, FR-83: the active count, a filter and another order.
     @Test fun studentFilters() {
         runBlocking {

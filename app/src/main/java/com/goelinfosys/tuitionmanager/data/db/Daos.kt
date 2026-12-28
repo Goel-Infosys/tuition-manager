@@ -157,6 +157,10 @@ interface SessionDao {
     @Query("SELECT * FROM class_session WHERE isDeleted = 0 AND enrolmentId = :enrolmentId AND onDate = :date AND startTime = :start AND isExtra = 0 LIMIT 1")
     suspend fun planned(enrolmentId: String, date: String, start: String): ClassSessionEntity?
 
+    /** BR-12: the teacher undid an automatic mark of this class, so it is not marked automatically again. */
+    @Query("SELECT COUNT(*) FROM class_session WHERE isDeleted = 1 AND markedBy = 'auto' AND enrolmentId = :enrolmentId AND onDate = :date AND startTime = :start AND isExtra = 0")
+    suspend fun autoUndone(enrolmentId: String, date: String, start: String): Int
+
     /** BR-18: classes from [from] on belong to the course that replaced the old fee. */
     @Query("UPDATE class_session SET enrolmentId = :to, updatedAt = :now WHERE enrolmentId = :from AND onDate >= :fromDate")
     suspend fun move(from: String, to: String, fromDate: String, now: String)

@@ -224,6 +224,10 @@ data class ClassSessionEntity(
     val createdAt: String,
     val updatedAt: String,
     val isDeleted: Boolean = false,
+    /** BR-39: when the teacher reached the student's place (HH:MM). Null = not recorded. */
+    @ColumnInfo(defaultValue = "NULL") val arrivedAt: String? = null,
+    /** BR-39: when the teacher left the student's place (HH:MM). Null = still there, or not recorded. */
+    @ColumnInfo(defaultValue = "NULL") val leftAt: String? = null,
 )
 
 @Entity(

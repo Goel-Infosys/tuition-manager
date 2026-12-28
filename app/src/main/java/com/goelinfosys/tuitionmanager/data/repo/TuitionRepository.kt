@@ -624,28 +624,48 @@ class TuitionRepository(private val db: AppDatabase) {
     /**
      * Marks a planned or extra class. A teacher's mark replaces an automatic one; an automatic mark never
      * replaces any mark (BR-12). The database is checked inside one transaction, so a double tap or the
-     * teacher and auto attendance marking together never make two rows for one class (E1).
+     * teacher and auto attendance marking together never make two rows for one class (E1). An automatic mark
+     * the teacher has undone is not made again. Returns false when nothing was marked.
      */
-    suspend fun mark(dc: DayClass, status: String, by: String = "teacher") = db.withTransaction {
+    suspend fun mark(dc: DayClass, status: String, by: String = "teacher"): Boolean = db.withTransaction {
         val now = Dates.nowUtc()
-        val existing = dc.sessionId?.let { id -> db.sessions().onDate(dc.on.toString()).firstOrNull { it.id == id } }
-            ?: if (!dc.isExtra) db.sessions().planned(dc.enrolmentId, dc.on.toString(), dc.start.toString()) else null
-        if (existing != null && by == "auto" && existing.status != ScheduleEngine.PLANNED) return@withTransaction
+        val existing = sessionOf(dc)
+        if (by == "auto") {
+            val taken = if (existing != null) existing.status != ScheduleEngine.PLANNED || existing.markedBy == "auto"
+            else !dc.isExtra && db.sessions().autoUndone(dc.enrolmentId, dc.on.toString(), dc.start.toString()) > 0
+            if (taken) return@withTransaction false
+        }
         if (existing != null) {
-            db.sessions().upsert(existing.copy(status = status, markedBy = by, updatedAt = now))
+            // BR-39: only a held class has from and to times.
+            val held = status == "held"
+            db.sessions().upsert(existing.copy(status = status, markedBy = by, updatedAt = now,
+                arrivedAt = existing.arrivedAt.takeIf { held }, leftAt = existing.leftAt.takeIf { held }))
         } else {
             db.sessions().insert(
                 ClassSessionEntity(Ids.new(), dc.enrolmentId, dc.on.toString(), dc.start.toString(), dc.end.toString(),
                     status, dc.isExtra, by, createdAt = now, updatedAt = now),
             )
         }
+        true
+    }
+
+    private suspend fun sessionOf(dc: DayClass): ClassSessionEntity? =
+        dc.sessionId?.let { id -> db.sessions().onDate(dc.on.toString()).firstOrNull { it.id == id } }
+            ?: if (!dc.isExtra) db.sessions().planned(dc.enrolmentId, dc.on.toString(), dc.start.toString()) else null
+
+    /** BR-39: the times the teacher reached and left. Kept on held classes only; who marked it stays as it is. */
+    suspend fun setClassTimes(dc: DayClass, arrived: LocalTime?, left: LocalTime?) = db.withTransaction {
+        val s = sessionOf(dc)?.takeIf { it.status == "held" } ?: return@withTransaction
+        if (s.arrivedAt == arrived?.toString() && s.leftAt == left?.toString()) return@withTransaction
+        db.sessions().upsert(s.copy(arrivedAt = arrived?.toString(), leftAt = left?.toString(), updatedAt = Dates.nowUtc()))
     }
 
     /** Undo a mark. An extra or moved class goes back to planned (it is still on). A class moved away: [undoMove]. */
     suspend fun unmark(sessionId: String) = db.withTransaction {
         val s = db.sessions().byId(sessionId) ?: return@withTransaction
         if (s.status == ScheduleEngine.MOVED) undoMove(sessionId)
-        else if (s.isExtra) db.sessions().upsert(s.copy(status = ScheduleEngine.PLANNED, markedBy = "teacher", updatedAt = Dates.nowUtc()))
+        // markedBy stays, so an automatic mark that was undone is not made again (BR-12).
+        else if (s.isExtra) db.sessions().upsert(s.copy(status = ScheduleEngine.PLANNED, arrivedAt = null, leftAt = null, updatedAt = Dates.nowUtc()))
         else db.sessions().remove(sessionId, Dates.nowUtc())
     }
 
